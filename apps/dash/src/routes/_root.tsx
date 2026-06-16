@@ -17,7 +17,7 @@ import {
   Loading,
   setGlobalLinkComponent,
   setGlobalNavigateFunction,
-} from "@/registry/fsui/fscommon";
+} from "@/components/fsui/fscommon";
 
 import type { FastSchema } from "fastschema";
 

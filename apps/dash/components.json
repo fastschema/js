@@ -19,7 +19,7 @@
     "hooks": "@/hooks"
   },
   "registries": {
-    "@fastschema": "http://localhost:3000/r/{name}.json",
+    "@fastschema": "http://localhost:3001/r/{name}.json",
     "@diceui": "https://diceui.com/r/{name}.json"
   }
 }

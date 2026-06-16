@@ -23,10 +23,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PopConfirm } from "@/registry/fsui/fscommon/pop-confirm";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/registry/fsui/fspage-content-list";
-import { FsTableColumnHeader } from "@/registry/fsui/fstable/column-header";
+import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Filter, User } from "fastschema";

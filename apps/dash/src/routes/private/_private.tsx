@@ -9,7 +9,7 @@ import { Fragment } from "react/jsx-runtime";
 
 import { logger } from "@/lib/logger";
 import { RequireAuth } from "@/lib/use-require-auth";
-import { AppSidebar, usePageInfo, AppLayout } from "@/registry/fsui/fslayout";
+import { AppSidebar, usePageInfo, AppLayout } from "@/components/fsui/fslayout";
 
 import { rootRoute } from "../_root";
 

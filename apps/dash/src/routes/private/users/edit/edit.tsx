@@ -6,9 +6,9 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
-import { AlertError } from "@/registry/fsui/fscommon";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { UserEditPage } from "@/registry/fsui/fspage-users/page-edit-user";
+import { AlertError } from "@/components/fsui/fscommon";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { UserEditPage } from "@/components/fsui/fspage-users/page-edit-user";
 
 import type { Entity, User } from "fastschema";
 

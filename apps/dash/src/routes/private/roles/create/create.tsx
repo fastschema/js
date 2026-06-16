@@ -6,8 +6,8 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { RoleEditPage } from "@/registry/fsui/fspage-roles/page-edit-role";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { RoleEditPage } from "@/components/fsui/fspage-roles/page-edit-role";
 
 import type { Role, RoleCreateValues } from "fastschema";
 

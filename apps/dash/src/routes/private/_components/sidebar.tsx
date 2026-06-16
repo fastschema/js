@@ -12,9 +12,9 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { slugToTitle } from "@/registry/fsui/fscommon";
+import { slugToTitle } from "@/components/fsui/fscommon";
 
-import type { MenuGroupData } from "@/registry/fsui/fslayout";
+import type { MenuGroupData } from "@/components/fsui/fslayout";
 import type { SchemaDefinition } from "fastschema";
 
 const sidebarExcludeSchemaNames = ["user", "role", "permission", "file"];

@@ -3,12 +3,12 @@
 @import "tw-animate-css";
 
 /* Tiptap UI Components Styles */
-@import "@/registry/fsui/fseditor/styles/_variables.scss";
-@import "@/registry/fsui/fseditor/styles/_keyframe-animations.scss";
-@import "@/registry/fsui/fseditor/minimal-tiptap/styles/index.css";
+@import "@/components/fsui/fseditor/styles/_variables.scss";
+@import "@/components/fsui/fseditor/styles/_keyframe-animations.scss";
+@import "@/components/fsui/fseditor/minimal-tiptap/styles/index.css";
 
 /* Schemas diagram specific styles */
-@import "@/registry/fsui/fspage-schema-diagram/_legacy-diagram/index.css";
+@import "@/components/fsui/fspage-schema-diagram/_legacy-diagram/index.css";
 
 @custom-variant dark (&: is(.dark *));
 

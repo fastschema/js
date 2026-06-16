@@ -1,0 +1,16 @@
+{
+  "name": "@fastschema/fsui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx scripts/watch-registry.ts",
+    "build": "tsx scripts/generate-registry.ts && npx shadcn@latest build",
+    "serve": "serve public -l 3001 -C"
+  },
+  "devDependencies": {
+    "serve": "^14.2.6",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.2"
+  }
+}

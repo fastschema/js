@@ -11,8 +11,8 @@ import { useState, useCallback } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { MediaLibrary } from "@/registry/fsui/fsmedia";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { MediaLibrary } from "@/components/fsui/fsmedia";
 
 import type { Filter, FsFile } from "fastschema";
 

@@ -7,9 +7,9 @@ import {
 } from "nuqs";
 import { useEffect } from "react";
 
-import { titleCase } from "@/registry/fsui/fscommon";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/registry/fsui/fspage-content-list";
+import { titleCase } from "@/components/fsui/fscommon";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
 
 import type { Filter } from "fastschema";
 

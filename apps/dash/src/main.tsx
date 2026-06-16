@@ -6,7 +6,7 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 import reportWebVitals from "./lib/report-web-vitals";
-import { initializeFieldRenderers } from "./registry/fsui/fspage-content-form/fields-v2";
+import { initializeFieldRenderers } from "@/components/fsui/fspage-content-form/fields-v2";
 import { routeTree } from "./routes/_routes";
 
 const fastschema = new FastSchema(import.meta.env.VITE_BASE_API_URL, {

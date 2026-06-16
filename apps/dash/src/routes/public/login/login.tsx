@@ -1,7 +1,7 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import { LoginPage as FsLoginPage } from "@/registry/fsui/fspage-login/login";
+import { LoginPage as FsLoginPage } from "@/components/fsui/fspage-login/login";
 
 export const LoginPage = () => {
   const loginLazyRoute = getRouteApi("/login");

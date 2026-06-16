@@ -2,9 +2,9 @@ import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
-import { AlertError, slugToTitle } from "@/registry/fsui/fscommon";
-import { setPageInfo, useSetPageInfo } from "@/registry/fsui/fslayout";
-import { SchemaEditPage } from "@/registry/fsui/fspage-schema-edit";
+import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
+import { setPageInfo, useSetPageInfo } from "@/components/fsui/fslayout";
+import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
 
 export const SchemaEditRouteId = "/privateRoute/schemas/edit";
 export const SchemasEditPage = () => {

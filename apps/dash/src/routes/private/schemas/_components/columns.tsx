@@ -8,8 +8,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { titleCase } from "@/registry/fsui/fscommon";
-import { FsTableColumnHeader } from "@/registry/fsui/fstable/column-header";
+import { titleCase } from "@/components/fsui/fscommon";
+import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { FieldDefinition, SchemaDefinition } from "fastschema";

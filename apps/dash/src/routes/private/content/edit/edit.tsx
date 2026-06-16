@@ -1,9 +1,9 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 
-import { AlertError, titleCase } from "@/registry/fsui/fscommon";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { ContentForm as FsContentEditPage } from "@/registry/fsui/fspage-content-form";
+import { AlertError, titleCase } from "@/components/fsui/fscommon";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { ContentForm as FsContentEditPage } from "@/components/fsui/fspage-content-form";
 
 const contentEditRouteId = "/privateRoute/content/$schemaName/edit" as const;
 export const ContentEditPage = () => {

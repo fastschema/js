@@ -3,8 +3,8 @@ import { useFastSchema } from "fastschema/react";
 import { CirclePlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useSetPageInfo } from "@/registry/fsui/fslayout";
-import { FsTable } from "@/registry/fsui/fstable/fstable";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { FsTable } from "@/components/fsui/fstable/fstable";
 
 import { useSchemaColumns } from "../_components/columns";
 import { schemaCreateRoute } from "../create";

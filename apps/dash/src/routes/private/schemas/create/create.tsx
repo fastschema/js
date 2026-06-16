@@ -3,8 +3,8 @@ import { schemaDefinitionDefaultValues } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
-import { setPageInfo, useSetPageInfo } from "@/registry/fsui/fslayout";
-import { SchemaEditPage } from "@/registry/fsui/fspage-schema-edit";
+import { setPageInfo, useSetPageInfo } from "@/components/fsui/fslayout";
+import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
 
 export const SchemaCreateRouteId = "/privateRoute/schemas/new";
 export const SchemasCreatePage = () => {
