@@ -1,0 +1,64 @@
+import {
+  createLazyRoute,
+  getRouteApi,
+  useRouter,
+} from "@tanstack/react-router";
+import { useFastSchema } from "fastschema/react";
+import { toast } from "sonner";
+
+import { AlertError } from "@/registry/fsui/fscommon";
+import { useSetPageInfo } from "@/registry/fsui/fslayout";
+import { UserEditPage } from "@/registry/fsui/fspage-users/page-edit-user";
+
+import type { Entity, User } from "fastschema";
+
+const usersEditRouteId = "/privateRoute/users/edit" as const;
+
+export const UsersEditPage = () => {
+  const { fastschema } = useFastSchema();
+  const router = useRouter();
+  const editUserRoute = getRouteApi(usersEditRouteId);
+  const { user, userSchema, error } = editUserRoute.useLoaderData();
+
+  useSetPageInfo({
+    title: "Users",
+    breadcrumbs: [
+      { title: "Users", href: "/users" },
+      { title: user?.username || user?.email || "Edit User" },
+    ],
+  });
+
+  const onSubmit = async (data: Entity) => {
+    if (!user) {
+      toast.error("User not found");
+      return;
+    }
+
+    try {
+      await fastschema
+        .request()
+        .put<User>(`/content/user/${user.id}`, { data });
+      toast.success("User updated successfully");
+      await router.invalidate();
+    } catch (error_) {
+      toast.error(`Failed to update user: ${(error_ as Error).message}`);
+      throw error_;
+    }
+  };
+
+  if (error || !user) {
+    return <AlertError error={error || new Error("User not found")} />;
+  }
+
+  return (
+    <UserEditPage
+      schemaDef={userSchema.definition()}
+      initialData={user}
+      onSubmit={onSubmit}
+    />
+  );
+};
+
+export const usersEditLazyRoute = createLazyRoute(usersEditRouteId)({
+  component: UsersEditPage,
+});

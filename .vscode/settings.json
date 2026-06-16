@@ -1,0 +1,68 @@
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode", // Formatting using Prettier by default for all languages
+  "editor.formatOnSave": true,
+  "editor.formatOnPaste": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "editor.quickSuggestions": {
+    "strings": "on"
+  },
+  "tailwindCSS.showPixelEquivalents": true,
+  "tailwindCSS.validate": true,
+  "tailwindCSS.lint.invalidConfigPath": "error",
+  "tailwindCSS.lint.cssConflict": "error",
+  "tailwindCSS.classAttributes": [
+    "className"
+  ],
+  "tailwindCSS.experimental.classRegex": [
+    [
+      "cva\\(((?:[^()]|\\([^()]*\\))*)\\)",
+      "[\"'`]([^\"'`]*).*?[\"'`]"
+    ],
+    [
+      "cn\\(((?:[^()]|\\([^()]*\\))*)\\)",
+      "(?:'|\"|`)([^']*)(?:'|\"|`)"
+    ]
+  ],
+  "files.eol": "\n",
+  "files.exclude": {
+    "**/node_modules": true,
+  },
+  "[sql]": {
+    "editor.defaultFormatter": "adpyke.vscode-sql-formatter"
+  },
+  "eslint.workingDirectories": [
+    {
+      "directory": "./apps/dash",
+      "changeProcessCWD": true
+    },
+    {
+      "directory": "./apps/ui",
+      "changeProcessCWD": true
+    },
+    {
+      "directory": "./packages/eslint-config",
+      "changeProcessCWD": true
+    },
+    {
+      "directory": "./packages/sdk",
+      "changeProcessCWD": true
+    }
+  ],
+  "[html]": {
+    "editor.defaultFormatter": "vscode.html-language-features"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}

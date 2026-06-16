@@ -1,0 +1,218 @@
+import { Auth, DefaultAuthStore } from "./auth";
+import { FsFileSchema } from "./file";
+import { logger } from "./logger";
+import { FsRequest } from "./request";
+import { Schema } from "./schema";
+import { Schemas } from "./schemas";
+import { schemaDefinitionDefaultValues } from "./types";
+
+import type { AuthStore } from "./auth";
+import type { IRequest } from "./request";
+import type { FieldDefinition, PKType, SchemaDefinition, User } from "./types";
+import type { AppConfig, AppState, Entity } from "./types/app";
+
+export interface FastSchemaBaseOptions {
+  request?: FsRequest;
+  authKey?: string;
+}
+
+export interface FastSchemaOptionsWithAuthStore extends FastSchemaBaseOptions {
+  authStore: AuthStore;
+}
+
+export interface RelationInfo {
+  schema: Schema;
+  primaryCol: string;
+  labelCol: string;
+  selectableCols: string[];
+}
+
+export type FastSchemaOptions = (
+  | FastSchemaBaseOptions
+  | FastSchemaOptionsWithAuthStore
+) & {
+  authCookieName?: string;
+  authDisableAutoHeader?: boolean;
+  authUseXAuthTokenHeader?: boolean;
+};
+
+export class FastSchema {
+  private _request: IRequest;
+  private _authStore: AuthStore;
+  private _opts: FastSchemaOptions;
+  private _auth: Auth;
+  private _schemas: Schemas;
+  private _file: FsFileSchema | undefined;
+  private _appState: AppState = {};
+
+  constructor(
+    private appUrl: string,
+    opts?: FastSchemaOptions,
+  ) {
+    this.appUrl = appUrl;
+    this._opts = { ...opts };
+
+    if ("authStore" in this._opts) {
+      this._authStore = this._opts.authStore;
+    } else {
+      this._authStore = new DefaultAuthStore(this._opts.authKey);
+    }
+
+    this._request =
+      opts?.request ??
+      new FsRequest(this.appUrl, {
+        authCookieName: this._opts.authCookieName,
+        disableAutoAuthHeader: this._opts.authDisableAutoHeader,
+        authUseXAuthTokenHeader: this._opts.authUseXAuthTokenHeader,
+        getAuthToken: this._authStore.getToken.bind(this._authStore),
+      });
+    this._auth = new Auth(this._authStore, this._request);
+    this._schemas = new Schemas(this);
+
+    // Set up automatic token refresh on 401 errors
+    if (this._request instanceof FsRequest) {
+      this._request.setRefreshAuthToken(async () => {
+        try {
+          const result = await this._auth.refreshToken();
+          return !!result;
+        } catch {
+          return false;
+        }
+      });
+    }
+  }
+
+  state(): AppState {
+    return this._appState;
+  }
+
+  auth(): Auth {
+    return this._auth;
+  }
+
+  request(): IRequest {
+    return this._request;
+  }
+
+  async init(): Promise<void> {
+    try {
+      const authUser = await this.auth().me();
+      if (authUser) {
+        this._appState.authUser = authUser;
+        await this.sync();
+      }
+    } catch (error) {
+      logger.error("FastSchema init error:", error);
+    } finally {
+      this._appState.initialized = true;
+    }
+  }
+
+  setAuthUser(user: User) {
+    this._appState.authUser = user;
+  }
+
+  async sync() {
+    this._appState.appConfig = await this._request.get<AppConfig>("/config");
+  }
+
+  schemas(): Schemas {
+    return this._schemas;
+  }
+
+  schema(name: string): Schema | undefined {
+    const definition = this._appState.appConfig?.schemas.find(
+      (s) => s.name === name,
+    );
+
+    return definition ? new Schema(this, definition) : undefined;
+  }
+
+  relationInfo(
+    field: FieldDefinition & { type: "relation" | "file" },
+  ): RelationInfo;
+  relationInfo(field: FieldDefinition): RelationInfo | undefined {
+    if (!["relation", "file"].includes(field.type) || !field.relation) {
+      return;
+    }
+
+    const relSchema = this.schema(field.relation.schema);
+    if (!relSchema) {
+      return;
+    }
+
+    const relSchemaDef = relSchema.definition();
+    const relSchemaPrimaryCol = relSchemaDef.primary_field || "id";
+    const relSchemaLabelCol =
+      relSchemaDef.label_field || relSchemaPrimaryCol || "id";
+
+    return {
+      schema: relSchema,
+      primaryCol: relSchemaPrimaryCol,
+      labelCol: relSchemaLabelCol,
+      selectableCols:
+        field.type === "file"
+          ? [field.name]
+          : [
+              `${field.name}.${relSchemaPrimaryCol}`,
+              `${field.name}.${relSchemaLabelCol}`,
+            ],
+    };
+  }
+
+  getBackRefField(schemaName: string, field: FieldDefinition) {
+    if (!field.relation) {
+      return;
+    }
+
+    const relSchema = this.schema(field.relation.schema);
+    if (!relSchema) {
+      return;
+    }
+
+    const relSchemaDef = relSchema.definition();
+    return relSchemaDef.fields.find((f) => {
+      return (
+        f.relation &&
+        f.relation.schema === schemaName &&
+        f.relation.field === field.name
+      );
+    });
+  }
+
+  async saveSchemaContent(
+    schemaDef: SchemaDefinition,
+    data: Entity,
+  ): Promise<Entity> {
+    const schema = this.schema(schemaDef.name);
+    if (!schema) {
+      throw new Error(`Schema "${schemaDef.name}" not found`);
+    }
+
+    const pkField = schemaDef.primary_field || "id";
+    const pkValue = data?.[pkField] as PKType | undefined;
+
+    try {
+      return pkValue
+        ? await schema.update(pkValue, data)
+        : await schema.create(data);
+    } catch (error) {
+      const action = pkValue ? "update" : "create";
+      logger.error(`Failed to ${action} ${schemaDef.name}`, error);
+      throw error;
+    }
+  }
+
+  newDraftSchema(): Schema {
+    return new Schema(this, schemaDefinitionDefaultValues);
+  }
+
+  file(): FsFileSchema {
+    if (!this._file) {
+      const fileSchema = this.schema("file") as Schema;
+      this._file = new FsFileSchema(this, fileSchema.definition());
+    }
+
+    return this._file;
+  }
+}

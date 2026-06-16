@@ -1,0 +1,152 @@
+import { parseUserInfo } from "./base";
+
+import type { AuthData } from "./base";
+import type { IRequest } from "../request/base";
+import type { User } from "../types";
+import type { AuthStore } from "./store";
+import type {
+  LoginData,
+  ResetPasswordData,
+  UserActivationStatus,
+  UserRegisterData,
+} from "../types/auth";
+
+export * from "./store";
+export * from "./base";
+
+export class Auth {
+  private authData?: AuthData;
+  constructor(
+    private store: AuthStore,
+    private request: IRequest,
+  ) {}
+
+  useToken(token: string) {
+    this.authData = parseUserInfo(token);
+  }
+
+  async data() {
+    if (!this.authData) {
+      const token = await this.store.getToken();
+      if (token) {
+        this.useToken(token);
+      }
+    }
+    return this.authData;
+  }
+
+  async user() {
+    const authData = await this.data();
+    return authData?.user;
+  }
+
+  async me() {
+    const user = await this.request.get<User>("/auth/me");
+    return user;
+  }
+
+  async logout() {
+    // Send refresh token to server if available
+    const refreshToken = await this.store.getRefreshToken();
+    if (refreshToken) {
+      try {
+        await this.request.post<boolean>(`/auth/logout`, {
+          data: { refresh_token: refreshToken },
+        });
+      } catch {
+        // Ignore errors - we still want to clear local state
+      }
+    }
+
+    this.authData = undefined;
+    await this.store.clearToken();
+    await this.store.clearRefreshToken();
+  }
+
+  // Use for local login or oauth login
+  async login(provider: string, data?: LoginData) {
+    const loginResponse = await this.request.post<AuthData>(
+      `/auth/${provider}/login`,
+      { data },
+    );
+    this.authData = {
+      ...parseUserInfo(loginResponse.token),
+      ...loginResponse,
+    };
+
+    await this.store.setToken(this.authData.token, loginResponse.expires);
+
+    // Store refresh token if present in response
+    if (loginResponse.refresh_token) {
+      await this.store.setRefreshToken(
+        loginResponse.refresh_token,
+        loginResponse.refresh_token_expires,
+      );
+    }
+
+    return this.authData;
+  }
+
+  // Refresh access token using refresh token
+  async refreshToken(): Promise<AuthData | undefined> {
+    const refreshToken = await this.store.getRefreshToken();
+    if (!refreshToken) {
+      return undefined;
+    }
+
+    const response = await this.request.post<AuthData>(`/auth/token/refresh`, {
+      data: { refresh_token: refreshToken },
+    });
+
+    this.authData = {
+      ...parseUserInfo(response.token),
+      ...response,
+    };
+
+    await this.store.setToken(this.authData.token, response.expires);
+
+    // Update refresh token if a new one is provided
+    if (response.refresh_token) {
+      await this.store.setRefreshToken(
+        response.refresh_token,
+        response.refresh_token_expires,
+      );
+    }
+
+    return this.authData;
+  }
+
+  // Use for local registration
+  async register(data: UserRegisterData) {
+    const registerResponse = await this.request.post<UserActivationStatus>(
+      `/auth/local/register`,
+      { data },
+    );
+    return registerResponse;
+  }
+
+  // Activate local registration
+  async activate(token: string) {
+    return this.request.post(`/auth/local/activate`, { data: { token } });
+  }
+
+  // Resend activation link
+  async resendActivationLink(token: string): Promise<UserActivationStatus> {
+    return this.request.post(`/auth/local/activate/send`, { data: { token } });
+  }
+
+  // Recover password
+  async recover(email: string): Promise<boolean> {
+    return this.request.post(`/auth/local/recover`, { data: { email } });
+  }
+
+  // Recovery token check
+  async recoverCheck(token: string): Promise<boolean> {
+    return this.request.post(`/auth/local/recover/check`, { data: { token } });
+  }
+
+  // Reset password
+  async resetPassword(data: ResetPasswordData): Promise<boolean> {
+    return this.request.post(`/auth/local/recover/reset`, { data });
+  }
+}

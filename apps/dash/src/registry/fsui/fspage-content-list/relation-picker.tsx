@@ -1,0 +1,190 @@
+import {
+  type RelationPickerProps,
+  type RelationPickerRef,
+  useRelationContentPicker,
+} from "fastschema/react";
+import {
+  PinIcon,
+  PinOffIcon,
+  SettingsIcon,
+  SquareDashedMousePointerIcon,
+} from "lucide-react";
+import { forwardRef, useImperativeHandle } from "react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { FsDialog } from "@/registry/fsui/fscommon/dialog";
+
+import { AlertError } from "../fscommon";
+
+import { RelationPickerList } from "./relation-picker-list";
+
+export const RelationPicker = forwardRef<
+  RelationPickerRef,
+  RelationPickerProps
+>((props, ref) => {
+  const {
+    open,
+    schema,
+    relationSchema,
+    isSelectMode,
+    isMany,
+    isMutating,
+    attachableItems,
+    detachableItems,
+    availableRecordsRef,
+    connectedRecordsRef,
+    selectedEntities,
+    updateRelation,
+    handleOpenChange,
+    handleSelectionChange,
+    handleConfirm,
+    handleClear,
+    setDetachableItems,
+    setAttachableItems,
+  } = useRelationContentPicker({
+    onSuccess: (action, items) => {
+      toast.success(`Successfully ${action}ed ${items.length} item(s)`);
+    },
+    onError: (action, error) => {
+      toast.error(`Failed to ${action} items: ${error.message}`);
+    },
+    ...props,
+  });
+
+  // Expose updateRelation to parent via ref
+  useImperativeHandle(
+    ref,
+    () => ({
+      updateRelation,
+    }),
+    [updateRelation],
+  );
+
+  if (!schema || !relationSchema) {
+    return (
+      <AlertError
+        error={new Error(`Schema "${props.schemaName}" not found.`)}
+      />
+    );
+  }
+
+  // Default trigger for select mode
+  const defaultTrigger = (
+    <Button
+      variant="outline"
+      size="sm"
+      className="gap-2"
+      disabled={props.disabled}
+    >
+      <SquareDashedMousePointerIcon />
+      Select {props.relationField.relation.schema}
+    </Button>
+  );
+
+  return (
+    <div className={cn("max-w-full space-y-4", props.className)}>
+      <FsDialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        hideFooter
+        trigger={props.trigger || defaultTrigger}
+        title={
+          <Badge
+            variant="outline"
+            className="flex items-center justify-center gap-1 px-3 py-1 text-sm font-medium select-none"
+          >
+            <SettingsIcon className="size-4" />
+            {isSelectMode
+              ? `Select ${props.relationField.label || props.relationField.name}`
+              : `Manage Related ${props.relationField.name}`}
+          </Badge>
+        }
+      >
+        {isSelectMode ? (
+          // Select mode: single panel with selection
+          <div className="flex h-full flex-col gap-3 text-sm">
+            <RelationPickerList
+              ref={availableRecordsRef}
+              schemaName={props.relationField.relation.schema}
+              label={<div className="font-medium">Records</div>}
+              initialFilter={props.availableRecordsFilter}
+              onSelectionChange={handleSelectionChange}
+              multiSelection={isMany}
+              actions={
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleClear}
+                    disabled={selectedEntities.length === 0}
+                  >
+                    Clear
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleConfirm}
+                  >
+                    Confirm ({selectedEntities.length})
+                  </Button>
+                </div>
+              }
+            />
+          </div>
+        ) : (
+          // Manage mode: two-panel UI with attach/detach
+          <div className="flex h-full flex-row text-sm">
+            <div className="h-full w-1/2">
+              <RelationPickerList
+                ref={connectedRecordsRef}
+                schemaName={props.relationField.relation.schema}
+                label={<div className="font-medium">Connected</div>}
+                initialFilter={props.connectedRecordsFilter}
+                multiSelection={isMany}
+                onSelectionChange={setDetachableItems}
+                actions={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => updateRelation("$clear", detachableItems)}
+                    disabled={detachableItems.length === 0 || isMutating}
+                  >
+                    <PinOffIcon />
+                    Detach
+                  </Button>
+                }
+              />
+            </div>
+            <div className="h-full w-1/2 border-l">
+              <RelationPickerList
+                ref={availableRecordsRef}
+                schemaName={props.relationField.relation.schema}
+                label={<div className="font-medium">Available</div>}
+                initialFilter={props.availableRecordsFilter}
+                multiSelection={isMany}
+                onSelectionChange={setAttachableItems}
+                actions={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => updateRelation("$add", attachableItems)}
+                    disabled={attachableItems.length === 0 || isMutating}
+                  >
+                    <PinIcon />
+                    Attach
+                  </Button>
+                }
+              />
+            </div>
+          </div>
+        )}
+      </FsDialog>
+    </div>
+  );
+});
+
+RelationPicker.displayName = "RelationPicker";

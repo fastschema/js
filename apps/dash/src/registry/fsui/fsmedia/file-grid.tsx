@@ -1,0 +1,133 @@
+
+import { Image as ImageIcon, Video, FileText, File } from "lucide-react";
+import { Fragment, useMemo } from "react";
+
+import { cn } from "@/lib/utils";
+
+import { Loading } from "../fscommon";
+
+import { isImageFile, getFileIcon } from "./utils";
+
+import type { FsFile } from "fastschema";
+
+const iconMap = {
+  image: ImageIcon,
+  video: Video,
+  "file-text": FileText,
+  file: File,
+};
+
+interface FileGridProps {
+  files: FsFile[];
+  selectedFileId?: number;
+  selectedFileIds?: number[];
+  onFileSelect?: (file: FsFile) => void;
+  isLoading?: boolean;
+  columns?: number;
+  selectionMode?: "single" | "multiple";
+}
+
+export function FileGrid({
+  files,
+  selectedFileId,
+  selectedFileIds,
+  onFileSelect,
+  isLoading = false,
+  columns = 5,
+  selectionMode = "single",
+}: FileGridProps) {
+  const gridCols = useMemo(() => {
+    const colsMap: Record<number, string> = {
+      2: "grid-cols-2",
+      3: "grid-cols-3",
+      4: "grid-cols-4",
+      5: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5",
+      6: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
+    };
+    return (
+      colsMap[columns] ||
+      "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+    );
+  }, [columns]);
+
+  if (isLoading) {
+    return <Loading />;
+  }
+
+  if (files.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <File className="text-muted-foreground mb-4 size-12" />
+        <p className="text-muted-foreground">No files found</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("grid gap-4", gridCols)}>
+      {files.map((file) => {
+        const isSelected =
+          selectionMode === "multiple"
+            ? (selectedFileIds?.includes(file.id as number) ?? false)
+            : selectedFileId === file.id;
+        const Icon =
+          iconMap[getFileIcon(file.type) as keyof typeof iconMap] || File;
+
+        return (
+          <div
+            key={file.id}
+            className="group flex cursor-pointer flex-col gap-2"
+            onClick={() => onFileSelect?.(file)}
+          >
+            <div
+              className={cn(
+                "relative aspect-square w-full overflow-hidden rounded-lg",
+                "bg-muted border-2 transition-all",
+                isSelected
+                  ? "border-primary ring-primary ring-2 ring-offset-2"
+                  : "group-hover:border-primary/50 border-transparent",
+              )}
+            >
+              {isImageFile(file) && file.url ? (
+                <Fragment>
+                  <img
+                    src={file.url}
+                    alt={file.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {isSelected && (
+                    <div className="bg-primary/20 absolute inset-0" />
+                  )}
+                </Fragment>
+              ) : (
+                <div className="bg-muted flex h-full w-full items-center justify-center">
+                  <Icon className="text-muted-foreground size-12" />
+                </div>
+              )}
+              {isSelected && (
+                <div className="bg-primary absolute top-2 right-2 flex size-5 items-center justify-center rounded-full text-white">
+                  <svg
+                    className="size-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+            <p className="truncate text-center text-xs font-medium">
+              {file.name}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

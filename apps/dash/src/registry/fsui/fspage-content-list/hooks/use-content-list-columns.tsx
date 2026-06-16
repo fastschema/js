@@ -1,0 +1,203 @@
+import { isRelationField } from "fastschema";
+import { useFastSchema } from "fastschema/react";
+
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  getGlobalLinkComponent,
+  populateActiveListViewSettings,
+} from "@/registry/fsui/fscommon";
+import { FsTableColumnHeader } from "@/registry/fsui/fstable/column-header";
+
+import type { ColumnDef } from "@tanstack/react-table";
+import type { Entity, Schema } from "fastschema";
+import type { ReactNode } from "react";
+
+export const useContentListColumns = <T extends Entity>({
+  schemaName,
+  createEditLink,
+  createColumns,
+}: {
+  schemaName: string;
+  createEditLink?: (id: string | number) => string;
+  createColumns?: (schema?: Schema) => ColumnDef<T>[];
+}) => {
+  const { fastschema } = useFastSchema();
+  const Link = getGlobalLinkComponent();
+  const schema = fastschema.schema(schemaName);
+  if (!schema) {
+    return [];
+  }
+
+  const definition = schema.definition();
+  const activeListViewSettings = populateActiveListViewSettings(definition);
+
+  if (createColumns) {
+    return createColumns(schema);
+  }
+
+  const columns: ColumnDef<T>[] = [
+    {
+      id: "select",
+      size: 50,
+      enableSorting: false,
+      enableHiding: false,
+      enableResizing: false,
+      header: ({ table }) => (
+        <div className="px-2">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Select all"
+            className="translate-y-[2px] cursor-pointer"
+          />
+        </div>
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="px-2">
+            <Checkbox
+              checked={row.getIsSelected()}
+              onCheckedChange={(value) => row.toggleSelected(!!value)}
+              aria-label="Select row"
+              className="translate-y-[2px] cursor-pointer"
+            />
+          </div>
+        );
+      },
+    },
+  ];
+
+  for (const colSetting of activeListViewSettings) {
+    const fieldDef = definition.fields.find((f) => f.name === colSetting.field);
+    if (!fieldDef || colSetting.invisible) {
+      continue;
+    }
+
+    const isPrimary = [definition.primary_field, "id"].includes(fieldDef.name);
+    const includeColumns = [
+      definition.primary_field,
+      "id",
+      definition.label_field,
+      "created_at",
+      "updated_at",
+    ];
+
+    if (fieldDef.immutable && !includeColumns.includes(fieldDef.name)) {
+      continue;
+    }
+
+    let cellRender: ColumnDef<T>["cell"] = (cell) => (
+      <span className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
+        {cell.getValue() as ReactNode}
+      </span>
+    );
+    if (
+      ["id", definition.primary_field, definition.label_field].includes(
+        fieldDef.name,
+      )
+    ) {
+      cellRender = ({ row, getValue }) => {
+        const id = row.original[definition.primary_field ?? "id"] as
+          | string
+          | number;
+        const editLink = createEditLink
+          ? createEditLink(id)
+          : `/content/${definition.name}/edit?id=${id}`;
+        return (
+          <Link
+            className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
+            href={editLink}
+            title={`Edit ${row.original.name}`}
+          >
+            {getValue<string>()}
+          </Link>
+        );
+      };
+    }
+
+    if (fieldDef.type === "bool") {
+      cellRender = ({ getValue }) => (
+        <Checkbox
+          checked={!!getValue<boolean>()}
+          disabled
+          className="translate-y-[2px]"
+        />
+      );
+    }
+
+    if (fieldDef.type === "time") {
+      cellRender = ({ getValue }) => {
+        const val = getValue<string>();
+        if (!val) {
+          return "";
+        }
+        const date = new Date(val);
+        return <span className="text-sm">{date.toLocaleString()}</span>;
+      };
+    }
+
+    if (isRelationField(fieldDef)) {
+      const relInfo = fastschema.relationInfo(fieldDef);
+      cellRender = ({ getValue }) => {
+        const relationValue = getValue<Record<string, unknown>>();
+        const relationValues = Array.isArray(relationValue)
+          ? relationValue
+          : [relationValue];
+        return (
+          <div className="flex max-w-full flex-wrap space-y-1 space-x-1">
+            {relationValues
+              .map((rv) => {
+                const val = rv?.[relInfo.labelCol];
+                const relId = rv?.[relInfo.primaryCol];
+
+                if (!val || !relId) {
+                  return null;
+                }
+
+                if (fieldDef.type === "file") {
+                  const url = rv?.["url"] as string | undefined;
+                  return url ? (
+                    <img
+                      key={val + relId}
+                      src={url}
+                      alt={val as string}
+                      className="max-h-8 max-w-8 rounded"
+                    />
+                  ) : null;
+                }
+
+                return (
+                  <Badge
+                    key={val + relId}
+                    variant="secondary"
+                    className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+                  >
+                    {val as string}
+                  </Badge>
+                );
+              })
+              .filter(Boolean)}
+          </div>
+        );
+      };
+    }
+
+    columns.push({
+      enableSorting: colSetting.sortable || isPrimary,
+      enableHiding: !isPrimary,
+      enableResizing: true,
+      accessorKey: fieldDef.name,
+      size: colSetting.max_width || 150,
+      header: ({ column }) => <FsTableColumnHeader column={column} />,
+      cell: cellRender,
+    });
+  }
+
+  return columns;
+};

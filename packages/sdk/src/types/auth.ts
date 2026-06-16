@@ -1,0 +1,251 @@
+import * as z from "zod";
+
+import { fileSchema } from "./file";
+
+export const loginDataSchema = z.object({
+  login: z.string().min(1, "Login is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+export type LoginData = z.infer<typeof loginDataSchema>;
+
+export const userRegisterDataSchema = z
+  .object({
+    username: z.string().optional(),
+    email: z.email("Invalid email address"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    password_confirmation: z
+      .string()
+      .min(6, "Confirm password must be at least 6 characters"),
+  })
+  .refine((data) => data.password === data.password_confirmation, {
+    message: "Passwords do not match",
+  });
+
+export type UserRegisterData = z.infer<typeof userRegisterDataSchema>;
+
+export const resetPasswordDataSchema = z
+  .object({
+    token: z.string().min(1, "Token is required"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    password_confirmation: z
+      .string()
+      .min(6, "Confirm password must be at least 6 characters"),
+  })
+  .refine((data) => data.password === data.password_confirmation, {
+    message: "Passwords do not match",
+  });
+
+export type ResetPasswordData = z.infer<typeof resetPasswordDataSchema>;
+
+export const userActivationStatusSchema = z.object({
+  activation: z.enum(["auto", "manual", "email", "activated", "sent"]),
+});
+
+export type UserActivationStatus = z.infer<typeof userActivationStatusSchema>;
+
+export const roleSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  name: z.string(),
+  description: z.string().optional().nullable(),
+  root: z.boolean().optional(),
+  system: z.boolean().optional(),
+  rule: z.string().optional().nullable(),
+  get users() {
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    return z.array(userSchema).optional().readonly();
+  },
+  get permissions() {
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    return z.array(permissionSchema).optional().readonly();
+  },
+
+  created_at: z.string().nullable(),
+  updated_at: z.string().nullable(),
+  deleted_at: z.string().nullable(),
+});
+
+export const roleCreateSchema = roleSchema
+  .omit({ id: true, created_at: true, updated_at: true, deleted_at: true })
+  .extend({
+    users: z
+      .array(
+        z.object({
+          id: z.number(),
+        }),
+      )
+      .optional(),
+    permissions: z
+      .array(
+        z.object({
+          resource: z.string(),
+          value: z.string(),
+          modifier: z.string().nullable().optional(),
+        }),
+      )
+      .optional(),
+  });
+
+export const roleUpdateSchema = roleSchema.extend({
+  users: z
+    .object({
+      $add: z
+        .array(
+          z.object({
+            id: z.number(),
+          }),
+        )
+        .optional(),
+      $clear: z
+        .array(
+          z.object({
+            id: z.number(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
+  permissions: z
+    .array(
+      z.object({
+        resource: z.string(),
+        value: z.string(),
+        modifier: z.string().nullable().optional(),
+      }),
+    )
+    .optional(),
+});
+
+export const userSchema = z
+  .object({
+    id: z.union([z.number(), z.string()]),
+    username: z.string().optional(),
+    email: z.email(),
+    first_name: z.string().optional().nullable(),
+    last_name: z.string().optional().nullable(),
+    bio: z.string().optional().nullable(),
+    password: z
+      .string()
+      .refine(
+        (val) => val === "" || val.length >= 6,
+        "Password must be at least 6 characters",
+      )
+      .optional()
+      .nullable(),
+    active: z.boolean().optional().default(true),
+    provider: z.string().optional().nullable(),
+    provider_id: z.string().optional().nullable(),
+    provider_username: z.string().optional().nullable(),
+    provider_profile_image: z.string().optional().nullable(),
+
+    avatar_id: z.union([z.number(), z.string()]).optional().nullable(),
+    get avatar() {
+      return fileSchema.optional().nullable().readonly();
+    },
+
+    get roles() {
+      return z.array(roleSchema).optional().readonly();
+    },
+    get files() {
+      return z.array(fileSchema).optional().readonly();
+    },
+
+    created_at: z.string().optional().nullable(),
+    updated_at: z.string().optional().nullable(),
+    deleted_at: z.string().optional().nullable(),
+  })
+  .loose();
+
+export const userFormSchema = userSchema
+  .omit({
+    id: true,
+    avatar: true,
+    avatar_id: true,
+    created_at: true,
+    updated_at: true,
+    deleted_at: true,
+  })
+  .extend({
+    username: z
+      .string()
+      .regex(
+        /^[a-zA-Z0-9_]+$/,
+        "Username can only contain letters, numbers, and underscores",
+      )
+      .optional(),
+    password_confirmation: z.string().optional().nullable(),
+    avatar: z
+      .object({
+        id: z.union([z.number(), z.string()]),
+      })
+      .optional()
+      .nullable(),
+    roles: z
+      .array(
+        z.object({
+          id: z.union([z.number(), z.string()]),
+        }),
+      )
+      .optional(),
+  })
+  .loose()
+  .refine(
+    (data) => {
+      if (data.password_confirmation) {
+        return data.password === data.password_confirmation;
+      }
+      return true;
+    },
+    {
+      message: "Passwords do not match",
+      path: ["password_confirmation"],
+    },
+  );
+
+export const permissionSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  role_id: z.union([z.number(), z.string()]),
+  resource: z.string(),
+  value: z.string(),
+  modifier: z.string().nullable(),
+  get role() {
+    return roleSchema.readonly();
+  },
+
+  created_at: z.string(),
+  updated_at: z.string(),
+  deleted_at: z.string().nullable(),
+});
+
+export type User = z.infer<typeof userSchema>;
+export type UserFormValues = z.infer<typeof userFormSchema>;
+export type Permission = z.infer<typeof permissionSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export type RoleCreateValues = z.infer<typeof roleCreateSchema>;
+export type RoleUpdateValues = z.infer<typeof roleUpdateSchema>;
+
+export const USER_MUTABLE_FIELDS = [
+  "username",
+  "email",
+  "password",
+  "first_name",
+  "last_name",
+  "bio",
+  "avatar",
+  "active",
+  "provider",
+  "provider_id",
+  "provider_username",
+  "provider_profile_image",
+  "roles",
+  "files",
+] as const;
+
+// System fields that are hardcoded in the form
+export const SYSTEM_USER_FIELDS = [
+  "id",
+  ...USER_MUTABLE_FIELDS,
+  "created_at",
+  "updated_at",
+  "deleted_at",
+] as const;

@@ -1,0 +1,101 @@
+import { Input } from "@/components/ui/input";
+
+import { FieldWrapper } from "./field-wrapper";
+
+import type { BaseFieldProps } from "../types";
+import type { FieldType } from "fastschema";
+
+export type FieldNumberProps = BaseFieldProps;
+
+/**
+ * Get constraints based on numeric type
+ */
+function getNumberConstraints(type: FieldType): {
+  min?: number;
+  max?: number;
+  step: number | "any";
+} {
+  switch (type) {
+    case "int8": {
+      return { min: -128, max: 127, step: 1 };
+    }
+    case "int16": {
+      return { min: -32768, max: 32767, step: 1 };
+    }
+    case "int32": {
+      return { min: -2147483648, max: 2147483647, step: 1 };
+    }
+    case "uint8": {
+      return { min: 0, max: 255, step: 1 };
+    }
+    case "uint16": {
+      return { min: 0, max: 65535, step: 1 };
+    }
+    case "uint32": {
+      return { min: 0, max: 4294967295, step: 1 };
+    }
+    case "uint":
+    case "uint64": {
+      return { min: 0, step: 1 };
+    }
+    case "int":
+    case "int64": {
+      return { step: 1 };
+    }
+    case "float32":
+    case "float64": {
+      return { step: "any" };
+    }
+    default: {
+      return { step: 1 };
+    }
+  }
+}
+
+/**
+ * FieldNumber - Numeric field with type-specific constraints
+ */
+export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
+  const isInvalid =
+    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
+  const value = fieldApi.state.value as number | undefined;
+  const constraints = getNumberConstraints(fieldDef.type);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    if (val === "") {
+      fieldApi.handleChange(undefined);
+      return;
+    }
+
+    const numVal =
+      fieldDef.type === "float32" || fieldDef.type === "float64"
+        ? Number.parseFloat(val)
+        : Number.parseInt(val, 10);
+
+    if (!Number.isNaN(numVal)) {
+      fieldApi.handleChange(numVal);
+    }
+  };
+
+  return (
+    <FieldWrapper
+      fieldDef={fieldDef}
+      fieldApi={fieldApi}
+    >
+      <Input
+        id={fieldDef.name}
+        name={fieldDef.name}
+        type="number"
+        value={value ?? ""}
+        onBlur={fieldApi.handleBlur}
+        onChange={handleChange}
+        aria-invalid={isInvalid}
+        placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
+        min={constraints.min}
+        max={constraints.max}
+        step={constraints.step}
+      />
+    </FieldWrapper>
+  );
+};

@@ -1,0 +1,52 @@
+import "./styles.css";
+
+import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { FastSchema } from "fastschema";
+import { StrictMode } from "react";
+import ReactDOM from "react-dom/client";
+
+import reportWebVitals from "./lib/report-web-vitals";
+import { initializeFieldRenderers } from "./registry/fsui/fspage-content-form/fields-v2";
+import { routeTree } from "./routes/_routes";
+
+const fastschema = new FastSchema(import.meta.env.VITE_BASE_API_URL, {
+  authUseXAuthTokenHeader: true,
+});
+
+initializeFieldRenderers();
+
+export const router = createRouter({
+  basepath: "/dash",
+  routeTree,
+  context: {
+    fastschema,
+  },
+  defaultPreload: "intent",
+  scrollRestoration: true,
+  defaultStructuralSharing: true,
+  defaultPreloadStaleTime: 0,
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const rootElement = document.getElementById("app");
+if (rootElement && !rootElement.innerHTML) {
+  const root = ReactDOM.createRoot(rootElement);
+  root.render(
+    <StrictMode>
+      <RouterProvider
+        router={router}
+        context={{ fastschema }}
+      />
+    </StrictMode>,
+  );
+}
+
+// If you want to start measuring performance in your app, pass a function
+// to log results (for example: reportWebVitals(console.log))
+// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
+reportWebVitals();

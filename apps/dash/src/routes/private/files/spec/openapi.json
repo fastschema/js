@@ -1,0 +1,198 @@
+{
+  "/api/content/file/": {
+    "description": "api.content.file.list",
+    "get": {
+      "tags": ["File"],
+      "operationId": "api.content.file.list",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/authBearerHeader"
+        },
+        {
+          "name": "filter",
+          "in": "query",
+          "description": "Filter the results by a field",
+          "schema": {
+            "type": "object",
+            "format": "json"
+          },
+          "examples": {
+            "filter": {
+              "summary": "filter example",
+              "value": "{\"name\":{\"$like\":\"%test%\"}}"
+            }
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "description": "The page number",
+          "schema": {
+            "type": "integer",
+            "format": "uint"
+          },
+          "examples": {
+            "page": {
+              "summary": "page example",
+              "value": null
+            }
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "description": "The number of items per page",
+          "schema": {
+            "type": "integer",
+            "format": "uint"
+          },
+          "examples": {
+            "limit": {
+              "summary": "limit example",
+              "value": null
+            }
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "description": "Sort the results by a field",
+          "schema": {
+            "type": "string",
+            "format": "string"
+          },
+          "examples": {
+            "sort": {
+              "summary": "sort example",
+              "value": "-id"
+            }
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Successful response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "total": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "per_page": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "current_page": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "last_page": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/Schema.File"
+                        }
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "per_page",
+                      "current_page",
+                      "last_page",
+                      "items"
+                    ]
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/401"
+        }
+      }
+    }
+  },
+  "/api/file/": {
+    "description": "api.file.delete",
+    "delete": {
+      "tags": ["File"],
+      "operationId": "api.file.delete",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/authBearerHeader"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Successful response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {}
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/401"
+        }
+      }
+    }
+  },
+  "/api/file/upload": {
+    "description": "api.file.upload",
+    "post": {
+      "tags": ["File"],
+      "operationId": "api.file.upload",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/authBearerHeader"
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {}
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Successful response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/401"
+        }
+      }
+    }
+  }
+}

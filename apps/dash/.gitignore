@@ -1,0 +1,15 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+count.txt
+.env
+.nitro
+.tanstack
+
+# Playwright auth state
+e2e/.auth/
+
+# Auto-generated registry (run pnpm registry:build to regenerate)
+registry.json

@@ -1,0 +1,64 @@
+import {
+  createLazyRoute,
+  getRouteApi,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import { useFastSchema } from "fastschema/react";
+import { toast } from "sonner";
+
+import { AlertError } from "@/registry/fsui/fscommon";
+import { useSetPageInfo } from "@/registry/fsui/fslayout";
+import { RoleEditPage } from "@/registry/fsui/fspage-roles/page-edit-role";
+
+import type { Role, RoleCreateValues } from "fastschema";
+
+const rolesEditRouteId = "/privateRoute/roles/edit" as const;
+
+export const RolesEditPage = () => {
+  const { fastschema } = useFastSchema();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const editRoleRoute = getRouteApi(rolesEditRouteId);
+  const { role, error } = editRoleRoute.useLoaderData();
+
+  useSetPageInfo({
+    title: "Roles & Permissions",
+    breadcrumbs: [
+      { title: "Roles", href: "/roles" },
+      { title: role?.name || "Edit Role" },
+    ],
+  });
+
+  const onSubmit = async (data: RoleCreateValues) => {
+    if (!role) {
+      toast.error("Role not found");
+      return;
+    }
+
+    try {
+      await fastschema.request().put<Role>(`/role/${role.id}`, { data });
+      toast.success("Role updated successfully");
+      await router.invalidate();
+      navigate({ to: "/roles" });
+    } catch (error_) {
+      toast.error(`Failed to update role: ${(error_ as Error).message}`);
+      throw error_;
+    }
+  };
+
+  if (error || !role) {
+    return <AlertError error={error || new Error("Role not found")} />;
+  }
+
+  return (
+    <RoleEditPage
+      initialData={role}
+      onSubmit={onSubmit}
+    />
+  );
+};
+
+export const rolesEditLazyRoute = createLazyRoute(rolesEditRouteId)({
+  component: RolesEditPage,
+});

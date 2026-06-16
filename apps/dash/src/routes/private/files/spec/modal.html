@@ -1,0 +1,583 @@
+<!doctype html>
+<html
+  class="light"
+  lang="en"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0"
+      name="viewport"
+    />
+    <title>Media Browser Modal (Compact Drag-and-Drop)</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#137fec",
+              "background-light": "#f6f7f8",
+              "background-dark": "#101922",
+              destructive: "#ef4444",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "0.25rem",
+              lg: "0.5rem",
+              xl: "0.75rem",
+              full: "9999px",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+        font-size: 20px;
+      }
+
+      .drag-overlay {
+        display: none;
+      }
+
+      .group:hover .drag-overlay {
+        display: flex;
+      }
+    </style>
+  </head>
+
+  <body
+    class="font-display bg-background-light dark:bg-background-dark text-[#111827] dark:text-gray-200"
+  >
+    <div
+      class="group/design-root relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden"
+    >
+      <div class="layout-container flex h-full grow flex-col">
+        <div class="flex flex-1 justify-center px-4 py-5 lg:px-10">
+          <div class="layout-content-container flex max-w-7xl flex-1 flex-col">
+            <div class="p-4">
+              <div class="flex flex-col gap-6">
+                <main class="w-full">
+                  <div
+                    class="dark:bg-background-dark flex h-[80vh] flex-col rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700"
+                  >
+                    <div
+                      class="flex flex-shrink-0 flex-col items-center gap-4 border-b border-gray-200 p-4 md:flex-row dark:border-gray-700"
+                    >
+                      <div class="w-full md:flex-1">
+                        <label class="flex h-10 w-full min-w-40 flex-col">
+                          <div
+                            class="flex h-full w-full flex-1 items-stretch rounded-lg"
+                          >
+                            <div
+                              class="bg-background-light flex items-center justify-center rounded-l-lg border-r-0 border-none pl-3 text-[#617589] dark:bg-gray-800 dark:text-gray-400"
+                            >
+                              <span class="material-symbols-outlined"
+                                >search</span
+                              >
+                            </div>
+                            <input
+                              class="form-input bg-background-light flex h-full w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg rounded-l-none border-l-0 border-none px-4 pl-2 text-sm leading-normal font-normal text-[#111418] placeholder:text-[#617589] focus:border-none focus:ring-0 focus:outline-0 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-500"
+                              placeholder="Search for media..."
+                              value=""
+                            />
+                          </div>
+                        </label>
+                      </div>
+                      <div class="flex w-full items-center gap-4 md:w-auto">
+                        <div
+                          class="bg-background-light flex h-10 w-full flex-1 items-center justify-center rounded-lg p-1 md:w-auto dark:bg-gray-800"
+                        >
+                          <label
+                            class="has-[:checked]:text-primary flex h-full grow cursor-pointer items-center justify-center overflow-hidden rounded-lg px-3 text-sm leading-normal font-medium whitespace-nowrap text-[#617589] has-[:checked]:bg-white has-[:checked]:shadow-sm dark:text-gray-400 dark:has-[:checked]:bg-gray-700 dark:has-[:checked]:text-white"
+                          >
+                            <span class="truncate">All</span>
+                            <input
+                              checked=""
+                              class="invisible w-0"
+                              name="media-type"
+                              type="radio"
+                              value="All"
+                            />
+                          </label>
+                          <label
+                            class="has-[:checked]:text-primary flex h-full grow cursor-pointer items-center justify-center overflow-hidden rounded-lg px-3 text-sm leading-normal font-medium whitespace-nowrap text-[#617589] has-[:checked]:bg-white has-[:checked]:shadow-sm dark:text-gray-400 dark:has-[:checked]:bg-gray-700 dark:has-[:checked]:text-white"
+                          >
+                            <span class="truncate">Images</span>
+                            <input
+                              class="invisible w-0"
+                              name="media-type"
+                              type="radio"
+                              value="Images"
+                            />
+                          </label>
+                          <label
+                            class="has-[:checked]:text-primary flex h-full grow cursor-pointer items-center justify-center overflow-hidden rounded-lg px-3 text-sm leading-normal font-medium whitespace-nowrap text-[#617589] has-[:checked]:bg-white has-[:checked]:shadow-sm dark:text-gray-400 dark:has-[:checked]:bg-gray-700 dark:has-[:checked]:text-white"
+                          >
+                            <span class="truncate">Videos</span>
+                            <input
+                              class="invisible w-0"
+                              name="media-type"
+                              type="radio"
+                              value="Videos"
+                            />
+                          </label>
+                          <label
+                            class="has-[:checked]:text-primary flex h-full grow cursor-pointer items-center justify-center overflow-hidden rounded-lg px-3 text-sm leading-normal font-medium whitespace-nowrap text-[#617589] has-[:checked]:bg-white has-[:checked]:shadow-sm dark:text-gray-400 dark:has-[:checked]:bg-gray-700 dark:has-[:checked]:text-white"
+                          >
+                            <span class="truncate">Docs</span>
+                            <input
+                              class="invisible w-0"
+                              name="media-type"
+                              type="radio"
+                              value="Documents"
+                            />
+                          </label>
+                        </div>
+                        <div
+                          class="bg-background-light hidden gap-1 rounded-lg p-1 md:flex dark:bg-gray-800"
+                        >
+                          <button class="bg-primary rounded-md p-2 text-white">
+                            <span class="material-symbols-outlined"
+                              >grid_view</span
+                            >
+                          </button>
+                          <button
+                            class="rounded-md p-2 text-[#617589] hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
+                          >
+                            <span class="material-symbols-outlined">list</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      class="grid grid-cols-1 overflow-hidden lg:grid-cols-[1fr,350px]"
+                    >
+                      <div
+                        class="flex w-full flex-col overflow-hidden border-r border-gray-200 dark:border-gray-700"
+                      >
+                        <div class="group flex-1 overflow-y-auto p-4">
+                          <div
+                            class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5"
+                          >
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="ring-primary dark:ring-offset-background-dark relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100 ring-2 ring-offset-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Code on a laptop screen"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjmnlwFy-4f-0SVouTy0a0wKn4Dj-G8ZP9hJoHbYKQSyin291rOzqDRP4jmEtR9lo2Qr_8J1-3GM38DHRpXIis5tdifcxmnoBtO96dzqP6N-TA1_W6KmjLaANtZ3ZzsQwfnt1h0aBgUGqp7l4O_NyyLjmwOtsNZaxotluWsp44SlkqrT6Je3cc_-xgA_-hYN8QtPlI9ZSoxrv5yFD4jsU73bsFhWm5fUtzZpRQe_a4-faWexEYCNOBGNPIXbL3KqjaM73LdeTyj-7v"
+                                />
+                                <div
+                                  class="bg-primary/20 absolute inset-0"
+                                ></div>
+                                <div
+                                  class="bg-primary absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-white"
+                                >
+                                  <span
+                                    class="material-symbols-outlined"
+                                    style="font-size: 16px"
+                                    >check</span
+                                  >
+                                </div>
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                workspace.jpg</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Laptop on a white desk with plants"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSkuETXDsBBhVNe0bYO8bax2lT2FMwoDoUoFE0ueLvA0VaR7Cz0xkzrqFOqJ8vlfXPVERu2ptp1kZFmKCQL9LKrfn-eipi-NvosR_H0RGFFSobSIssUxttCMqwRXuw105kqZd-Qg9Axq3nqmiOwoGE_b3by531Sb4aZXUrXHfUMy9wEG1RjuxU-oQRKq71GHbrX2OqlITE998_eWS98s6O8AT7Ei3wxd7gXi8WeifX_ZezO_b-KOGq270wrF252ZrQ5s3K955aJHQz"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                desk-setup.png</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Close up of code on a monitor"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdMLm3TsmKs1iOjLj4DrcjtomYtxQcanlYCWAP-uerCzIPJLsbMyT-Z-MTA5ewNhOrtqOoTnlKZLuOAK3_kurlbu7Z4DCiqgdzy7ID6weWThuH530vr12QIIZilLEuew-UDOkSixfHXTcDabk8wZtwVA2t8S4pLPk01lIUEc6r5L060i07p5dGjyo1UmUcLtPsd06qOyn4zyOb8l7wZK0eNzuwvsPWfSNfmPakhF35fNEnw5-CHM8Gk-RvK19HWkQ0A55XZEZO10sE"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                code-snippet.webp</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <span
+                                  class="material-symbols-outlined !text-5xl text-gray-400"
+                                  >videocam</span
+                                >
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                product-demo.mp4</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <span
+                                  class="material-symbols-outlined !text-5xl text-gray-400"
+                                  >description</span
+                                >
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                project-brief.pdf</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Laptop with code and a cup of coffee"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOtgcG8cxYU1lmtHe8Kn8Z0BJl6lSR56D27FF4sjqyjJ3dzo1iDCcGJT6LVaTcp36LxVBWdwtxSgcmqEaPKV1wcFg6nG8KioDmGIcqTWUWDfeN11JxPMae9xxiJyMiEb2Wv8sscW3joPEKLfmUr8oVyz4NZqfOUua2sxZT5mi7CzR9-JbVGsaCj0pWtrfB7RXi8Msme-3Le0Fi3R2dhFdJhXO15dqQCxehiMu8_5x1J-PdrJJFhlA7SmbvoFnPSSFykUDucfjKGC36"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                developer-desk.jpg</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Dual monitors with code"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAisIfaOLpcnpA-gQKSHApnwIDk6hQW0d9nUoyfoP8JHMPKgsaS2JdE4bWu8JI96UgCn7AzvzB6jNOSCGfdyDrAadBfjwHzAsZwopB0YcoE9advMut9SY5XFlKSXknILrrh-y0StnjJdDb9LjNsV91fYhUSgehEmbaGX1o2QuR-MMAvOzIcjVz7KcNvst_OMt1uoCwEJSXTpLR78JIiSLdNK3KV3Btg5BNVe1D-ogNMACoHAPgTv-aR5uLN9G_8HNvu6ZBebPrmaVav"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                coding-setup.png</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="Laptop with stickers on it"
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCo4Ir6QFwFjRAc5RyAvtAIpBpQoW0XTsiN3qnh4qB9rjVFKXfXJfqpBRdszPX6qwSIjBYDaIy9Z1tSTdRQAuw3AmS-bvrrKU5cR7ArIYygWd3xYB7V-505b0k9CiTe-gWsHP3lZzdk6INVofl4FWgiLQDgbLwvmjVCbvWXmPq_EygnF5bL1fZIVuasaANpSIR8TK_glkLIaaYOIA4MOcoOrNO6XOxGfF8RbdStqebWFBJp_kukIFL1SFPJ7dNo0CmmJdhBRc_XFAQv"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                my-laptop.jpg</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="A photo of a modern building with a geometric facade."
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCS4N9CPK3XMUy2AjjqLvqOE1m1mZrUOJJllKbPx7Sv6-cONKYbLNqrn2RU6zzaH0PiLByBvVa8Lo-2fTeGmbuaf6I12Ooiu-1-n6a9St5JHAMhAvtMytGilEvHNQ2IyMP-tsP57ZUkaQcZl3j_6-7l5OZH05FAXONnEt25p7SuBezqt9iRGVPYDY4D9XGX-DHvSQ3ksQmZ2HmOi2y9X9yanyC0IqoRrFKNzT6Oe_pn7-3zB3zx1hK91OUxf8kiGNKJ1yd5-_NBeZ4i"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                architecture.jpg</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="A photo of a person typing on a laptop in a cafe."
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuBkVTDwexhtwyCDoqVzLghkcsB9-T5hRwD0hKlNUmKiNgMJwmjKZiJie9He_X6_L4kqXzVEuosWL_U-oBiwWbbv4LuxAjcRHef0F08WGbXbxnX9MHIWEYFCUgj-wkOzK2g4O0SVZHNY6uhvlyv9p7v733jmWqBFOpdTlAyChOOjPUxgbQXxYQOLALRsWhqHaidESdjL_bcbUmkvqUCxmGBVTtsi-34UMp9-d5CU991lxYTetinqpx1NSR-Dyudmly3yHtxp2q9OADwD"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                remote-work.png</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 aspect-square w-full overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <img
+                                  class="h-full w-full object-cover"
+                                  data-alt="A photo of a conference room with a large screen."
+                                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtAclKumSGDt-XNt0dzhkeerEYXS4wRJhIBBneo1V53MHDOuGozNmPWg_I6l5G_NmZT3mWu_zCd8fQwnVte_Pj9vbOmdqXkAJSq4oUZ88k1t99mcvDPQ6Y8lYee-P-pYHxMG4YLtXT2spdV0xIbuTs4pwgVJehvV5Q-nphLqyUZEoaZe92y1gpBHR0XZn46a-LGKWmBIjPQFbakIghCsKFfSB5ocS5-2wOjh1WsWuLQ5WMQHFEZitbIEv91g0DBXSkjEGmh3gSdgj_"
+                                />
+                              </div>
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                meeting-room.webp</p
+                              >
+                            </div>
+                            <div
+                              class="group flex cursor-pointer flex-col gap-2"
+                            >
+                              <div
+                                class="group-hover:ring-primary/50 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 group-hover:ring-2 dark:bg-gray-800"
+                              >
+                                <span
+                                  class="material-symbols-outlined !text-5xl text-gray-400"
+                                  >movie</span
+                                ></div
+                              >
+                              <p
+                                class="truncate text-center text-xs font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                onboarding.mov</p
+                              >
+                            </div>
+                          </div>
+                          <div
+                            class="drag-overlay bg-primary/10 dark:bg-primary/20 border-primary dark:border-primary text-primary pointer-events-none absolute inset-0 m-4 items-center justify-center rounded-xl border-4 border-dashed backdrop-blur-sm dark:text-white"
+                          >
+                            <div class="text-center">
+                              <span class="material-symbols-outlined !text-6xl"
+                                >file_upload</span
+                              >
+                              <p class="mt-2 text-lg font-semibold"
+                                >Drop files to upload</p
+                              >
+                            </div>
+                          </div>
+                        </div>
+                        <div
+                          class="dark:bg-background-dark sticky bottom-0 flex flex-shrink-0 justify-center border-t border-gray-200 bg-white p-4 dark:border-gray-700"
+                        >
+                          <div class="flex items-center gap-1">
+                            <button
+                              class="rounded-md p-2 text-[#617589] hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700"
+                              disabled=""
+                            >
+                              <span class="material-symbols-outlined"
+                                >chevron_left</span
+                              >
+                            </button>
+                            <button
+                              class="bg-primary rounded-md px-4 py-2 text-sm font-medium text-white hover:bg-gray-100 dark:hover:bg-gray-700"
+                              >1</button
+                            >
+                            <button
+                              class="rounded-md px-4 py-2 text-sm font-medium text-[#617589] hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                              >2</button
+                            >
+                            <button
+                              class="rounded-md px-4 py-2 text-sm font-medium text-[#617589] hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                              >3</button
+                            >
+                            <span class="text-[#617589] dark:text-gray-400"
+                              >...</span
+                            >
+                            <button
+                              class="rounded-md px-4 py-2 text-sm font-medium text-[#617589] hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                              >10</button
+                            >
+                            <button
+                              class="rounded-md p-2 text-[#617589] hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                            >
+                              <span class="material-symbols-outlined"
+                                >chevron_right</span
+                              >
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <aside class="w-full flex-shrink-0 overflow-y-auto p-4">
+                        <div class="flex flex-col gap-6">
+                          <div class="flex flex-col gap-4">
+                            <h3
+                              class="text-lg font-bold text-[#111418] dark:text-white"
+                              >File Details</h3
+                            >
+                            <button
+                              class="bg-primary flex h-10 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg px-4 text-sm leading-normal font-medium text-white"
+                            >
+                              <span class="material-symbols-outlined"
+                                >upload</span
+                              >
+                              <span class="truncate">Upload New Media</span>
+                            </button>
+                            <div
+                              class="relative flex h-32 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-4 text-center dark:border-gray-600 dark:bg-gray-800/50"
+                            >
+                              <span
+                                class="material-symbols-outlined text-3xl text-gray-400 dark:text-gray-500"
+                                >cloud_upload</span
+                              >
+                              <p
+                                class="mt-1 text-sm font-medium text-gray-600 dark:text-gray-400"
+                                >Drag &amp; drop files here</p
+                              >
+                              <p
+                                class="text-xs text-gray-500 dark:text-gray-500"
+                                >or click to browse</p
+                              >
+                              <input
+                                class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                                type="file"
+                              />
+                            </div>
+                          </div>
+                          <div
+                            class="aspect-video w-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800"
+                          >
+                            <img
+                              class="h-full w-full object-cover"
+                              data-alt="Code on a laptop screen"
+                              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCFxi_jHG0EdbrLqUVVZy_6w3UAmKNgeY3n3ulb3tbAdrpeKDhDmiHPwLgBWcezeHKlzx3dIkPWoUSt7XUWMDaodPnLuoEZAnxqlSn5cFjhmdj9vqEn9jtABa1ZZvjyQ-0H5KsZkHz0Gd-76mjxZAP8HVtq9Pdh35RtVpIrABc20AI2QKH3TzmLPasdkrEDhTG-vRWhbtM45SkLEzElL_STe9eLqL8j0sOrdfDf-B4cbPcnHPij8eIYSn6aXJmTQRBq9g08iQRLFPGl"
+                            />
+                          </div>
+                          <div class="flex flex-col gap-3 text-sm">
+                            <div class="flex items-center justify-between">
+                              <span class="text-[#617589] dark:text-gray-400"
+                                >Filename</span
+                              >
+                              <span
+                                class="text-right font-medium text-[#111418] dark:text-white"
+                                >workspace.jpg</span
+                              >
+                            </div>
+                            <div class="flex items-center justify-between">
+                              <span class="text-[#617589] dark:text-gray-400"
+                                >File Type</span
+                              >
+                              <span
+                                class="font-medium text-[#111418] dark:text-white"
+                                >Image</span
+                              >
+                            </div>
+                            <div class="flex items-center justify-between">
+                              <span class="text-[#617589] dark:text-gray-400"
+                                >Upload Date</span
+                              >
+                              <span
+                                class="font-medium text-[#111418] dark:text-white"
+                                >June 12, 2024</span
+                              >
+                            </div>
+                            <div class="flex items-center justify-between">
+                              <span class="text-[#617589] dark:text-gray-400"
+                                >File Size</span
+                              >
+                              <span
+                                class="font-medium text-[#111418] dark:text-white"
+                                >2.3 MB</span
+                              >
+                            </div>
+                            <div class="flex items-center justify-between">
+                              <span class="text-[#617589] dark:text-gray-400"
+                                >Dimensions</span
+                              >
+                              <span
+                                class="font-medium text-[#111418] dark:text-white"
+                                >1920x1080</span
+                              >
+                            </div>
+                          </div>
+                          <div class="flex flex-col gap-3 pt-2">
+                            <button
+                              class="bg-primary flex h-10 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg px-4 text-sm leading-normal font-medium text-white"
+                            >
+                              <span class="truncate">Select File</span>
+                            </button>
+                            <div class="grid grid-cols-2 gap-3">
+                              <button
+                                class="bg-background-light flex h-10 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-gray-200 px-4 text-sm leading-normal font-medium text-[#111418] dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                              >
+                                <span class="truncate">Edit</span>
+                              </button>
+                              <button
+                                class="text-destructive hover:bg-destructive/10 flex h-10 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg px-4 text-sm leading-normal font-medium"
+                              >
+                                <span class="truncate">Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </aside>
+                    </div>
+                  </div>
+                </main>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

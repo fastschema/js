@@ -1,0 +1,78 @@
+{
+  "name": "fastschema",
+  "description": "Fastschema SDK for JavaScript",
+  "author": "Nguyen Ngoc Phuong",
+  "version": "1.1.0",
+  "license": "MIT",
+  "repository": "fastschema/sdk-js",
+  "keywords": [
+    "fastschema",
+    "fastschema js",
+    "fastschema sdk",
+    "fastschema js sdk",
+    "fastschema javascript sdk"
+  ],
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs.js",
+  "module": "./dist/index.esm.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/index.umd.js",
+  "jsdelivr": "./dist/index.umd.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.cjs.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react.esm.js",
+      "require": "./dist/react.cjs.js"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "rimraf dist && tsc && vite build && BUILD_UMD=true vite build && mv dist/umd-temp/index.js dist/index.umd.js && rimraf dist/umd-temp",
+    "build:watch": "tsc --watch --preserveWatchOutput & vite build --watch",
+    "preview": "vite preview",
+    "test": "vitest",
+    "coverageui": "vitest --coverage.enabled=true --coverage --ui",
+    "coverage": "vitest --coverage.enabled=true --coverage"
+  },
+  "dependencies": {
+    "js-cookie": "^3.0.5",
+    "jwt-decode": "^4.0.0",
+    "react": "^18.3.1 || ^19.0.0",
+    "ws": "^8.17.1"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@fastschema/eslint-config": "workspace:*",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^20.14.2",
+    "@types/react": "^19.0.0",
+    "@types/ws": "^8.5.13",
+    "@vitest/coverage-istanbul": "^1.6.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "@vitest/ui": "^1.6.0",
+    "@web-std/file": "^3.0.3",
+    "globals": "^16.4.0",
+    "happy-dom": "^14.12.0",
+    "jsdom": "^24.1.0",
+    "rimraf": "^5.0.7",
+    "tslib": "^2.6.3",
+    "typescript": "^5.2.2",
+    "vite": "npm:rolldown-vite@7.1.17",
+    "vitest": "^1.6.0",
+    "vitest-fetch-mock": "^0.2.2",
+    "zod": "^4.1.12"
+  }
+}

@@ -1,0 +1,137 @@
+import {
+  useEditor as useTiptapEditor,
+  type Content,
+  type Editor as TiptapEditor,
+} from "@tiptap/react";
+import { useCallback } from "react";
+import { toast } from "sonner";
+
+import { cn } from "@/lib/utils";
+
+import { Image } from "../extensions/image";
+import {
+  createExtensions,
+  type UseMinimalTiptapEditorProps,
+} from "../minimal-tiptap/hooks/use-minimal-tiptap";
+import { useThrottle } from "../minimal-tiptap/hooks/use-throttle";
+import { getOutput, randomId } from "../minimal-tiptap/utils";
+
+export const useEditor = ({
+  value,
+  output = "html",
+  placeholder = "",
+  editorClassName,
+  throttleDelay = 0,
+  onUpdate,
+  onBlur,
+  uploader,
+  ...props
+}: UseMinimalTiptapEditorProps) => {
+  const throttledSetValue = useThrottle(
+    (v: Content) => onUpdate?.(v),
+    throttleDelay,
+  );
+
+  const handleUpdate = useCallback(
+    (editor: TiptapEditor) => throttledSetValue(getOutput(editor, output)),
+    [output, throttledSetValue],
+  );
+
+  const handleCreate = useCallback(
+    (editor: TiptapEditor) => {
+      if (value && editor.isEmpty) {
+        editor.commands.setContent(value);
+      }
+    },
+    [value],
+  );
+
+  const handleBlur = useCallback(
+    (editor: TiptapEditor) => onBlur?.(getOutput(editor, output)),
+    [output, onBlur],
+  );
+
+  const extensions = createExtensions({ placeholder, uploader }).map((ext) => {
+    if (ext.name === "image") {
+      return Image.configure({
+        allowedMimeTypes: ["image/*"],
+        maxFileSize: 5 * 1024 * 1024,
+        allowBase64: true,
+        onToggle(editor, files, pos) {
+          editor.commands.insertContentAt(
+            pos,
+            files.map((image) => {
+              const blobUrl = URL.createObjectURL(image);
+              const id = randomId();
+
+              return {
+                type: "image",
+                attrs: {
+                  id,
+                  src: blobUrl,
+                  alt: image.name,
+                  title: image.name,
+                  fileName: image.name,
+                },
+              };
+            }),
+          );
+        },
+        onImageRemoved(_data) {
+          // Image removed - intentionally empty, can be extended for cleanup
+        },
+        onValidationError(errors) {
+          for (const error of errors) {
+            toast.error("Image validation error", {
+              position: "bottom-right",
+              description: error.reason,
+            });
+          }
+        },
+        onActionSuccess({ action }) {
+          const mapping = {
+            copyImage: "Copy Image",
+            copyLink: "Copy Link",
+            download: "Download",
+          };
+          toast.success(mapping[action], {
+            position: "bottom-right",
+            description: "Image action success",
+          });
+        },
+        onActionError(error, { action }) {
+          const mapping = {
+            copyImage: "Copy Image",
+            copyLink: "Copy Link",
+            download: "Download",
+          };
+          toast.error(`Failed to ${mapping[action]}`, {
+            position: "bottom-right",
+            description: error.message,
+          });
+        },
+      });
+    }
+
+    return ext;
+  });
+
+  const editor = useTiptapEditor({
+    immediatelyRender: false,
+    extensions,
+    editorProps: {
+      attributes: {
+        autocomplete: "off",
+        autocorrect: "off",
+        autocapitalize: "off",
+        class: cn("focus:outline-hidden", editorClassName),
+      },
+    },
+    onUpdate: ({ editor: _editor }) => handleUpdate(_editor),
+    onCreate: ({ editor: _editor }) => handleCreate(_editor),
+    onBlur: ({ editor: _editor }) => handleBlur(_editor),
+    ...props,
+  });
+
+  return editor;
+};

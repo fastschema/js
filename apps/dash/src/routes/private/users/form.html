@@ -1,0 +1,454 @@
+<!doctype html>
+<html
+  class="light"
+  lang="en"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0"
+      name="viewport"
+    />
+    <title>User Creation Page</title>
+    <link
+      href="https://fonts.googleapis.com"
+      rel="preconnect"
+    />
+    <link
+      crossorigin=""
+      href="https://fonts.gstatic.com"
+      rel="preconnect"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#18181b",
+              "background-light": "#f6f7f8",
+              "background-dark": "#101922",
+              "surface-light": "#ffffff",
+              "surface-dark": "#182430",
+              "border-light": "#dbe0e6",
+              "border-dark": "#2a3642",
+              "text-main-light": "#111418",
+              "text-main-dark": "#f0f4f8",
+              "text-secondary-light": "#617589",
+              "text-secondary-dark": "#94a3b8",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "0.5rem",
+              lg: "1rem",
+              xl: "1.5rem",
+              full: "9999px",
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+
+  <body
+    class="bg-background-light dark:bg-background-dark font-display text-text-main-light dark:text-text-main-dark flex min-h-screen flex-col overflow-x-hidden"
+  >
+    <div class="layout-container flex h-full grow flex-col">
+      <div class="flex flex-1 justify-center px-4 py-5 md:px-10 lg:px-40">
+        <div
+          class="layout-content-container flex max-w-[960px] flex-1 flex-col"
+        >
+          <div class="mb-4 flex flex-wrap gap-2 px-4 py-2">
+            <a
+              class="text-text-secondary-light dark:text-text-secondary-dark hover:text-primary text-sm leading-normal font-medium transition-colors dark:hover:text-white"
+              href="#"
+              >Users</a
+            >
+            <span
+              class="text-text-secondary-light dark:text-text-secondary-dark text-sm leading-normal font-medium"
+              >/</span
+            >
+            <span
+              class="text-text-main-light dark:text-text-main-dark text-sm leading-normal font-medium"
+              >Create User</span
+            >
+          </div>
+          <div class="flex flex-wrap justify-between gap-3 px-4 pb-6">
+            <div class="flex min-w-72 flex-col gap-2">
+              <h1
+                class="text-text-main-light dark:text-text-main-dark text-[32px] leading-tight font-bold tracking-tight"
+              >
+                Create New User</h1
+              >
+              <p
+                class="text-text-secondary-light dark:text-text-secondary-dark text-sm leading-normal font-normal"
+                >Fill in the details below to onboard a new user into the
+                system.</p
+              >
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark text-text-main-light dark:text-text-main-dark rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                >Cancel</button
+              >
+              <button
+                class="bg-primary dark:text-primary shadow-primary/30 rounded-lg px-6 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:opacity-90 dark:bg-white dark:shadow-none"
+                >Create User</button
+              >
+            </div>
+          </div>
+          <div class="flex flex-col gap-6">
+            <div
+              class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark overflow-hidden rounded-xl border shadow-sm"
+            >
+              <div
+                class="border-border-light dark:border-border-dark border-b px-6 py-4"
+              >
+                <h3 class="text-lg leading-tight font-bold"
+                  >Account Information</h3
+                >
+              </div>
+              <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+                <label class="flex flex-col gap-2">
+                  <span class="text-sm leading-normal font-medium"
+                    >Username</span
+                  >
+                  <div class="relative">
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="jdoe"
+                      value=""
+                    />
+                    <span
+                      class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark absolute top-3.5 right-3 text-[20px]"
+                      >person</span
+                    >
+                  </div>
+                </label>
+                <label class="flex flex-col gap-2">
+                  <span class="text-sm leading-normal font-medium"
+                    >Email Address</span
+                  >
+                  <div class="relative">
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="john.doe@example.com"
+                      type="email"
+                      value=""
+                    />
+                    <span
+                      class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark absolute top-3.5 right-3 text-[20px]"
+                      >mail</span
+                    >
+                  </div>
+                </label>
+                <label class="flex flex-col gap-2">
+                  <span class="text-sm leading-normal font-medium"
+                    >Password</span
+                  >
+                  <div class="relative">
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="••••••••"
+                      type="password"
+                      value=""
+                    />
+                    <span
+                      class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark absolute top-3.5 right-3 cursor-pointer text-[20px]"
+                      >visibility_off</span
+                    >
+                  </div>
+                </label>
+                <label class="flex flex-col gap-2">
+                  <span class="text-sm leading-normal font-medium"
+                    >Confirm Password</span
+                  >
+                  <div class="relative">
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="••••••••"
+                      type="password"
+                      value=""
+                    />
+                  </div>
+                </label>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark rounded-xl border shadow-sm lg:col-span-2"
+              >
+                <div
+                  class="border-border-light dark:border-border-dark border-b px-6 py-4"
+                >
+                  <h3 class="text-lg leading-tight font-bold"
+                    >Personal Details</h3
+                  >
+                </div>
+                <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >First Name</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="John"
+                      value=""
+                    />
+                  </label>
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >Last Name</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="Doe"
+                      value=""
+                    />
+                  </label>
+                  <div class="md:col-span-2">
+                    <label class="flex flex-col gap-2">
+                      <span class="text-sm leading-normal font-medium"
+                        >Bio / Description</span
+                      >
+                      <textarea
+                        class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary h-24 w-full resize-none rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                        placeholder="Brief description of the user..."
+                      ></textarea>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark flex flex-col rounded-xl border shadow-sm"
+              >
+                <div
+                  class="border-border-light dark:border-border-dark border-b px-6 py-4"
+                >
+                  <h3 class="text-lg leading-tight font-bold">Profile Image</h3>
+                </div>
+                <div
+                  class="flex flex-1 flex-col items-center justify-center p-6"
+                >
+                  <div
+                    class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark hover:border-primary hover:bg-primary/5 group flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all dark:hover:border-white dark:hover:bg-white/5"
+                  >
+                    <div
+                      class="bg-primary/10 mb-3 flex h-12 w-12 items-center justify-center rounded-full transition-transform group-hover:scale-110 dark:bg-white/10"
+                    >
+                      <span
+                        class="material-symbols-outlined text-primary dark:text-white"
+                        >cloud_upload</span
+                      >
+                    </div>
+                    <p
+                      class="text-text-main-light dark:text-text-main-dark text-sm font-medium"
+                      >Click to upload</p
+                    >
+                    <p
+                      class="text-text-secondary-light dark:text-text-secondary-dark mt-1 text-xs"
+                      >SVG, PNG, JPG (max. 800x400px)</p
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark overflow-hidden rounded-xl border shadow-sm"
+            >
+              <div
+                class="border-border-light dark:border-border-dark flex items-center justify-between border-b px-6 py-4"
+              >
+                <h3 class="text-lg leading-tight font-bold"
+                  >Access &amp; Roles</h3
+                >
+                <label class="inline-flex cursor-pointer items-center">
+                  <input
+                    checked=""
+                    class="peer sr-only"
+                    type="checkbox"
+                    value=""
+                  />
+                  <div
+                    class="peer-focus:ring-primary/30 peer peer-checked:bg-primary dark:peer-checked:after:bg-primary relative h-6 w-11 rounded-full bg-gray-200 peer-focus:ring-4 peer-focus:outline-none after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white rtl:peer-checked:after:-translate-x-full dark:border-gray-600 dark:bg-gray-700 dark:peer-checked:bg-white dark:peer-focus:ring-white/30"
+                  >
+                  </div>
+                  <span
+                    class="text-text-main-light dark:text-text-main-dark ms-3 text-sm font-medium"
+                    >Active Account</span
+                  >
+                </label>
+              </div>
+              <div class="p-6">
+                <label class="flex flex-col gap-2">
+                  <span class="text-sm leading-normal font-medium"
+                    >Attached Roles</span
+                  >
+                  <div
+                    class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark focus-within:ring-primary/50 focus-within:border-primary flex min-h-[56px] w-full flex-wrap gap-2 rounded-lg border p-2 transition-all focus-within:ring-2 dark:focus-within:border-white dark:focus-within:ring-white/50"
+                  >
+                    <div
+                      class="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium dark:bg-white/10 dark:text-white"
+                    >
+                      Administrator
+                      <button class="ml-2 flex items-center hover:text-red-500">
+                        <span class="material-symbols-outlined text-[16px]"
+                          >close</span
+                        >
+                      </button>
+                    </div>
+                    <div
+                      class="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium dark:bg-white/10 dark:text-white"
+                    >
+                      Editor
+                      <button class="ml-2 flex items-center hover:text-red-500">
+                        <span class="material-symbols-outlined text-[16px]"
+                          >close</span
+                        >
+                      </button>
+                    </div>
+                    <input
+                      class="min-w-[120px] flex-1 border-none bg-transparent p-1 text-sm focus:ring-0"
+                      placeholder="Type to search roles..."
+                      type="text"
+                    />
+                  </div>
+                  <p
+                    class="text-text-secondary-light dark:text-text-secondary-dark text-xs"
+                    >Assign permissions by selecting roles from the list.</p
+                  >
+                </label>
+              </div>
+            </div>
+            <div class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark overflow-hidden rounded-xl border shadow-sm"
+              >
+                <div
+                  class="border-border-light dark:border-border-dark flex items-center gap-2 border-b px-6 py-4"
+                >
+                  <span
+                    class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark"
+                    >lock_person</span
+                  >
+                  <h3 class="text-lg leading-tight font-bold"
+                    >OAuth Provider Info</h3
+                  >
+                </div>
+                <div class="flex flex-col gap-4 p-6">
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >Provider ID</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="e.g. google-oauth2|12345"
+                      value=""
+                    />
+                  </label>
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >OAuth Username</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="External username"
+                      value=""
+                    />
+                  </label>
+                  <div class="mt-2 flex items-center gap-4">
+                    <img
+                      class="border-border-light dark:border-border-dark h-12 w-12 rounded-full border"
+                      data-alt="Default avatar placeholder"
+                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4jtpMCoYThdXVRcfi3955spyreW-B7kQj9TWMDVXthbQNZ8aPtyzFTgQq5PrUbiIsJcriPmGg_OR97te9Zzu8U8l_8qAaL_4qjrLcmNDdzmJWm-AgX3yK_MWnBYj4c25wMaCuguxWmGCF0ZnuJ8s1DOx23LitkadfkINx_3dJTTBp5c0TAMNzMc2fxDAQETugVb9ELmsi24lhr0xWrpn-5fjP_FRlE2MzXHpZmDw2gZTlaleFMDMeONinO7LXYzIMwesSQ4uUJGg"
+                    />
+                    <label class="flex flex-1 flex-col gap-2">
+                      <span class="text-sm leading-normal font-medium"
+                        >Avatar URL</span
+                      >
+                      <input
+                        class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-2 text-sm transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                        placeholder="https://..."
+                        value=""
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark overflow-hidden rounded-xl border shadow-sm"
+              >
+                <div
+                  class="border-border-light dark:border-border-dark flex items-center gap-2 border-b px-6 py-4"
+                >
+                  <span
+                    class="material-symbols-outlined text-text-secondary-light dark:text-text-secondary-dark"
+                    >tune</span
+                  >
+                  <h3 class="text-lg leading-tight font-bold">Custom Fields</h3>
+                </div>
+                <div class="flex flex-col gap-4 p-6">
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >Department</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="e.g. Engineering"
+                      value="Engineering"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >Job Title</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="e.g. Senior Developer"
+                      value=""
+                    />
+                  </label>
+                  <label class="flex flex-col gap-2">
+                    <span class="text-sm leading-normal font-medium"
+                      >Employee ID</span
+                    >
+                    <input
+                      class="border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text-main-light dark:text-text-main-dark focus:ring-primary/50 focus:border-primary w-full rounded-lg border p-3 text-base transition-all focus:ring-2 focus:outline-none dark:focus:border-white dark:focus:ring-white/50"
+                      placeholder="e.g. EMP-001"
+                      value=""
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div
+              class="border-border-light dark:border-border-dark mt-auto flex justify-end gap-4 border-t py-6"
+            >
+              <button
+                class="bg-surface-light dark:bg-surface-dark border-border-light dark:border-border-dark text-text-main-light dark:text-text-main-dark rounded-xl border px-6 py-3 text-base font-medium transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                >Cancel</button
+              >
+              <button
+                class="bg-primary dark:text-primary shadow-primary/20 flex items-center gap-2 rounded-xl px-8 py-3 text-base font-medium text-white shadow-lg transition-colors hover:opacity-90 dark:bg-white dark:shadow-none"
+              >
+                <span class="material-symbols-outlined text-[20px]">check</span>
+                Create User
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
