@@ -920,10 +920,6 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fspage-schema-diagram/_components/diagram/diagram-test.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fspage-schema-diagram/_components/diagram/hooks/use-diagram.ts",
           "type": "registry:hook"
         },
@@ -958,7 +954,6 @@
       ],
       "dependencies": [
         "@tanstack/react-form",
-        "@xyflow/react",
         "dagre",
         "html-to-image",
         "lucide-react",

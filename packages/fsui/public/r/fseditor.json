@@ -85,7 +85,7 @@
     },
     {
       "path": "src/fseditor/minimal-tiptap/components/image/image-edit-block.tsx",
-      "content": "",
+      "content": "import type { Editor } from \"@tiptap/react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\nimport { Label } from \"@/components/ui/label\";\nimport { useState } from \"react\";\n\ninterface ImageEditBlockProps {\n  editor: Editor;\n  close: () => void;\n}\n\nexport const ImageEditBlock = ({ editor, close }: ImageEditBlockProps) => {\n  const [url, setUrl] = useState(\"\");\n\n  const handleSubmit = (e: React.FormEvent) => {\n    e.preventDefault();\n    if (url) {\n      editor.chain().focus().setImage({ src: url }).run();\n      close();\n    }\n  };\n\n  return (\n    <form onSubmit={handleSubmit} className=\"space-y-4\">\n      <div className=\"space-y-2\">\n        <Label htmlFor=\"image-url\">Image URL</Label>\n        <Input\n          id=\"image-url\"\n          type=\"url\"\n          placeholder=\"https://example.com/image.jpg\"\n          value={url}\n          onChange={(e) => setUrl(e.target.value)}\n        />\n      </div>\n      <div className=\"flex justify-end gap-2\">\n        <Button type=\"button\" variant=\"outline\" onClick={close}>\n          Cancel\n        </Button>\n        <Button type=\"submit\" disabled={!url}>\n          Insert\n        </Button>\n      </div>\n    </form>\n  );\n};\n",
       "type": "registry:ui"
     },
     {
