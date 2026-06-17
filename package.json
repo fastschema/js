@@ -1,15 +1,12 @@
 {
-  "name": "ui",
+  "name": "js",
   "private": true,
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types",
-    "registry:generate": "tsx scripts/generate-registry.ts",
-    "registry:build": "tsx scripts/generate-registry.ts && cd apps/dash && npx shadcn@latest build",
-    "registry:check": "tsx scripts/generate-registry.ts --check"
+    "check-types": "turbo run check-types"
   },
   "devDependencies": {
     "prettier": "^3.6.2",
