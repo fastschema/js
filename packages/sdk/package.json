@@ -2,9 +2,12 @@
   "name": "fastschema",
   "description": "Fastschema SDK for JavaScript",
   "author": "Nguyen Ngoc Phuong",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "license": "MIT",
-  "repository": "fastschema/sdk-js",
+  "repository": "fastschema/js",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "fastschema",
     "fastschema js",
@@ -36,6 +39,7 @@
   "scripts": {
     "dev": "vite",
     "build": "rimraf dist && tsc && vite build && BUILD_UMD=true vite build && mv dist/umd-temp/index.js dist/index.umd.js && rimraf dist/umd-temp",
+    "prepublishOnly": "pnpm build",
     "build:watch": "tsc --watch --preserveWatchOutput & vite build --watch",
     "preview": "vite preview",
     "test": "vitest",
@@ -45,7 +49,6 @@
   "dependencies": {
     "js-cookie": "^3.0.5",
     "jwt-decode": "^4.0.0",
-    "react": "^18.3.1 || ^19.0.0",
     "ws": "^8.17.1"
   },
   "peerDependencies": {
