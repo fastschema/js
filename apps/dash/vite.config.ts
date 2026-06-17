@@ -8,6 +8,9 @@ import { analyzer } from "vite-bundle-analyzer";
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // Dashboard is embedded under /dash by the core server; the router basepath
+  // (apps/dash/src/main.tsx) is "/dash", so asset URLs must share that prefix.
+  base: "/dash/",
   clearScreen: false,
   plugins: [
     react({
@@ -19,10 +22,16 @@ export default defineConfig({
     //   autoCodeSplitting: true,
     // }),
     tailwindcss(),
-    analyzer({
-      openAnalyzer: true,
-      analyzerMode: "server",
-    }),
+    // Bundle analyzer opens a server on every build; gate it so normal/CI
+    // builds stay non-interactive. Enable with ANALYZE=1.
+    ...(process.env.ANALYZE
+      ? [
+          analyzer({
+            openAnalyzer: true,
+            analyzerMode: "server",
+          }),
+        ]
+      : []),
   ],
   // test: {
   //   globals: true,
