@@ -32,7 +32,9 @@ const schemaSpecificFields = [
     description:
       "The primary field is used as the main identifier for records in this schema, defaulting to 'id' if not set.",
     filter: (fields: FieldDefinition[]) =>
-      fields.filter((f) => primaryFieldTypes.includes(f.type)),
+      fields.filter((f) =>
+        (primaryFieldTypes as readonly string[]).includes(f.type),
+      ),
   },
   {
     name: "label_field",
