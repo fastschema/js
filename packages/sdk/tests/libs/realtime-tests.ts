@@ -16,14 +16,20 @@ import type { FastSchema, FilterObject, Schema } from "src";
 import type { EventCallbackArray, EventType } from "src/realtime";
 
 let fs: FastSchema;
-afterAll(async () => cleanup(fs));
-beforeAll(async () => {
-  fs = await createTestFs();
-  await waitServerReady(fs);
-  await fs.schemas().create(userSchemas["tag"]);
-});
 
-describe.sequential("Realtime tests", () => {
+// Integration suite: requires a live FastSchema backend (HTTP + realtime WS).
+// Skipped by default; run with RUN_INTEGRATION=1 against a running server.
+// Hooks live inside the suite so they are skipped together with it.
+const integration = describe.skipIf(!process.env.RUN_INTEGRATION);
+
+integration.sequential("Realtime tests", () => {
+  afterAll(async () => cleanup(fs));
+  beforeAll(async () => {
+    fs = await createTestFs();
+    await waitServerReady(fs);
+    await fs.schemas().create(userSchemas["tag"]);
+  });
+
   it("should failed if callback is undefined", async () => {
     const schemaTag = fs.schema("tag");
     const callback = undefined as unknown as EventCallbackArray<Tag>;

@@ -74,21 +74,37 @@ describe("Filter builder", () => {
     ).toEqual({ created_at: { $gte: "2024-01-02T03:04:05.000Z" } });
   });
 
-  it("combines a group's conditions with the AND operator", () => {
+  it("flattens an AND group of simple field conditions into one object", () => {
     const group: FilterGroup = createFilterGroup("$and", [
       createFilterCondition("name", "$eq", "alice"),
       createFilterCondition("age", "$gte", 18),
     ]);
     expect(buildFilterGroup(group)).toEqual({
-      $and: [{ name: "alice" }, { age: { $gte: 18 } }],
+      name: "alice",
+      age: { $gte: 18 },
+    });
+  });
+
+  it("wraps an OR group under its logical operator", () => {
+    const group: FilterGroup = createFilterGroup("$or", [
+      createFilterCondition("name", "$eq", "alice"),
+      createFilterCondition("name", "$eq", "bob"),
+    ]);
+    expect(buildFilterGroup(group)).toEqual({
+      $or: [{ name: "alice" }, { name: "bob" }],
     });
   });
 });
 
 describe("Filter parse/validate round-trip", () => {
-  it("creates an empty, valid state", () => {
+  it("creates a fresh state seeded with a single blank condition", () => {
     const state = createEmptyFilterState();
-    expect(isFilterStateValid(state, fields)).toBe(true);
+    expect(state.root.logicalOperator).toBe("$and");
+    expect(state.root.conditions).toHaveLength(1);
+    // The seeded condition has no field/value yet, so it is not valid.
+    expect(isFilterStateValid(state, fields)).toBe(false);
+    // ...and it builds to no filter at all.
+    expect(buildContentListFilter(state)).toBeUndefined();
   });
 
   it("parses a built filter back into a populated state", () => {

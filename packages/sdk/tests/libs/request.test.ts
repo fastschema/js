@@ -166,15 +166,16 @@ describe("Request tests", async () => {
   });
 
   it("should create post request with json data", async () => {
+    // createRequest unwraps the response envelope and returns `result.data`.
     const data = await request.post("/todo", { data: { title: "New todo" } });
-    expect(data).toStrictEqual({ data: { title: "New todo" } });
+    expect(data).toStrictEqual({ title: "New todo" });
   });
 
   it("should create post request with form data", async () => {
     const formData = new FormData();
     formData.append("title", "New todo");
     const data = await request.post("/todo/formdata", { data: formData });
-    expect(data).toStrictEqual({ data: { title: "New todo" } });
+    expect(data).toStrictEqual({ title: "New todo" });
   });
 
   it("it should create request with method PUT", async () => {

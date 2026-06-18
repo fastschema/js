@@ -16,6 +16,7 @@ export const testUser = {
       username: "admin",
       email: "admin@local.ltd",
       active: true,
+      role_ids: [1],
     },
     alg: "HS256",
     typ: "JWT",
@@ -37,7 +38,8 @@ describe("Auth tests", async () => {
 
   it("auth store set and get with key", async () => {
     const store = new DefaultAuthStore();
-    await store.setToken("test", "customkey");
+    // setToken(token, expires?, key?) — store under an explicit custom key.
+    await store.setToken("test", undefined, "customkey");
     expect(await store.getToken()).toBe(undefined);
     expect(await store.getToken("customkey")).toBe("test");
     await store.setToken("test");

@@ -25,14 +25,20 @@ if (typeof File === "undefined") {
 }
 
 let fs: FastSchema;
-afterAll(async () => cleanup(fs));
-beforeAll(async () => {
-  fs = await createTestFs();
-  await waitServerReady(fs);
-  await fs.schemas().create(userSchemas["tag"]);
-});
 
-describe.sequential("Content tests", async () => {
+// Integration suite: requires a live FastSchema backend on :8000. Skipped by
+// default; run with RUN_INTEGRATION=1 against a running server. Hooks live
+// inside the suite so they are skipped together with it.
+const integration = describe.skipIf(!process.env.RUN_INTEGRATION);
+
+integration.sequential("Content tests", async () => {
+  afterAll(async () => cleanup(fs));
+  beforeAll(async () => {
+    fs = await createTestFs();
+    await waitServerReady(fs);
+    await fs.schemas().create(userSchemas["tag"]);
+  });
+
   it("should create, update, get and delete tags", async () => {
     const tags: Tag[] = [];
     for (let i = 0; i < 20; i++) {
