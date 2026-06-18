@@ -15,7 +15,7 @@ import { FsFilter } from "@/components/fsui/fsfilter";
 import { FsTableBody } from "@/components/fsui/fstable/common";
 import { FsTablePagination } from "@/components/fsui/fstable/pagination";
 
-import { useFsTable } from "../fstable/hook";
+import { useFsTable } from "../fstable/use-fstable";
 
 import { useRelationContentColumns } from "./hooks/use-relation-content-columns";
 import { schemaError } from "./utils";

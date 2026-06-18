@@ -16,6 +16,9 @@ export interface EditorProps {
   value?: string;
   className?: string;
   editorContentClassName?: string;
+  // Real upload handler for inline images; when omitted the editor falls back
+  // to an in-memory placeholder, so production callers should provide it.
+  uploader?: (file: File) => Promise<string>;
 }
 
 export const EditorContainer = ({
@@ -55,9 +58,11 @@ export const Editor = ({
   onChange,
   className,
   editorContentClassName,
+  uploader,
 }: EditorProps) => {
   const editor = useEditor({
     value,
+    uploader,
     onUpdate: (v) => {
       onChange?.(v as string);
     },

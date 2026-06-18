@@ -8,7 +8,7 @@
     "./lint-staged.config.mjs": "./lint-staged.config.mjs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"no tests for eslint-config\" && exit 0"
   },
   "keywords": [],
   "author": "",

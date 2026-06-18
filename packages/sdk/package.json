@@ -45,7 +45,7 @@
     "prepublishOnly": "pnpm build",
     "build:watch": "tsc --watch --preserveWatchOutput & vite build --watch",
     "preview": "vite preview",
-    "test": "vitest",
+    "test": "vitest run",
     "coverageui": "vitest --coverage.enabled=true --coverage --ui",
     "coverage": "vitest --coverage.enabled=true --coverage"
   },

@@ -1,10 +1,12 @@
 
 import {
   getFieldTypeCategory,
+  type Entity,
   type ExtendedFilterOperator,
   type FieldDefinition,
   type FieldTypeCategory,
   type FilterValue,
+  type RelationFieldDefinition,
 } from "fastschema";
 
 import { RelationPicker } from "@/components/fsui/fspage-content-list";
@@ -112,8 +114,9 @@ function renderArrayInput(
       return (
         <RelationPicker
           schemaName={fieldDef.relation?.schema || ""}
-          value={arrayValue as (string | number)[]}
-          onSelectionChange={(v) => onChange?.(v as FilterValue)}
+          relationField={fieldDef as unknown as RelationFieldDefinition}
+          value={arrayValue as unknown as Entity[]}
+          onSelectionChange={(v) => onChange?.(v as unknown as FilterValue)}
           multiple
           disabled={disabled}
           className={className}
@@ -218,8 +221,9 @@ function renderSingleInput(
       return (
         <RelationPicker
           schemaName={fieldDef.relation?.schema || ""}
-          value={value ? [value as string | number] : []}
-          onSelectionChange={(v) => onChange?.(v[0])}
+          relationField={fieldDef as unknown as RelationFieldDefinition}
+          value={(value ? [{ id: value }] : []) as Entity[]}
+          onSelectionChange={(v) => onChange?.(v[0]?.id)}
           multiple={false}
           disabled={disabled}
           className={className}

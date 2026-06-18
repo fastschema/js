@@ -10,7 +10,9 @@ import type { FieldProps } from "@/components/fsui/fspage-content-form/types";
 
 export const getUserCustomFields = (schemaDef?: SchemaDefinition) =>
   schemaDef?.fields?.filter(
-    (f) => !SYSTEM_USER_FIELDS.includes(f.name) && !f.immutable,
+    (f) =>
+      !(SYSTEM_USER_FIELDS as readonly string[]).includes(f.name) &&
+      !f.immutable,
   ) || [];
 
 export const CustomFields = () => {

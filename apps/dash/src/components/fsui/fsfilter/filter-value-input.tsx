@@ -1,6 +1,7 @@
 
 import {
   getFieldTypeCategory,
+  type Entity,
   type ExtendedFilterOperator,
   type FieldDefinition,
   type FieldTypeCategory,
@@ -114,7 +115,7 @@ function renderArrayInput(
         <RelationPicker
           schemaName={fieldDef.relation?.schema || ""}
           relationField={fieldDef as unknown as RelationFieldDefinition}
-          value={arrayValue as unknown as import("fastschema").Entity[]}
+          value={arrayValue as unknown as Entity[]}
           onSelectionChange={(v) => onChange?.(v as unknown as FilterValue)}
           multiple
           disabled={disabled}
@@ -221,7 +222,7 @@ function renderSingleInput(
         <RelationPicker
           schemaName={fieldDef.relation?.schema || ""}
           relationField={fieldDef as unknown as RelationFieldDefinition}
-          value={(value ? [{ id: value }] : []) as import("fastschema").Entity[]}
+          value={(value ? [{ id: value }] : []) as Entity[]}
           onSelectionChange={(v) => onChange?.(v[0]?.id)}
           multiple={false}
           disabled={disabled}
