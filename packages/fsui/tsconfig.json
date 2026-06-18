@@ -8,8 +8,11 @@
     "declaration": false,
     "outDir": "dist"
     // strict, noUnused checks, noFallthrough and skipLibCheck inherited from base.
-    // noUnusedLocals / noUnusedParameters are NEW for fsui (previously absent);
-    // fsui-dev resolves the surfaced errors in Phase 4.
+    // fsui is a shadcn registry: its component source imports host-app deps and
+    // "@/" aliases that only resolve in the consumer, so it is NOT type-checked
+    // standalone (no check-types script, excluded from the HARD-0 gate). Its
+    // type-correctness is verified via the dash synced copy + Phase 5 re-sync.
+    // This config exists for editor support and manual/opt-in checks.
   },
   "include": ["scripts/**/*", "src/**/*"],
   "exclude": ["node_modules", "dist", "public"]
