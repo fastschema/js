@@ -316,6 +316,7 @@ export const SchemasDiagramPage = () => {
     if (!editingSchemaName) return;
 
     if (
+      // eslint-disable-next-line no-alert
       !confirm(
         `Are you sure you want to delete schema "${editingSchemaName}"? This action cannot be undone.`,
       )

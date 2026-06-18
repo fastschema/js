@@ -9,8 +9,8 @@
  *   pnpm build --check   # Check without writing (CI mode)
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
-import { join, basename } from "path";
+import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { join, basename } from "node:path";
 
 // ============================================================================
 // Configuration
@@ -169,16 +169,16 @@ function scanDomain(domainPath: string, allDomains: string[]): {
         if (!entry.startsWith("_") || entry === "_components") {
           scanDir(fullPath);
         }
-      } else if (entry.match(/\.(ts|tsx)$/) && !entry.endsWith(".test.ts") && !entry.endsWith(".spec.ts")) {
+      } else if (/\.(ts|tsx)$/.test(entry) && !entry.endsWith(".test.ts") && !entry.endsWith(".spec.ts")) {
         files.push(fullPath);
 
         const content = readFileSync(fullPath, "utf-8");
         const imports = extractImports(content);
         const fileDeps = categorizeImports(imports, domainName, allDomains);
 
-        fileDeps.npm.forEach((d) => deps.npm.add(d));
-        fileDeps.shadcn.forEach((d) => deps.shadcn.add(d));
-        fileDeps.fsui.forEach((d) => deps.fsui.add(d));
+        for (const d of fileDeps.npm) deps.npm.add(d);
+        for (const d of fileDeps.shadcn) deps.shadcn.add(d);
+        for (const d of fileDeps.fsui) deps.fsui.add(d);
       }
     }
   }
@@ -256,10 +256,10 @@ function generateRegistry(checkOnly: boolean): void {
 
     // Only add non-empty arrays
     const npmDeps = Array.from(deps.npm).sort();
-    if (npmDeps.length) {
+    if (npmDeps.length > 0) {
       item.dependencies = npmDeps;
     }
-    if (registryDeps.length) {
+    if (registryDeps.length > 0) {
       item.registryDependencies = registryDeps;
     }
 
@@ -275,11 +275,11 @@ function generateRegistry(checkOnly: boolean): void {
     items,
   };
 
-  if (!checkOnly) {
+  if (checkOnly) {
+    console.log(`\nWould write: ${OUTPUT_FILE}`);
+  } else {
     writeFileSync(OUTPUT_FILE, JSON.stringify(registry, null, 2) + "\n");
     console.log(`\nWritten: ${OUTPUT_FILE}`);
-  } else {
-    console.log(`\nWould write: ${OUTPUT_FILE}`);
   }
 
   console.log(`\nNext: Run 'npx shadcn@latest build' to generate final output`);

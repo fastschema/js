@@ -16,7 +16,7 @@ function createStringSchema(fieldDef: FieldDefinition): z.ZodTypeAny {
     }) as typeof schema;
   }
 
-  if (fieldDef.size && fieldDef.size > 0) {
+  if (fieldDef.size > 0) {
     schema = schema.max(fieldDef.size, {
       message: `${slugToTitle(fieldDef.name)} must be at most ${fieldDef.size} characters`,
     }) as typeof schema;
