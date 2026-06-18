@@ -13,3 +13,4 @@ e2e/.auth/
 
 # Auto-generated registry (run pnpm registry:build to regenerate)
 registry.json
+test-results/
