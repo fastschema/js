@@ -35,7 +35,6 @@ const DESCRIPTIONS: Record<string, string> = {
   fslayout: "Layout components (sidebar, navigation)",
   fsmedia: "Media library and file management",
   fstable: "Table components with sorting and pagination",
-  primitives: "Re-exported shadcn/ui primitives",
   "fspage-content-form": "Content form with field renderers",
   "fspage-content-list": "Content list with table view",
   "fspage-login": "Login page components",

@@ -5,12 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/watch-registry.ts",
-    "build": "tsx scripts/generate-registry.ts && npx shadcn@latest build",
+    "build": "tsx scripts/generate-registry.ts && pnpm dlx shadcn@4.2.0 build",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "serve": "serve public -l 3001 -C"
   },
   "devDependencies": {
+    "@fastschema/eslint-config": "workspace:*",
+    "eslint": "^9.37.0",
     "serve": "^14.2.6",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^1.6.0"
   }
 }
