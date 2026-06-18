@@ -1,42 +1,13 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
-import {
-  parseAsInteger,
-  parseAsJson,
-  useQueryState,
-  useQueryStates,
-} from "nuqs";
 import { useEffect } from "react";
 
 import { titleCase } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
-
-import type { Filter } from "fastschema";
-
-const paginationParsers = {
-  page: parseAsInteger.withDefault(1),
-  limit: parseAsInteger.withDefault(10),
-};
-const paginationUrlKeys = {
-  page: "page",
-  limit: "limit",
-};
-
-export function usePaginationSearchParams() {
-  return useQueryStates(paginationParsers, {
-    urlKeys: paginationUrlKeys,
-    history: "push",
-  });
-}
-
-export function useFilterSearchParam() {
-  return useQueryState(
-    "filter",
-    parseAsJson<Filter>((value) => value as Filter).withDefault(
-      undefined as unknown as Filter,
-    ),
-  );
-}
+import {
+  useFilterSearchParam,
+  usePaginationSearchParams,
+} from "@/hooks/use-list-search-params";
 
 const listContentRouteId = "/privateRoute/content/$schemaName" as const;
 

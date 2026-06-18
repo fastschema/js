@@ -6,13 +6,11 @@ import {
   CirclePlusIcon,
   MoreHorizontalIcon,
 } from "lucide-react";
-import {
-  parseAsInteger,
-  parseAsJson,
-  useQueryState,
-  useQueryStates,
-} from "nuqs";
 
+import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
+import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,38 +21,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
-import { useSetPageInfo } from "@/components/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
-import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
+import {
+  useFilterSearchParam,
+  usePaginationSearchParams,
+} from "@/hooks/use-list-search-params";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import type { Filter, User } from "fastschema";
-
-const paginationParsers = {
-  page: parseAsInteger.withDefault(1),
-  limit: parseAsInteger.withDefault(10),
-};
-const paginationUrlKeys = {
-  page: "page",
-  limit: "limit",
-};
-
-export function usePaginationSearchParams() {
-  return useQueryStates(paginationParsers, {
-    urlKeys: paginationUrlKeys,
-    history: "push",
-  });
-}
-
-export function useFilterSearchParam() {
-  return useQueryState(
-    "filter",
-    parseAsJson<Filter>((value) => value as Filter).withDefault(
-      undefined as unknown as Filter,
-    ),
-  );
-}
+import type { User } from "fastschema";
 
 const usersListRouteId = "/privateRoute/users/" as const;
 

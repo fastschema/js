@@ -1,51 +1,28 @@
 import { createLazyRoute } from "@tanstack/react-router";
+import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { Trash2 } from "lucide-react";
-import {
-  parseAsInteger,
-  parseAsJson,
-  useQueryState,
-  useQueryStates,
-} from "nuqs";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { MediaLibrary } from "@/components/fsui/fsmedia";
+import { Button } from "@/components/ui/button";
+import {
+  useFilterSearchParam,
+  usePaginationSearchParams,
+} from "@/hooks/use-list-search-params";
 
-import type { Filter, FsFile } from "fastschema";
+import type { FsFile, FsResponseError } from "fastschema";
 
-const paginationParsers = {
-  page: parseAsInteger.withDefault(1),
-  limit: parseAsInteger.withDefault(20),
-};
-const paginationUrlKeys = {
-  page: "page",
-  limit: "limit",
-};
-
-export function usePaginationSearchParams() {
-  return useQueryStates(paginationParsers, {
-    urlKeys: paginationUrlKeys,
-    history: "push",
-  });
-}
-
-export function useFilterSearchParam() {
-  return useQueryState(
-    "filter",
-    parseAsJson<Filter>((value) => value as Filter).withDefault(
-      undefined as unknown as Filter,
-    ),
-  );
-}
+// Media uses a larger page size than the record lists.
+const FILES_PAGE_SIZE = 20;
 
 const listFilesRouteId = "/privateRoute/files/" as const;
 
 export const FilesListPage = () => {
   const { fastschema } = useFastSchema();
-  const [pagination, setPagination] = usePaginationSearchParams();
+  const [pagination, setPagination] = usePaginationSearchParams(FILES_PAGE_SIZE);
   const [filter] = useFilterSearchParam();
   const [selectedFiles, setSelectedFiles] = useState<FsFile[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -68,6 +45,9 @@ export const FilesListPage = () => {
     if (selectedFiles.length === 0) return;
 
     const fileNames = selectedFiles.map((f) => f.name).join(", ");
+    // The bulk-delete trigger lives inside MediaLibrary, which has no slot for a
+    // PopConfirm wrapper; a native prompt keeps the destructive confirmation
+    // without restructuring that component's API.
     if (
       // eslint-disable-next-line no-alert
       !confirm(
@@ -99,7 +79,7 @@ export const FilesListPage = () => {
       // Trigger refetch by incrementing trigger
       setRefetchTrigger((prev) => prev + 1);
     } catch (error) {
-      toast.error(`Delete failed: ${(error as Error).message}`);
+      toast.error(`Delete failed: ${getErrorMessage(error as FsResponseError)}`);
     } finally {
       setIsDeleting(false);
     }
