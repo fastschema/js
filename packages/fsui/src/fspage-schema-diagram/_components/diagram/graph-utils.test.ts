@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import {
   buildEdges,
@@ -44,16 +44,19 @@ const node = (id: string, x: number, y: number, fieldCount = 0): Node<SchemaNode
   }) as unknown as Node<SchemaNodeData>;
 
 describe("findConnectedComponents", () => {
-  it("treats schemas with no relations as orphans", () => {
+  test("treats schemas with no relations as orphans", () => {
     const { components, orphans } = findConnectedComponents([
       schema("a"),
       schema("b"),
     ]);
     expect(components).toHaveLength(0);
-    expect(orphans.map((s) => s.name).sort()).toEqual(["a", "b"]);
+    expect(orphans.map((s) => s.name).sort((a, b) => a.localeCompare(b))).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
-  it("groups transitively related schemas into one component", () => {
+  test("groups transitively related schemas into one component", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const b = schema("b", [relField("c_ref", "c")]);
     const c = schema("c");
@@ -61,10 +64,12 @@ describe("findConnectedComponents", () => {
 
     expect(orphans).toHaveLength(0);
     expect(components).toHaveLength(1);
-    expect(components[0].map((s) => s.name).sort()).toEqual(["a", "b", "c"]);
+    expect(
+      components[0].map((s) => s.name).sort((x, y) => x.localeCompare(y)),
+    ).toEqual(["a", "b", "c"]);
   });
 
-  it("separates disjoint relation graphs into distinct components", () => {
+  test("separates disjoint relation graphs into distinct components", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const b = schema("b");
     const x = schema("x", [relField("y_ref", "y")]);
@@ -73,14 +78,14 @@ describe("findConnectedComponents", () => {
     expect(components).toHaveLength(2);
   });
 
-  it("ignores relations pointing at schemas outside the input set", () => {
+  test("ignores relations pointing at schemas outside the input set", () => {
     const a = schema("a", [relField("ghost_ref", "ghost")]);
     const { components, orphans } = findConnectedComponents([a]);
     expect(components).toHaveLength(0);
     expect(orphans.map((s) => s.name)).toEqual(["a"]);
   });
 
-  it("sorts components largest-first", () => {
+  test("sorts components largest-first", () => {
     const big = [
       schema("a", [relField("b_ref", "b")]),
       schema("b", [relField("c_ref", "c")]),
@@ -93,7 +98,7 @@ describe("findConnectedComponents", () => {
 });
 
 describe("computeBoundingBox", () => {
-  it("returns a zero box for an empty node set", () => {
+  test("returns a zero box for an empty node set", () => {
     expect(computeBoundingBox([])).toEqual({
       minX: 0,
       minY: 0,
@@ -104,7 +109,7 @@ describe("computeBoundingBox", () => {
     });
   });
 
-  it("spans node positions accounting for node width", () => {
+  test("spans node positions accounting for node width", () => {
     const bb = computeBoundingBox([node("a", 0, 0), node("b", 100, 50)]);
     expect(bb.minX).toBe(0);
     expect(bb.minY).toBe(0);
@@ -114,7 +119,7 @@ describe("computeBoundingBox", () => {
 });
 
 describe("translateNodes", () => {
-  it("shifts the bounding-box origin to the given offset", () => {
+  test("shifts the bounding-box origin to the given offset", () => {
     const nodes = [node("a", 10, 20), node("b", 40, 60)];
     translateNodes(nodes, 0, 0);
     const bb = computeBoundingBox(nodes);
@@ -124,7 +129,7 @@ describe("translateNodes", () => {
 });
 
 describe("buildEdges", () => {
-  it("dedupes a reciprocal relation declared from both schemas", () => {
+  test("dedupes a reciprocal relation declared from both schemas", () => {
     // a.b_ref -> b.a_ref and b.a_ref -> a.b_ref describe the same edge.
     const a = schema("a", [relField("b_ref", "b", { targetField: "a_ref" })]);
     const b = schema("b", [relField("a_ref", "a", { targetField: "b_ref" })]);
@@ -133,13 +138,13 @@ describe("buildEdges", () => {
     expect(edges).toHaveLength(1);
   });
 
-  it("creates one edge per distinct relation", () => {
+  test("creates one edge per distinct relation", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const nodes = [node("a", 0, 0), node("b", 400, 0)];
     expect(buildEdges([a, schema("b")], nodes)).toHaveLength(1);
   });
 
-  it("selects handle sides based on relative node positions", () => {
+  test("selects handle sides based on relative node positions", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const nodes = [node("a", 0, 0), node("b", 400, 0)];
     const [edge] = buildEdges([a, schema("b")], nodes);
@@ -147,7 +152,7 @@ describe("buildEdges", () => {
     expect(edge.targetHandle).toBe("b_ref-left");
   });
 
-  it("skips relations whose endpoints have no node position", () => {
+  test("skips relations whose endpoints have no node position", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const edges = buildEdges([a], [node("a", 0, 0)]);
     expect(edges).toHaveLength(0);
@@ -155,7 +160,7 @@ describe("buildEdges", () => {
 });
 
 describe("updateEdgesForMovedNode", () => {
-  it("recomputes handles after a node moves to the other side", () => {
+  test("recomputes handles after a node moves to the other side", () => {
     const a = schema("a", [relField("b_ref", "b")]);
     const initial = buildEdges([a, schema("b")], [node("a", 0, 0), node("b", 400, 0)]);
     const moved = updateEdgesForMovedNode(
@@ -168,12 +173,12 @@ describe("updateEdgesForMovedNode", () => {
 });
 
 describe("getFieldIndexInSchema", () => {
-  it("returns the index of a named field", () => {
+  test("returns the index of a named field", () => {
     const s = schema("a", [{ name: "x" }, { name: "y" }]);
     expect(getFieldIndexInSchema(s, "y")).toBe(1);
   });
 
-  it("returns -1 when the field is absent", () => {
+  test("returns -1 when the field is absent", () => {
     expect(getFieldIndexInSchema(schema("a", [{ name: "x" }]), "z")).toBe(-1);
   });
 });

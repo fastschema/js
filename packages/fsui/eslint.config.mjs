@@ -22,7 +22,11 @@ export default [
   {
     // Vendored TipTap editor — not authored here, excluded like its dash copy.
     // The flat-config file itself is tooling, not lintable source.
-    ignores: ["src/fseditor/minimal-tiptap/**", "eslint.config.mjs"],
+    ignores: [
+      "src/fseditor/minimal-tiptap/**",
+      "eslint.config.mjs",
+      "vitest.config.ts",
+    ],
   },
   {
     // Registry source: "@/" aliases resolve only in the consumer, so import

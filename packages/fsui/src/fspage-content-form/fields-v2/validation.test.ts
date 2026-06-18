@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import type { FieldDefinition, SchemaDefinition } from "fastschema";
 
@@ -19,37 +19,37 @@ const field = (overrides: Partial<FieldDefinition>): FieldDefinition =>
   }) as FieldDefinition;
 
 describe("createFieldZodSchema", () => {
-  it("requires a non-empty string for a mandatory string field", () => {
+  test("requires a non-empty string for a mandatory string field", () => {
     const schema = createFieldZodSchema(field({ type: "string" }));
     expect(schema.safeParse("hello").success).toBe(true);
     expect(schema.safeParse("").success).toBe(false);
   });
 
-  it("enforces the size constraint as a max length", () => {
+  test("enforces the size constraint as a max length", () => {
     const schema = createFieldZodSchema(field({ type: "string", size: 3 }));
     expect(schema.safeParse("abc").success).toBe(true);
     expect(schema.safeParse("abcd").success).toBe(false);
   });
 
-  it("coerces and bounds integer fields by their byte type", () => {
+  test("coerces and bounds integer fields by their byte type", () => {
     const schema = createFieldZodSchema(field({ type: "int8", name: "n" }));
     expect(schema.safeParse(127).success).toBe(true);
     expect(schema.safeParse(128).success).toBe(false);
   });
 
-  it("rejects negatives for unsigned integer fields", () => {
+  test("rejects negatives for unsigned integer fields", () => {
     const schema = createFieldZodSchema(field({ type: "uint8", name: "n" }));
     expect(schema.safeParse(0).success).toBe(true);
     expect(schema.safeParse(-1).success).toBe(false);
   });
 
-  it("validates booleans", () => {
+  test("validates booleans", () => {
     const schema = createFieldZodSchema(field({ type: "bool", name: "active" }));
     expect(schema.safeParse(true).success).toBe(true);
     expect(schema.safeParse("nope").success).toBe(false);
   });
 
-  it("constrains enum fields to their declared values", () => {
+  test("constrains enum fields to their declared values", () => {
     const schema = createFieldZodSchema(
       field({
         type: "enum",
@@ -61,7 +61,7 @@ describe("createFieldZodSchema", () => {
     expect(schema.safeParse("archived").success).toBe(false);
   });
 
-  it("allows null/undefined for optional fields", () => {
+  test("allows null/undefined for optional fields", () => {
     const schema = createFieldZodSchema(
       field({ type: "string", optional: true }),
     );
@@ -71,7 +71,7 @@ describe("createFieldZodSchema", () => {
 });
 
 describe("createSchemaZodObject", () => {
-  it("includes non-system fields and skips system fields", () => {
+  test("includes non-system fields and skips system fields", () => {
     const schemaDef = {
       name: "post",
       fields: [
@@ -86,17 +86,17 @@ describe("createSchemaZodObject", () => {
 });
 
 describe("getFieldDefaultValue", () => {
-  it("returns an existing value when provided", () => {
+  test("returns an existing value when provided", () => {
     expect(getFieldDefaultValue(field({ type: "string" }), "kept")).toBe("kept");
   });
 
-  it("parses the field default for numeric types", () => {
+  test("parses the field default for numeric types", () => {
     expect(
       getFieldDefaultValue(field({ type: "int", name: "n", default: "42" })),
     ).toBe(42);
   });
 
-  it("parses boolean defaults", () => {
+  test("parses boolean defaults", () => {
     expect(
       getFieldDefaultValue(
         field({ type: "bool", name: "active", default: "true" }),
@@ -104,13 +104,13 @@ describe("getFieldDefaultValue", () => {
     ).toBe(true);
   });
 
-  it("returns false as the type default for booleans without a default", () => {
+  test("returns false as the type default for booleans without a default", () => {
     expect(getFieldDefaultValue(field({ type: "bool", name: "active" }))).toBe(
       false,
     );
   });
 
-  it("returns an empty string as the fallback default", () => {
+  test("returns an empty string as the fallback default", () => {
     expect(getFieldDefaultValue(field({ type: "string", name: "title" }))).toBe(
       "",
     );
@@ -118,7 +118,7 @@ describe("getFieldDefaultValue", () => {
 });
 
 describe("createSchemaDefaultValues", () => {
-  it("builds defaults for non-system fields, preferring existing content", () => {
+  test("builds defaults for non-system fields, preferring existing content", () => {
     const schemaDef = {
       name: "post",
       fields: [

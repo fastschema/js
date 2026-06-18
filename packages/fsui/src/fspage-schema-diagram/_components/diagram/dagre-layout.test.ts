@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { getLayoutedElements } from "./dagre-layout";
 
@@ -14,11 +14,11 @@ const schema = (name: string, fields: unknown[] = []): SchemaDefinition =>
   ({ name, fields }) as unknown as SchemaDefinition;
 
 describe("getLayoutedElements", () => {
-  it("returns empty layout for no schemas", () => {
+  test("returns empty layout for no schemas", () => {
     expect(getLayoutedElements([])).toEqual({ nodes: [], edges: [] });
   });
 
-  it("produces one node per schema with assigned positions", () => {
+  test("produces one node per schema with assigned positions", () => {
     const schemas = [schema("a", [relField("b_ref", "b")]), schema("b")];
     const { nodes } = getLayoutedElements(schemas);
 
@@ -29,7 +29,7 @@ describe("getLayoutedElements", () => {
     }
   });
 
-  it("builds edges for related schemas", () => {
+  test("builds edges for related schemas", () => {
     const schemas = [schema("a", [relField("b_ref", "b")]), schema("b")];
     const { edges } = getLayoutedElements(schemas);
     expect(edges).toHaveLength(1);
@@ -37,7 +37,7 @@ describe("getLayoutedElements", () => {
     expect(edges[0].target).toBe("b");
   });
 
-  it("lays out orphan schemas alongside connected ones without edges", () => {
+  test("lays out orphan schemas alongside connected ones without edges", () => {
     const schemas = [
       schema("a", [relField("b_ref", "b")]),
       schema("b"),
@@ -48,7 +48,7 @@ describe("getLayoutedElements", () => {
     expect(edges).toHaveLength(1);
   });
 
-  it("respects the requested layout direction without dropping nodes", () => {
+  test("respects the requested layout direction without dropping nodes", () => {
     const schemas = [schema("a", [relField("b_ref", "b")]), schema("b")];
     expect(getLayoutedElements(schemas, "TB").nodes).toHaveLength(2);
     expect(getLayoutedElements(schemas, "LR").nodes).toHaveLength(2);
