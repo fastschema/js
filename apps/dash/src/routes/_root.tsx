@@ -10,14 +10,14 @@ import {
 import { FastSchemaContext } from "fastschema/react";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 
-import { Toaster } from "@/components/ui/sonner";
-import { logger } from "@/lib/logger";
 import {
   AlertError,
   Loading,
   setGlobalLinkComponent,
   setGlobalNavigateFunction,
 } from "@/components/fsui/fscommon";
+import { Toaster } from "@/components/ui/sonner";
+import { logger } from "@/lib/logger";
 
 import type { FastSchema } from "fastschema";
 

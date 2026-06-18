@@ -1,6 +1,8 @@
-import { watch } from "fs";
-import { execSync } from "child_process";
-import { join } from "path";
+// CLI sync script: console output is the intended user feedback channel.
+/* eslint-disable no-console */
+import { execSync } from "node:child_process";
+import { watch } from "node:fs";
+import { join } from "node:path";
 
 const REGISTRY_DIR = join(process.cwd(), "../../packages/fsui/public/r");
 const DOMAINS = [
@@ -30,8 +32,8 @@ function reinstall(domain: string) {
       stdio: "inherit",
     });
     console.log(`[dash] ${domain} reinstalled`);
-  } catch (err) {
-    console.error(`[dash] Failed to reinstall ${domain}:`, err);
+  } catch (error) {
+    console.error(`[dash] Failed to reinstall ${domain}:`, error);
   }
 }
 
@@ -49,3 +51,5 @@ watch(REGISTRY_DIR, (_event, filename) => {
     reinstall(domain);
   }, debounceMs);
 });
+
+/* eslint-enable no-console */
