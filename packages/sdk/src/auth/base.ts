@@ -21,12 +21,6 @@ export class BaseAuthStore {
   }
 }
 
-if (typeof atob === "undefined" && typeof global !== "undefined") {
-  global.atob = (b) => Buffer.from(b).toString("base64");
-}
-
-export default atob;
-
 export const parseUserInfo = (token: string): AuthData => {
   const decodedHeader = jwtDecode<AuthData>(token, { header: true });
   const decodedPayload = jwtDecode<AuthData>(token);

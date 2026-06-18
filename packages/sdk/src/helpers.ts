@@ -22,8 +22,22 @@ export const getErrorMessage = (
   return err.message ?? message;
 };
 
-export const getContentListQuery = (params?: ListOptions) => {
+/**
+ * Build the shared content-list query params (limit/page/sort/select/filter/
+ * select_options). Both the standalone {@link getContentListQuery} helper and
+ * `Schema.createContentListQuery` build on this so the encoding stays identical;
+ * the schema variant additionally layers relation-loading on top.
+ *
+ * `select` accepts a pre-collected set so callers that derive extra columns
+ * (e.g. relation loading) can merge into it before encoding.
+ */
+export const buildContentListQueryParams = (
+  params?: Partial<ListOptions>,
+  selectSet: Set<string> = new Set<string>(params?.select || []),
+  selectOptions: ListOptions["selectOptions"] = params?.selectOptions,
+): Record<string, string> => {
   const query: Record<string, string> = {};
+
   if (params?.limit) {
     query["limit"] = params.limit.toString();
   }
@@ -36,18 +50,23 @@ export const getContentListQuery = (params?: ListOptions) => {
     query["sort"] = params.sort;
   }
 
-  if (params?.select?.length) {
-    query["select"] = params.select.join(",");
+  if (selectSet.size > 0) {
+    query["select"] = Array.from(selectSet).join(",");
   }
 
-  if (params?.filter) {
-    query["filter"] = JSON.stringify(params.filter);
+  if (Object.keys(params?.filter || {}).length > 0) {
+    query["filter"] = JSON.stringify(params?.filter);
   }
 
-  if (params?.selectOptions) {
-    query["select_options"] = JSON.stringify(params.selectOptions);
+  if (selectOptions && Object.keys(selectOptions).length > 0) {
+    query["select_options"] = JSON.stringify(selectOptions);
   }
 
+  return query;
+};
+
+export const getContentListQuery = (params?: ListOptions) => {
+  const query = buildContentListQueryParams(params);
   return new URLSearchParams(query).toString();
 };
 

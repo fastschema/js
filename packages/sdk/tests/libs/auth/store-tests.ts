@@ -23,12 +23,12 @@ export const testUser = {
 };
 
 describe("Auth tests", async () => {
-  // @ts-expect-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-  typeof globalThis !== "undefined" && (globalThis.atob = undefined as never);
-
   await import("src/auth/base");
-  test("polyfill atob for jwtDecode", (_) => expect(atob).toBeDefined());
+  // jwtDecode relies on the runtime's native atob (Node >= 18 / browsers).
+  // Assert it actually base64-decodes rather than merely existing, so a broken
+  // implementation cannot pass silently.
+  test("native atob decodes base64", () =>
+    expect(atob("aGVsbG8=")).toBe("hello"));
 
   it("auth store key is valid", () => {
     expect(new DefaultAuthStore().getDefaultKey()).toBe("token");
