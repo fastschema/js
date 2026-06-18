@@ -6,9 +6,13 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "test": "turbo run test",
+    "check-types": "turbo run check-types",
+    "knip": "knip"
   },
   "devDependencies": {
+    "@fastschema/eslint-config": "workspace:*",
+    "knip": "^5.30.0",
     "prettier": "^3.6.2",
     "serve": "^14.2.6",
     "tsx": "^4.20.6",
@@ -21,7 +25,11 @@
   },
   "pnpm": {
     "overrides": {
-      "vite": "npm:rolldown-vite@7.1.17"
+      "vite": "npm:rolldown-vite@7.1.17",
+      "typescript": "5.9.2",
+      "jsdom": "27.0.0",
+      "@types/node": "22.10.2",
+      "prettier": "3.6.2"
     }
   }
 }

@@ -9,10 +9,18 @@
       "outputs": ["dist/**", "public/r/**"]
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": ["^lint"],
+      "outputs": []
     },
     "check-types": {
-      "dependsOn": ["^check-types"]
+      "dependsOn": ["^check-types"],
+      "outputs": []
+    },
+    "test": {
+      "outputs": []
+    },
+    "format": {
+      "outputs": []
     },
     "dev": {
       "cache": false,

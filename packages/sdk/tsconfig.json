@@ -1,4 +1,5 @@
 {
+  "extends": "../../tsconfig.base.json",
   "include": [
     "**/*.ts",
     "**/*.tsx",
@@ -14,16 +15,16 @@
   ],
   "compilerOptions": {
     "rootDir": "src",
+    // MUST stay ES2020: the published SDK targets ES2020; base ES2022 would
+    // silently upgrade the shipped output. Do not remove.
     "target": "ES2020",
-    "useDefineForClassFields": true,
-    "module": "ESNext",
     "lib": [
       "ES2020",
       "DOM",
       "DOM.Iterable"
     ],
-    "skipLibCheck": true,
-    /* Bundler mode */
+    "useDefineForClassFields": true,
+    // Bundler mode
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": false,
     "resolveJsonModule": true,
@@ -31,11 +32,7 @@
     "noEmit": true,
     "declaration": true,
     "outDir": "dist",
-    "baseUrl": ".",
-    /* Linting */
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "baseUrl": "."
+    // Linting: strict, noUnused checks, noFallthrough and skipLibCheck inherited from base
   }
 }

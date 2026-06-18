@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx scripts/watch-registry.ts",
     "build": "tsx scripts/generate-registry.ts && npx shadcn@latest build",
+    "check-types": "tsc --noEmit",
     "serve": "serve public -l 3001 -C"
   },
   "devDependencies": {

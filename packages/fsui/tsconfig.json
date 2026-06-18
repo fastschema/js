@@ -1,14 +1,15 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
-    "module": "ESNext",
     "moduleResolution": "bundler",
-    "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true,
     "resolveJsonModule": true,
     "declaration": false,
     "outDir": "dist"
+    // strict, noUnused checks, noFallthrough and skipLibCheck inherited from base.
+    // noUnusedLocals / noUnusedParameters are NEW for fsui (previously absent);
+    // fsui-dev resolves the surfaced errors in Phase 4.
   },
   "include": ["scripts/**/*", "src/**/*"],
   "exclude": ["node_modules", "dist", "public"]

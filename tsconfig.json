@@ -1,0 +1,12 @@
+{
+  // Root solution config. Packages compile via their own tsconfig.json; this
+  // file exists so root-level tooling (editors, and tools that resolve a
+  // "tsconfig.json" relative to the repo root such as knip evaluating
+  // sdk/vite.config.ts) finds a valid config. It compiles nothing itself.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [],
+  "files": []
+}

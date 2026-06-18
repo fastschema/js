@@ -11,6 +11,7 @@
     "test:e2e:report": "playwright show-report",
     "lint": "eslint",
     "format": "prettier",
+    "check-types": "tsc --noEmit",
     "check": "prettier --write . && eslint --fix",
     "fsui:sync": "tsx scripts/fsui-sync.ts"
   },

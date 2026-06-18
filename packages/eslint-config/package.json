@@ -1,8 +1,12 @@
 {
   "name": "@fastschema/eslint-config",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Shared ESLint, Prettier and lint-staged config for the FastSchema js monorepo",
+  "exports": {
+    "./eslint.config.mjs": "./eslint.config.mjs",
+    "./prettier.config.js": "./prettier.config.js",
+    "./lint-staged.config.mjs": "./lint-staged.config.mjs"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },

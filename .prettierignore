@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+.turbo
+coverage
+pnpm-lock.yaml
+
+# Generated registry build output (fsui shadcn registry)
+packages/fsui/public/r
+
+# Playwright artifacts
+apps/dash/test-results
+apps/dash/playwright-report

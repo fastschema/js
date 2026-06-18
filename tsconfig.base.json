@@ -1,0 +1,15 @@
+{
+  // Shared TypeScript base for the js monorepo. Packages extend this and keep
+  // their own target/lib/paths/outDir/jsx/moduleResolution. Deliberately NO
+  // noUncheckedIndexedAccess (raising strictness is deferred). The SDK overrides
+  // target back to ES2020 to preserve its published output.
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ES2022",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true
+  }
+}
