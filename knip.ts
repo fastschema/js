@@ -22,6 +22,10 @@ const config = {
     "apps/dash": {
       entry: ["src/main.tsx", "src/routes/**/*.{ts,tsx}"],
       project: ["src/**/*.{ts,tsx}"],
+      // components/fsui is a verbatim mirror of the fsui registry (referenced as
+      // registry file-paths, not a dash import graph) — same false-positive
+      // risk as the fsui package, so it is not judged by knip here.
+      ignore: ["src/components/fsui/**"],
     },
     "packages/sdk": {
       entry: ["src/index.ts", "src/react/index.ts"],
