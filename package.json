@@ -29,7 +29,11 @@
       "typescript": "5.9.2",
       "jsdom": "27.0.0",
       "@types/node": "22.10.2",
-      "prettier": "3.6.2"
+      "prettier": "3.6.2",
+      "vitest": "3.2.6",
+      "@vitest/coverage-v8": "3.2.6",
+      "@vitest/coverage-istanbul": "3.2.6",
+      "@vitest/ui": "3.2.6"
     }
   }
 }
