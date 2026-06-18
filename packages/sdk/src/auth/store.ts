@@ -12,7 +12,10 @@ export interface AuthStore {
   clearRefreshToken: (key?: string) => Promise<void>;
 }
 
-export class DefaultAuthStore {
+// Public delegating wrapper that picks the right backing store per runtime.
+// The forwarding methods are part of the published surface, so they are kept
+// explicit; `implements AuthStore` keeps them in lock-step with the interface.
+export class DefaultAuthStore implements AuthStore {
   private store: AuthStore;
 
   constructor(defaultKey = "token") {

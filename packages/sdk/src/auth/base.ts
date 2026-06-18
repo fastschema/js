@@ -13,6 +13,13 @@ export interface AuthData {
   refresh_token_expires?: string;
 }
 
+/**
+ * @internal Base class for the runtime-specific stores. Consumers should use
+ * {@link DefaultAuthStore}, which selects the right backing store automatically.
+ * Kept exported for backward compatibility — scheduled to become non-public in
+ * the next major.
+ * @deprecated
+ */
 export class BaseAuthStore {
   constructor(protected defaultKey: string) {}
 
@@ -20,12 +27,6 @@ export class BaseAuthStore {
     return this.defaultKey;
   }
 }
-
-if (typeof atob === "undefined" && typeof global !== "undefined") {
-  global.atob = (b) => Buffer.from(b).toString("base64");
-}
-
-export default atob;
 
 export const parseUserInfo = (token: string): AuthData => {
   const decodedHeader = jwtDecode<AuthData>(token, { header: true });

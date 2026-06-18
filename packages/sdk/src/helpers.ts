@@ -1,3 +1,4 @@
+import { buildContentListQueryParams } from "./content-list-query";
 import {
   RELATION_TYPE_M2M,
   RELATION_TYPE_O2M,
@@ -23,31 +24,7 @@ export const getErrorMessage = (
 };
 
 export const getContentListQuery = (params?: ListOptions) => {
-  const query: Record<string, string> = {};
-  if (params?.limit) {
-    query["limit"] = params.limit.toString();
-  }
-
-  if (params?.page) {
-    query["page"] = params.page.toString();
-  }
-
-  if (params?.sort) {
-    query["sort"] = params.sort;
-  }
-
-  if (params?.select?.length) {
-    query["select"] = params.select.join(",");
-  }
-
-  if (params?.filter) {
-    query["filter"] = JSON.stringify(params.filter);
-  }
-
-  if (params?.selectOptions) {
-    query["select_options"] = JSON.stringify(params.selectOptions);
-  }
-
+  const query = buildContentListQueryParams(params);
   return new URLSearchParams(query).toString();
 };
 

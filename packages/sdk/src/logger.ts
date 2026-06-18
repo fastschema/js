@@ -1,24 +1,22 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable no-console */
 
+type LogType = "info" | "error" | "warn" | "debug";
+
 export const format = (
-  logType: "info" | "error" | "warn" | "debug",
-  message?: any,
-  ...optionalParams: any[]
+  logType: LogType,
+  message?: unknown,
+  ...optionalParams: unknown[]
 ) => {
-  let msg: any = message;
+  let msg: string;
   const timestamp = new Date().toISOString();
   optionalParams = optionalParams || [];
 
-  if (typeof message === "object") {
+  if (message instanceof Error) {
+    msg = message.stack ? `${message.message}\n${message.stack}` : message.message;
+  } else if (typeof message === "object" && message !== null) {
     msg = JSON.stringify(message);
-  } else if (message instanceof Error) {
-    msg = message.message;
-    if (message.stack) {
-      msg += `\n${message.stack}`;
-    }
   } else {
-    msg = message ?? "";
+    msg = message === undefined || message === null ? "" : String(message);
     optionalParams = [...optionalParams];
   }
 
@@ -29,9 +27,9 @@ export const format = (
 };
 
 const log = (
-  logType: "info" | "error" | "warn" | "debug",
-  message?: any,
-  ...optionalParams: any[]
+  logType: LogType,
+  message?: unknown,
+  ...optionalParams: unknown[]
 ) => {
   const logFormat = format(logType, message, ...optionalParams);
 
@@ -40,19 +38,18 @@ const log = (
 
 export const logger = {
   format,
-  info: (message?: any, ...optionalParams: any[]) => {
+  info: (message?: unknown, ...optionalParams: unknown[]) => {
     log("info", message, ...optionalParams);
   },
-  error: (message?: any, ...optionalParams: any[]) => {
+  error: (message?: unknown, ...optionalParams: unknown[]) => {
     log("error", message, ...optionalParams);
   },
-  warn: (message?: any, ...optionalParams: any[]) => {
+  warn: (message?: unknown, ...optionalParams: unknown[]) => {
     log("warn", message, ...optionalParams);
   },
-  debug: (message?: any, ...optionalParams: any[]) => {
+  debug: (message?: unknown, ...optionalParams: unknown[]) => {
     log("debug", message, ...optionalParams);
   },
 };
 
-/* eslint-enable @typescript-eslint/no-explicit-any */
 /* eslint-enable no-console */

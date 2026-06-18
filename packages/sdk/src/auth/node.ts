@@ -15,6 +15,11 @@ interface TokenEntry {
  * The key parameter in each method enables multi-tenant scenarios where a single Node.js
  * process may handle authentication for multiple users or sessions simultaneously.
  * Each user/session can have its own isolated token storage using a unique key.
+ *
+ * @internal Selected automatically by {@link DefaultAuthStore}; not intended for
+ * direct construction. Kept exported for backward compatibility — scheduled to
+ * become non-public in the next major.
+ * @deprecated
  */
 export class NodeStore extends BaseAuthStore {
   private store: Record<string, TokenEntry | undefined> = {};

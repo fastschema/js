@@ -6,14 +6,19 @@ import type { FastSchema } from "src";
 
 let fs: FastSchema;
 
-afterEach(async () => cleanup(fs));
-beforeAll(async () => {
-  fs = await createTestFs();
-  await waitServerReady(fs);
-  await fs.sync();
-});
+// Integration suite: requires a live FastSchema backend on :8000. Skipped by
+// default; run with RUN_INTEGRATION=1 against a running server. Hooks live
+// inside the suite so they are skipped together with it.
+const integration = describe.skipIf(!process.env.RUN_INTEGRATION);
 
-describe.sequential("Schema tests", async () => {
+integration.sequential("Schema tests", async () => {
+  afterEach(async () => cleanup(fs));
+  beforeAll(async () => {
+    fs = await createTestFs();
+    await waitServerReady(fs);
+    await fs.sync();
+  });
+
   it("should return valid schema", async () => {
     const schemaUser = fs.schema("user");
     expect(schemaUser).toBeDefined();

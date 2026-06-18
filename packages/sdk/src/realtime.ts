@@ -206,6 +206,11 @@ export class Realtime {
     return this;
   }
 
+  // `cb` is only ever compared by reference against the stored callbacks (whose
+  // payload generic is erased to `unknown` in `_events`). The wildcard's payload
+  // is contravariant, so a bare `unknown`/typed generic rejects handlers that
+  // were registered via `on<T>`; `any` keeps it bivariant to accept any of them.
+  // Tightening this without a breaking signature change is tracked for 2.0.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   off(cb: EventCallbackWildcard<any>): void {
     const eventData = this._events.find((event) => event.callback === cb);

@@ -2,20 +2,35 @@ import Cookies from "js-cookie";
 
 import { BaseAuthStore } from "./base";
 
-// In browser environment, we can use cookies to store the token
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+/**
+ * Whole days from now until `expires` (rounded up, min 1). Falls back to
+ * `fallbackDays` when no expiry date is supplied — js-cookie expects a day count.
+ */
+const daysUntil = (expires: string | undefined, fallbackDays: number): number => {
+  if (!expires) {
+    return fallbackDays;
+  }
+  const diffMs = new Date(expires).getTime() - Date.now();
+  return Math.max(1, Math.ceil(diffMs / MS_PER_DAY));
+};
+
+/**
+ * Cookie-backed token store used in browser environments.
+ *
+ * @internal Selected automatically by {@link DefaultAuthStore}; not intended for
+ * direct construction. Kept exported for backward compatibility — scheduled to
+ * become non-public in the next major.
+ * @deprecated
+ */
 export class BrowserStore extends BaseAuthStore {
   private cookie = Cookies;
 
   setToken(token: string, expires?: string, key?: string): Promise<void> {
-    // Calculate expiry in days from the expires date string
-    let expiryDays = 1; // Default fallback
-    if (expires) {
-      const expiresDate = new Date(expires);
-      const now = new Date();
-      const diffMs = expiresDate.getTime() - now.getTime();
-      expiryDays = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-    }
-    this.cookie.set(key ?? this.defaultKey, token, { expires: expiryDays });
+    this.cookie.set(key ?? this.defaultKey, token, {
+      expires: daysUntil(expires, 1),
+    });
     return Promise.resolve();
   }
 
@@ -30,15 +45,7 @@ export class BrowserStore extends BaseAuthStore {
 
   setRefreshToken(token: string, expires?: string, key?: string): Promise<void> {
     const refreshKey = `${key ?? this.defaultKey}_refresh`;
-    // Calculate expiry in days from the expires date string
-    let expiryDays = 7; // Default fallback
-    if (expires) {
-      const expiresDate = new Date(expires);
-      const now = new Date();
-      const diffMs = expiresDate.getTime() - now.getTime();
-      expiryDays = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-    }
-    this.cookie.set(refreshKey, token, { expires: expiryDays });
+    this.cookie.set(refreshKey, token, { expires: daysUntil(expires, 7) });
     return Promise.resolve();
   }
 

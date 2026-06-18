@@ -10,10 +10,16 @@ const buildUMD = process.env.BUILD_UMD === "true";
 export default defineConfig({
   clearScreen: false,
   resolve: {
-    alias: {
-      "@": path.join(__dirname, "src"),
-      "@tests": path.join(__dirname, "tests"),
-    },
+    // Test files import via bare roots ("src", "tests/..."), historically
+    // resolved through tsconfig baseUrl. Vite's resolver ignores baseUrl, so
+    // map both roots explicitly (array form) for the test runner.
+    alias: [
+      { find: "@tests", replacement: path.join(__dirname, "tests") },
+      { find: "@", replacement: path.join(__dirname, "src") },
+      { find: /^src$/, replacement: path.join(__dirname, "src") },
+      { find: /^src\//, replacement: path.join(__dirname, "src/") },
+      { find: /^tests\//, replacement: path.join(__dirname, "tests/") },
+    ],
   },
   server: {
     port: 8001,
@@ -42,7 +48,7 @@ export default defineConfig({
     rollupOptions: {
       external: (id) => {
         // Externalize peer dependencies
-        return ["react", "react-dom", "zod", "zustand"].includes(id);
+        return ["react", "react-dom", "zod"].includes(id);
       },
       plugins: [
         !buildUMD &&

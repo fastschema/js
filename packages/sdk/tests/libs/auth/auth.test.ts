@@ -1,9 +1,11 @@
-import { describe } from "node:test";
-
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { DefaultAuthStore, Auth, FsRequest } from "src";
 import { clearCookies } from "tests/utils";
+
+// Integration suite: exercises a live FastSchema backend on :8000. Skipped by
+// default; run with RUN_INTEGRATION=1 against a running server.
+const integration = describe.skipIf(!process.env.RUN_INTEGRATION);
 
 const createAuthTest = () => {
   const store = new DefaultAuthStore();
@@ -17,7 +19,7 @@ const createAuthTest = () => {
 beforeEach(clearCookies);
 afterEach(clearCookies);
 
-describe("Auth tests", async () => {
+integration("Auth tests", async () => {
   it("should login fail", async () => {
     const auth = createAuthTest();
     try {

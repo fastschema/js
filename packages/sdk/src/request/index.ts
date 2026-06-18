@@ -37,6 +37,12 @@ export class FsRequest implements IRequest {
   baseUrl = () => this._baseUrl;
   baseApiUrl = () => this._baseApiUrl;
 
+  /**
+   * @internal Implementation detail of {@link createRequest}; not intended for
+   * direct use. Kept public for backward compatibility — scheduled to become
+   * non-public in the next major.
+   * @deprecated
+   */
   async createRequestHeader<TData>(
     headers?: RequestInit["headers"],
     data?: TData,
@@ -83,6 +89,12 @@ export class FsRequest implements IRequest {
     return requestHeaders;
   }
 
+  /**
+   * @internal Implementation detail of {@link createRequest}; not intended for
+   * direct use. Kept public for backward compatibility — scheduled to become
+   * non-public in the next major.
+   * @deprecated
+   */
   async createRequestInit<TData>(
     method: string,
     data?: TData,
@@ -107,6 +119,12 @@ export class FsRequest implements IRequest {
     return requestInit;
   }
 
+  /**
+   * @internal Implementation detail of {@link createRequest}; not intended for
+   * direct use. Kept public for backward compatibility — scheduled to become
+   * non-public in the next major.
+   * @deprecated
+   */
   createRequestUrl(url: string): string {
     return !url.startsWith("http://") && !url.startsWith("https://")
       ? this._baseApiUrl + url

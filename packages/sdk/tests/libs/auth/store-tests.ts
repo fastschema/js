@@ -16,6 +16,7 @@ export const testUser = {
       username: "admin",
       email: "admin@local.ltd",
       active: true,
+      role_ids: [1],
     },
     alg: "HS256",
     typ: "JWT",
@@ -23,12 +24,12 @@ export const testUser = {
 };
 
 describe("Auth tests", async () => {
-  // @ts-expect-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-  typeof globalThis !== "undefined" && (globalThis.atob = undefined as never);
-
   await import("src/auth/base");
-  test("polyfill atob for jwtDecode", (_) => expect(atob).toBeDefined());
+  // jwtDecode relies on the runtime's native atob (Node >= 18 / browsers).
+  // Assert it actually base64-decodes rather than merely existing, so a broken
+  // implementation cannot pass silently.
+  test("native atob decodes base64", () =>
+    expect(atob("aGVsbG8=")).toBe("hello"));
 
   it("auth store key is valid", () => {
     expect(new DefaultAuthStore().getDefaultKey()).toBe("token");
@@ -37,7 +38,8 @@ describe("Auth tests", async () => {
 
   it("auth store set and get with key", async () => {
     const store = new DefaultAuthStore();
-    await store.setToken("test", "customkey");
+    // setToken(token, expires?, key?) — store under an explicit custom key.
+    await store.setToken("test", undefined, "customkey");
     expect(await store.getToken()).toBe(undefined);
     expect(await store.getToken("customkey")).toBe("test");
     await store.setToken("test");

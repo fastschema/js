@@ -30,7 +30,7 @@ describe("Helper tests", async () => {
       limit: 10,
       page: 2,
       sort: "name",
-      select: "id,name",
+      select: ["id", "name"],
       filter: {
         category: "electronics",
         price: { $gte: 100 } as FilterObject,

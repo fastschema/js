@@ -1,3 +1,4 @@
+import { buildContentListQueryParams } from "./content-list-query";
 import { isRelationField } from "./helpers";
 import { Realtime } from "./realtime";
 
@@ -65,7 +66,6 @@ export class Schema extends Realtime {
 
   createContentListQuery(params?: Partial<ListOptions>): string {
     const selectSet = new Set<string>(params?.select || []);
-    const query: Record<string, string> = {};
     const loadRelations = params?.loadRelations;
     const selectOptions = params?.selectOptions || {};
 
@@ -101,30 +101,7 @@ export class Schema extends Realtime {
       }
     }
 
-    if (params?.limit) {
-      query["limit"] = params.limit.toString();
-    }
-
-    if (params?.page) {
-      query["page"] = params.page.toString();
-    }
-
-    if (params?.sort) {
-      query["sort"] = params.sort;
-    }
-
-    if (selectSet.size > 0) {
-      query["select"] = Array.from(selectSet).join(",");
-    }
-
-    if (Object.keys(params?.filter || {}).length > 0) {
-      query["filter"] = JSON.stringify(params?.filter);
-    }
-
-    if (Object.keys(selectOptions).length > 0) {
-      query["select_options"] = JSON.stringify(selectOptions);
-    }
-
+    const query = buildContentListQueryParams(params, selectSet, selectOptions);
     return new URLSearchParams(query).toString();
   }
 }
