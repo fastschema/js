@@ -1,4 +1,5 @@
-import { buildContentListQueryParams, isRelationField } from "./helpers";
+import { buildContentListQueryParams } from "./content-list-query";
+import { isRelationField } from "./helpers";
 import { Realtime } from "./realtime";
 
 import type { FastSchema } from "./fs";
