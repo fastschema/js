@@ -2,9 +2,9 @@ import { createLazyRoute, Link } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { CirclePlus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
+import { Button } from "@/components/ui/button";
 
 import { useSchemaColumns } from "../_components/columns";
 import { schemaCreateRoute } from "../create";

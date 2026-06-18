@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
+import { titleCase } from "@/components/fsui/fscommon";
+import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
@@ -8,8 +10,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { titleCase } from "@/components/fsui/fscommon";
-import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { FieldDefinition, SchemaDefinition } from "fastschema";
