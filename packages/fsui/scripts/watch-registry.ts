@@ -1,6 +1,6 @@
-import { watch } from "fs";
-import { execSync } from "child_process";
-import { join } from "path";
+import { execSync } from "node:child_process";
+import { watch } from "node:fs";
+import { join } from "node:path";
 
 const SRC_DIR = join(process.cwd(), "src");
 const debounceMs = 500;
@@ -12,8 +12,8 @@ function rebuild() {
   try {
     execSync("pnpm build", { stdio: "inherit" });
     console.log("[fsui] Registry rebuilt successfully");
-  } catch (err) {
-    console.error("[fsui] Build failed:", err);
+  } catch (error) {
+    console.error("[fsui] Build failed:", error);
   }
 }
 

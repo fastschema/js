@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { FsTableWrapper } from "./common";
-import { useFsTable, type UseFsTableParams } from "./hook";
+import { useFsTable, type UseFsTableParams } from "./use-fstable";
 import { FsTablePagination } from "./pagination";
 import { FsTableToolbar } from "./toolbar";
 

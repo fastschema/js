@@ -9,8 +9,8 @@
  *   pnpm build --check   # Check without writing (CI mode)
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
-import { join, basename } from "path";
+import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { join, basename } from "node:path";
 
 // ============================================================================
 // Configuration
@@ -35,7 +35,6 @@ const DESCRIPTIONS: Record<string, string> = {
   fslayout: "Layout components (sidebar, navigation)",
   fsmedia: "Media library and file management",
   fstable: "Table components with sorting and pagination",
-  primitives: "Re-exported shadcn/ui primitives",
   "fspage-content-form": "Content form with field renderers",
   "fspage-content-list": "Content list with table view",
   "fspage-login": "Login page components",
@@ -82,7 +81,7 @@ interface DependencyInfo {
 // Dependency Extraction
 // ============================================================================
 
-function extractImports(content: string): string[] {
+export function extractImports(content: string): string[] {
   const imports: string[] = [];
 
   // Match: import ... from "..."
@@ -101,7 +100,7 @@ function extractImports(content: string): string[] {
   return imports;
 }
 
-function categorizeImports(imports: string[], currentDomain: string, allDomains: string[]): DependencyInfo {
+export function categorizeImports(imports: string[], currentDomain: string, allDomains: string[]): DependencyInfo {
   const deps: DependencyInfo = {
     npm: new Set(),
     shadcn: new Set(),
@@ -170,16 +169,16 @@ function scanDomain(domainPath: string, allDomains: string[]): {
         if (!entry.startsWith("_") || entry === "_components") {
           scanDir(fullPath);
         }
-      } else if (entry.match(/\.(ts|tsx)$/) && !entry.endsWith(".test.ts") && !entry.endsWith(".spec.ts")) {
+      } else if (/\.(ts|tsx)$/.test(entry) && !entry.endsWith(".test.ts") && !entry.endsWith(".spec.ts")) {
         files.push(fullPath);
 
         const content = readFileSync(fullPath, "utf-8");
         const imports = extractImports(content);
         const fileDeps = categorizeImports(imports, domainName, allDomains);
 
-        fileDeps.npm.forEach((d) => deps.npm.add(d));
-        fileDeps.shadcn.forEach((d) => deps.shadcn.add(d));
-        fileDeps.fsui.forEach((d) => deps.fsui.add(d));
+        for (const d of fileDeps.npm) deps.npm.add(d);
+        for (const d of fileDeps.shadcn) deps.shadcn.add(d);
+        for (const d of fileDeps.fsui) deps.fsui.add(d);
       }
     }
   }
@@ -192,14 +191,14 @@ function scanDomain(domainPath: string, allDomains: string[]): {
 // Registry Generation
 // ============================================================================
 
-function formatTitle(domainName: string): string {
+export function formatTitle(domainName: string): string {
   return domainName
     .replace(/^fs/, "FS ")
     .replace(/-/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function getFileType(filePath: string): RegistryFile["type"] {
+export function getFileType(filePath: string): RegistryFile["type"] {
   if (filePath.includes("/hooks/") || basename(filePath).startsWith("use-")) {
     return "registry:hook";
   }
@@ -257,10 +256,10 @@ function generateRegistry(checkOnly: boolean): void {
 
     // Only add non-empty arrays
     const npmDeps = Array.from(deps.npm).sort();
-    if (npmDeps.length) {
+    if (npmDeps.length > 0) {
       item.dependencies = npmDeps;
     }
-    if (registryDeps.length) {
+    if (registryDeps.length > 0) {
       item.registryDependencies = registryDeps;
     }
 
@@ -276,19 +275,28 @@ function generateRegistry(checkOnly: boolean): void {
     items,
   };
 
-  if (!checkOnly) {
+  if (checkOnly) {
+    console.log(`\nWould write: ${OUTPUT_FILE}`);
+  } else {
     writeFileSync(OUTPUT_FILE, JSON.stringify(registry, null, 2) + "\n");
     console.log(`\nWritten: ${OUTPUT_FILE}`);
-  } else {
-    console.log(`\nWould write: ${OUTPUT_FILE}`);
   }
 
-  console.log(`\nNext: Run 'npx shadcn@latest build' to generate final output`);
+  console.log(`\nNext: Run 'shadcn build' to generate final output`);
 }
 
 // ============================================================================
 // Main
 // ============================================================================
 
-const checkOnly = process.argv.includes("--check");
-generateRegistry(checkOnly);
+// Only run the generator when executed directly as a CLI, so the pure helpers
+// above can be imported by tests without triggering a registry write.
+const isDirectRun =
+  typeof process !== "undefined" &&
+  Boolean(process.argv[1]) &&
+  /generate-registry\.ts$/.test(process.argv[1]);
+
+if (isDirectRun) {
+  const checkOnly = process.argv.includes("--check");
+  generateRegistry(checkOnly);
+}

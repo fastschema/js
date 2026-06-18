@@ -5,12 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/watch-registry.ts",
-    "build": "tsx scripts/generate-registry.ts && npx shadcn@latest build",
+    "build": "tsx scripts/generate-registry.ts && pnpm dlx shadcn@4.2.0 build",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "serve": "serve public -l 3001 -C"
   },
   "devDependencies": {
+    "@fastschema/eslint-config": "workspace:*",
+    "@types/dagre": "^0.7.53",
+    "dagre": "^0.8.5",
+    "eslint": "^9.37.0",
+    "fastschema": "workspace:*",
+    "lucide-react": "^0.544.0",
+    "reactflow": "^11.11.4",
     "serve": "^14.2.6",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.6",
+    "zod": "^4.1.12"
   }
 }

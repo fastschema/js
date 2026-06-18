@@ -48,11 +48,3 @@ export function getFileIcon(type: string): string {
 export function isImageFile(file: FsFile): boolean {
   return getFileTypeCategory(file.type) === "image";
 }
-
-export function isVideoFile(file: FsFile): boolean {
-  return getFileTypeCategory(file.type) === "video";
-}
-
-export function isDocumentFile(file: FsFile): boolean {
-  return getFileTypeCategory(file.type) === "document";
-}
