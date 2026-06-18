@@ -2,12 +2,7 @@ import * as z from "zod";
 
 import type { FieldDefinition, SchemaDefinition } from "fastschema";
 
-/**
- * Create a human-readable label from field name
- */
-function slugToTitle(slug: string): string {
-  return slug.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
-}
+import { slugToTitle } from "@/components/fsui/fscommon";
 
 /**
  * Create Zod schema for a string field
