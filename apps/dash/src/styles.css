@@ -7,9 +7,6 @@
 @import "@/components/fsui/fseditor/styles/_keyframe-animations.scss";
 @import "@/components/fsui/fseditor/minimal-tiptap/styles/index.css";
 
-/* Schemas diagram specific styles */
-@import "@/components/fsui/fspage-schema-diagram/_legacy-diagram/index.css";
-
 @custom-variant dark (&: is(.dark *));
 
 body {
