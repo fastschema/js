@@ -194,8 +194,12 @@ export function getDefaultOperatorForFieldType(
 }
 
 /**
- * Generate unique IDs for filter items
+ * Generate a short unique ID for filter items. Uses crypto's UUID for strong
+ * entropy when available, falling back to Math.random on runtimes without it.
  */
 export const generateId = (): string => {
-  return Math.random().toString(36).substring(2, 9);
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().slice(0, 8);
+  }
+  return Math.random().toString(36).substring(2, 10);
 };

@@ -16,7 +16,14 @@ const daysUntil = (expires: string | undefined, fallbackDays: number): number =>
   return Math.max(1, Math.ceil(diffMs / MS_PER_DAY));
 };
 
-// In browser environment, we can use cookies to store the token
+/**
+ * Cookie-backed token store used in browser environments.
+ *
+ * @internal Selected automatically by {@link DefaultAuthStore}; not intended for
+ * direct construction. Kept exported for backward compatibility — scheduled to
+ * become non-public in the next major.
+ * @deprecated
+ */
 export class BrowserStore extends BaseAuthStore {
   private cookie = Cookies;
 

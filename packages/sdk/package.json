@@ -18,6 +18,7 @@
   "files": [
     "dist"
   ],
+  "sideEffects": false,
   "type": "module",
   "main": "./dist/index.cjs.js",
   "module": "./dist/index.esm.js",
@@ -40,6 +41,7 @@
     "dev": "vite",
     "build": "rimraf dist && tsc && vite build && BUILD_UMD=true vite build && mv dist/umd-temp/index.js dist/index.umd.js && rimraf dist/umd-temp",
     "check-types": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "prepublishOnly": "pnpm build",
     "build:watch": "tsc --watch --preserveWatchOutput & vite build --watch",
     "preview": "vite preview",
