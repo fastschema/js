@@ -7,9 +7,9 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { Fragment } from "react/jsx-runtime";
 
-import { logger } from "@/lib/logger";
-import { RequireAuth } from "@/lib/use-require-auth";
 import { AppSidebar, usePageInfo, AppLayout } from "@/components/fsui/fslayout";
+import { RequireAuth } from "@/hooks/use-require-auth";
+import { logger } from "@/lib/logger";
 
 import { rootRoute } from "../_root";
 
@@ -42,6 +42,8 @@ export const PageBlocker = () => {
           return false;
         }
 
+        // Router blocking is synchronous: shouldBlockFn must return a boolean
+        // now, so an async dialog (PopConfirm) cannot replace the native prompt.
         // eslint-disable-next-line no-alert
         return !confirm("Changes you made may not be saved.");
       }}

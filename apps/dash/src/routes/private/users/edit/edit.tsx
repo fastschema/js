@@ -3,6 +3,7 @@ import {
   getRouteApi,
   useRouter,
 } from "@tanstack/react-router";
+import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
@@ -10,7 +11,7 @@ import { AlertError } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { UserEditPage } from "@/components/fsui/fspage-users/page-edit-user";
 
-import type { Entity, User } from "fastschema";
+import type { Entity, FsResponseError, User } from "fastschema";
 
 const usersEditRouteId = "/privateRoute/users/edit" as const;
 
@@ -41,7 +42,9 @@ export const UsersEditPage = () => {
       toast.success("User updated successfully");
       await router.invalidate();
     } catch (error_) {
-      toast.error(`Failed to update user: ${(error_ as Error).message}`);
+      toast.error(
+        `Failed to update user: ${getErrorMessage(error_ as FsResponseError)}`,
+      );
       throw error_;
     }
   };

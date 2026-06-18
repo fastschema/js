@@ -3,6 +3,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
+import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
@@ -10,7 +11,7 @@ import { AlertError } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { UserEditPage } from "@/components/fsui/fspage-users/page-edit-user";
 
-import type { Entity, User } from "fastschema";
+import type { Entity, FsResponseError, User } from "fastschema";
 
 const usersCreateRouteId = "/privateRoute/users/create" as const;
 
@@ -34,7 +35,9 @@ export const UsersCreatePage = () => {
       await router.invalidate();
       navigate({ to: "/users/edit", search: { id: createdUser.id } });
     } catch (error_) {
-      toast.error(`Failed to create user: ${(error_ as Error).message}`);
+      toast.error(
+        `Failed to create user: ${getErrorMessage(error_ as FsResponseError)}`,
+      );
       throw error_;
     }
   };

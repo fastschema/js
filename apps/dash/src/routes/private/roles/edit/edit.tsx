@@ -4,6 +4,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
+import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
@@ -11,7 +12,7 @@ import { AlertError } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { RoleEditPage } from "@/components/fsui/fspage-roles/page-edit-role";
 
-import type { Role, RoleCreateValues } from "fastschema";
+import type { FsResponseError, Role, RoleCreateValues } from "fastschema";
 
 const rolesEditRouteId = "/privateRoute/roles/edit" as const;
 
@@ -42,7 +43,9 @@ export const RolesEditPage = () => {
       await router.invalidate();
       navigate({ to: "/roles" });
     } catch (error_) {
-      toast.error(`Failed to update role: ${(error_ as Error).message}`);
+      toast.error(
+        `Failed to update role: ${getErrorMessage(error_ as FsResponseError)}`,
+      );
       throw error_;
     }
   };
