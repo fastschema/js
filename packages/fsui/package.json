@@ -13,10 +13,16 @@
   },
   "devDependencies": {
     "@fastschema/eslint-config": "workspace:*",
+    "@types/dagre": "^0.7.53",
+    "dagre": "^0.8.5",
     "eslint": "^9.37.0",
+    "fastschema": "workspace:*",
+    "lucide-react": "^0.544.0",
+    "reactflow": "^11.11.4",
     "serve": "^14.2.6",
     "tsx": "^4.20.6",
     "typescript": "^5.9.2",
-    "vitest": "^1.6.0"
+    "vitest": "^3.2.4",
+    "zod": "^4.1.12"
   }
 }

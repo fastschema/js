@@ -81,7 +81,7 @@ interface DependencyInfo {
 // Dependency Extraction
 // ============================================================================
 
-function extractImports(content: string): string[] {
+export function extractImports(content: string): string[] {
   const imports: string[] = [];
 
   // Match: import ... from "..."
@@ -100,7 +100,7 @@ function extractImports(content: string): string[] {
   return imports;
 }
 
-function categorizeImports(imports: string[], currentDomain: string, allDomains: string[]): DependencyInfo {
+export function categorizeImports(imports: string[], currentDomain: string, allDomains: string[]): DependencyInfo {
   const deps: DependencyInfo = {
     npm: new Set(),
     shadcn: new Set(),
@@ -191,14 +191,14 @@ function scanDomain(domainPath: string, allDomains: string[]): {
 // Registry Generation
 // ============================================================================
 
-function formatTitle(domainName: string): string {
+export function formatTitle(domainName: string): string {
   return domainName
     .replace(/^fs/, "FS ")
     .replace(/-/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function getFileType(filePath: string): RegistryFile["type"] {
+export function getFileType(filePath: string): RegistryFile["type"] {
   if (filePath.includes("/hooks/") || basename(filePath).startsWith("use-")) {
     return "registry:hook";
   }
@@ -282,12 +282,21 @@ function generateRegistry(checkOnly: boolean): void {
     console.log(`\nWritten: ${OUTPUT_FILE}`);
   }
 
-  console.log(`\nNext: Run 'npx shadcn@latest build' to generate final output`);
+  console.log(`\nNext: Run 'shadcn build' to generate final output`);
 }
 
 // ============================================================================
 // Main
 // ============================================================================
 
-const checkOnly = process.argv.includes("--check");
-generateRegistry(checkOnly);
+// Only run the generator when executed directly as a CLI, so the pure helpers
+// above can be imported by tests without triggering a registry write.
+const isDirectRun =
+  typeof process !== "undefined" &&
+  Boolean(process.argv[1]) &&
+  /generate-registry\.ts$/.test(process.argv[1]);
+
+if (isDirectRun) {
+  const checkOnly = process.argv.includes("--check");
+  generateRegistry(checkOnly);
+}
