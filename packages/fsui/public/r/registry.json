@@ -22,19 +22,11 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fscommon/dialog-confirm.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fscommon/dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/field-code-input.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fscommon/icons-backup.tsx",
           "type": "registry:ui"
         },
         {
@@ -85,7 +77,6 @@
       ],
       "registryDependencies": [
         "alert",
-        "alert-dialog",
         "button",
         "dialog",
         "field",
@@ -916,8 +907,16 @@
           "type": "registry:lib"
         },
         {
+          "path": "src/fspage-schema-diagram/_components/diagram/dagre-layout.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/fspage-schema-diagram/_components/diagram/diagram-panel.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-diagram/_components/diagram/graph-utils.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/hooks/use-diagram.ts",
@@ -1224,10 +1223,6 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fstable/hook.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fstable/pagination.tsx",
           "type": "registry:ui"
         },
@@ -1236,12 +1231,15 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fstable/use-fstable.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/fstable/view-options.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@radix-ui/react-dropdown-menu",
         "@tanstack/react-table",
         "lucide-react"
       ],
