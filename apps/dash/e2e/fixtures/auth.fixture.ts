@@ -22,8 +22,12 @@ async function login(
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole('button', { name: /login/i }).click();
 
-  // Wait for redirect away from login page
-  await page.waitForURL(/(?!.*\/login)/, { timeout: 15000 });
+  // Wait for redirect away from login page. A negative-lookahead regex does NOT
+  // work here (it matches the login URL at end-of-string), so use a predicate
+  // that genuinely asserts the path no longer contains "/login".
+  await page.waitForURL((url) => !url.pathname.includes('/login'), {
+    timeout: 15000,
+  });
 
   // Wait for auth state to settle (cookies + SDK sync)
   await page.waitForLoadState('networkidle');
@@ -45,10 +49,12 @@ export const test = base.extend<AuthFixture>({
       await login(page);
     }
 
-    // Navigate to dashboard root if not already there
+    // Navigate to dashboard root if not already there.
+    // Trailing slash is required: the router basepath is "/dash", and bare
+    // "/dash" (no slash) does not resolve the index route — it renders blank.
     const currentUrl = page.url();
     if (!currentUrl.includes('/dash') || currentUrl.includes('/login')) {
-      await page.goto('/dash');
+      await page.goto('/dash/');
       await page.waitForLoadState('networkidle');
     }
 

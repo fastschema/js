@@ -6,9 +6,15 @@ test.describe('Accessibility', () => {
     test('login form supports keyboard navigation', async ({ page }) => {
       const loginPage = new LoginPage(page);
       await loginPage.navigate();
+      await loginPage.usernameInput.waitFor();
 
-      // Tab through form elements
+      // The header logo is a focusable link that precedes the form, so the
+      // first Tab lands on it. Tab again to reach the username input, then
+      // verify focus moves through the form fields in order.
       await page.keyboard.press('Tab');
+      if (!(await loginPage.usernameInput.evaluate((el) => el === document.activeElement))) {
+        await page.keyboard.press('Tab');
+      }
       await expect(loginPage.usernameInput).toBeFocused();
 
       await page.keyboard.press('Tab');
@@ -94,6 +100,8 @@ test.describe('Accessibility', () => {
     test('login form has labeled inputs', async ({ page }) => {
       const loginPage = new LoginPage(page);
       await loginPage.navigate();
+      // Wait for the form to render before querying (count() does not auto-wait).
+      await loginPage.usernameInput.waitFor();
 
       // Username/Email should have label
       const emailLabel = page.locator('label:has-text("Email"), [for*="login"]');
@@ -115,13 +123,21 @@ test.describe('Accessibility', () => {
       await schemaPage.navigate();
       await schemaPage.waitForLoad();
 
-      // Check buttons have accessible names
+      // Check buttons have accessible names. Wait for at least one icon button
+      // to render before counting (count() does not auto-wait).
       const buttons = authenticatedPage.locator('button:has(svg)');
+      await buttons.first().waitFor({ state: 'attached' }).catch(() => {});
       const count = await buttons.count();
 
       if (count > 0) {
         const firstButton = buttons.first();
-        const srOnly = await firstButton.locator('.sr-only').textContent().catch(() => null);
+        // The first icon button may have no .sr-only child; textContent() would
+        // auto-wait indefinitely, so gate it on a presence check.
+        const srOnlyLocator = firstButton.locator('.sr-only');
+        const srOnly =
+          (await srOnlyLocator.count()) > 0
+            ? await srOnlyLocator.first().textContent()
+            : null;
         const ariaLabel = await firstButton.getAttribute('aria-label');
         const title = await firstButton.getAttribute('title');
         const text = await firstButton.textContent();

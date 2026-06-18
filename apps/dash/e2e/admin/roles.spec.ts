@@ -1,7 +1,46 @@
+import { request as playwrightRequest } from '@playwright/test';
+
 import { test, expect } from '../fixtures/auth.fixture';
 import { RolesPage } from '../pages';
 
+// These tests share the mutable roles table (create/edit/list/purge), so they
+// must run in a single worker. Without this, a parallel worker's purge can
+// delete another test's freshly created role mid-run.
+test.describe.configure({ mode: 'serial' });
+
+const apiBase = process.env.VITE_BASE_API_URL ?? 'http://localhost:8000';
+
+// Role names created by these tests. The roles list sorts newest-first with a
+// page size of 10, so leftover test roles from prior runs push the seed "Admin"
+// row off page 1 and break every test that asserts on it. Purge stale test
+// roles via the API so each run starts from the clean seed (Admin/User/Guest).
+async function purgeTestRoles(): Promise<void> {
+  const ctx = await playwrightRequest.newContext();
+  try {
+    const loginRes = await ctx.post(`${apiBase}/api/auth/local/login`, {
+      data: { login: 'admin', password: '123' },
+    });
+    const token = (await loginRes.json())?.data?.token;
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    const listRes = await ctx.get(`${apiBase}/api/content/role?limit=500&page=1`, {
+      headers,
+    });
+    const items = (await listRes.json())?.data?.items ?? [];
+    for (const role of items) {
+      if (/^testrole_|^QA Test Role/.test(role.name)) {
+        await ctx.delete(`${apiBase}/api/content/role/${role.id}`, { headers });
+      }
+    }
+  } finally {
+    await ctx.dispose();
+  }
+}
+
 test.describe('Role Management', () => {
+  test.beforeAll(purgeTestRoles);
+  test.afterAll(purgeTestRoles);
+
   test.beforeEach(async ({ authenticatedPage }) => {
     const rolesPage = new RolesPage(authenticatedPage);
     await rolesPage.navigate();
