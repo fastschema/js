@@ -54,6 +54,10 @@ export const useEditor = ({
   const extensions = createExtensions({ placeholder, uploader }).map((ext) => {
     if (ext.name === "image") {
       return Image.configure({
+        // Re-configuring the image extension drops the uploadFn that
+        // createExtensions set, so pass the real uploader through explicitly;
+        // when undefined the extension falls back to an in-memory data URL.
+        uploadFn: uploader,
         allowedMimeTypes: ["image/*"],
         maxFileSize: 5 * 1024 * 1024,
         allowBase64: true,
