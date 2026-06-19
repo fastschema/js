@@ -21,14 +21,31 @@ import { logger } from "@/lib/logger";
 
 import type { FastSchema } from "fastschema";
 
-setGlobalLinkComponent(({ children, href, ...linkProps }) => (
-  <Link
-    {...linkProps}
-    to={href}
-  >
-    {children}
-  </Link>
-));
+setGlobalLinkComponent(({ children, href, ...linkProps }) => {
+  // External URLs (http/https) open in a new tab via a native anchor;
+  // TanStack Router's <Link to> only resolves internal route paths.
+  if (typeof href === "string" && /^https?:\/\//i.test(href)) {
+    return (
+      <a
+        {...linkProps}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <Link
+      {...linkProps}
+      to={href}
+    >
+      {children}
+    </Link>
+  );
+});
 
 export const RootLayout = () => {
   const rootRoute = getRouteApi("__root__");

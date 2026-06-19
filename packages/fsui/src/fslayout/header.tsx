@@ -1,4 +1,4 @@
-import { CircleAlert, Star } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import React, { Fragment } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
@@ -69,27 +68,7 @@ export const PageHeader = () => {
         </div>
         <div className="ml-auto px-4">
           <div className="flex items-center gap-2 text-sm">
-            {pageInfo.actions ?? (
-              <Fragment>
-                <div className="text-muted-foreground hidden font-medium md:inline-block">
-                  Edit Oct 08
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                >
-                  <Star />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                >
-                  <Star />
-                </Button>
-              </Fragment>
-            )}
+            {pageInfo.actions}
             {pageInfo.hasUnsavedChanges && (
               <Badge
                 variant="destructive"

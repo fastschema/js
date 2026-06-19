@@ -1,13 +1,10 @@
 import {
   Book,
-  Bot,
-  CableIcon,
   CircleGauge,
   DatabaseZap,
   FilePlay,
-  Info,
   Package,
-  Send,
+  // Send, // used by the hidden "Feedback" item (see secondaryMenuGroups)
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -28,11 +25,6 @@ export const getSidebarMenuGroups = (schemas: SchemaDefinition[]) => {
           title: "Dashboard",
           url: "/",
           icon: CircleGauge,
-        },
-        {
-          title: "About",
-          url: "/about",
-          icon: Info,
         },
         {
           title: "Content",
@@ -87,27 +79,12 @@ export const getSidebarMenuGroups = (schemas: SchemaDefinition[]) => {
       ],
     },
     {
-      group: "Tools",
-      items: [
-        {
-          title: "AI Agent",
-          url: "/agent",
-          icon: Bot,
-        },
-      ],
-    },
-    {
       group: "Settings",
       items: [
         {
           title: "Schemas",
           url: "/schemas",
           icon: Package,
-        },
-        {
-          title: "Diagram",
-          url: "/schemas/diagram",
-          icon: CableIcon,
         },
         {
           title: "Users",
@@ -129,14 +106,15 @@ export const getSidebarMenuGroups = (schemas: SchemaDefinition[]) => {
       items: [
         {
           title: "Documentation",
-          url: "#",
+          url: "https://fastschema.com",
           icon: Book,
         },
-        {
-          title: "Feedback",
-          url: "#",
-          icon: Send,
-        },
+        // Feedback item hidden (kept for future use):
+        // {
+        //   title: "Feedback",
+        //   url: "#",
+        //   icon: Send,
+        // },
       ],
     },
   ];

@@ -5,7 +5,7 @@ import {
   type PKType,
 } from "fastschema";
 import { useFastSchema, useContentList } from "fastschema/react";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, Upload } from "lucide-react";
 import { useCallback, useState, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -37,6 +37,10 @@ export const FieldFile = ({
   const isEditMode = Boolean(pkValue);
   const isMultiple = fieldDef.multiple ?? false;
   const allowedFileType = (rendererOptions?.type as FileTypeFilter) ?? "all";
+  // "dropzone" renders a large click-to-upload area instead of the default
+  // button (opt-in via rendererOptions.variant); upload logic is unchanged.
+  const variant =
+    (rendererOptions?.variant as "button" | "dropzone" | undefined) ?? "button";
   const backRef = fastschema.getBackRefField(schemaDef.name, fieldDef);
   const attachedFilesQuery = useContentList<FsFile>({
     schemaName: "file",
@@ -154,20 +158,40 @@ export const FieldFile = ({
         </span>
       </FieldLabel>
       <div className="flex flex-col gap-3">
-        {!displayFiles?.length && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setModalOpen(true)}
-            className="w-fit"
-            disabled={isLoadingFiles}
-            size="sm"
-          >
-            <ImageIcon className="h-4 w-4" />
-            {totalFiles > 0 ? "Change" : "Select"}{" "}
-            {isMultiple ? "Files" : "File"}
-          </Button>
-        )}
+        {!displayFiles?.length &&
+          (variant === "dropzone" ? (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              disabled={isLoadingFiles}
+              className="border-border bg-muted/20 hover:border-primary hover:bg-primary/5 group flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="bg-primary/10 mb-3 flex size-12 items-center justify-center rounded-full transition-transform group-hover:scale-110">
+                <Upload className="text-primary size-5" />
+              </span>
+              <span className="text-sm font-medium">
+                Click to upload {isMultiple ? "files" : "a file"}
+              </span>
+              {allowedFileType !== "all" && (
+                <span className="text-muted-foreground mt-1 text-xs">
+                  {getFileTypeLabel(allowedFileType)}
+                </span>
+              )}
+            </button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalOpen(true)}
+              className="w-fit"
+              disabled={isLoadingFiles}
+              size="sm"
+            >
+              <ImageIcon className="h-4 w-4" />
+              {totalFiles > 0 ? "Change" : "Select"}{" "}
+              {isMultiple ? "Files" : "File"}
+            </Button>
+          ))}
 
         {isLoadingFiles ? (
           <Loading />
