@@ -52,7 +52,13 @@ export const RootLayout = () => {
   const { fastschema } = rootRoute.useLoaderData();
   const navigate = useNavigate();
   setGlobalNavigateFunction((url: string) => {
-    navigate({ to: url });
+    // Support an optional query string in the url (e.g. "/users/edit?id=1")
+    // by splitting it into TanStack Router's { to, search } shape.
+    const [to, queryString] = url.split("?");
+    const search = queryString
+      ? Object.fromEntries(new URLSearchParams(queryString))
+      : undefined;
+    navigate({ to, search });
   });
 
   if (!fastschema.state().initialized) {

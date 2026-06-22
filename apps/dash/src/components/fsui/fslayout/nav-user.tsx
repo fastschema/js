@@ -2,7 +2,6 @@
 import { useFastSchema } from "fastschema/react";
 import {
   BadgeCheck,
-  Bell,
   ChevronsUpDown,
   LifeBuoy,
   LogOut,
@@ -93,20 +92,34 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem className="cursor-pointer">
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => {
+                  // Open the signed-in user's own record in the existing
+                  // user-edit screen; skip when the id is unavailable.
+                  if (authUser?.id !== undefined) {
+                    navigate(`/users/edit?id=${authUser.id}`);
+                  }
+                }}
+              >
                 <BadgeCheck />
                 Account
-              </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer">
-                <Bell />
-                Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem className="cursor-pointer">
-                <LifeBuoy />
-                Help
+              <DropdownMenuItem
+                asChild
+                className="cursor-pointer"
+              >
+                <a
+                  href="https://fastschema.com/docs"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <LifeBuoy />
+                  Help
+                </a>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
