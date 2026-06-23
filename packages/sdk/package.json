@@ -4,7 +4,10 @@
   "author": "Nguyen Ngoc Phuong",
   "version": "1.4.0",
   "license": "MIT",
-  "repository": "fastschema/js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fastschema/js.git"
+  },
   "publishConfig": {
     "access": "public"
   },
