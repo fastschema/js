@@ -44,6 +44,13 @@ export default defineConfig({
           },
           name: "fastschema",
           formats: ["es", "cjs"],
+          // CJS entry must use a real .cjs extension. package.json sets
+          // "type": "module", so a .js file is parsed as ESM by Node and the
+          // entry's internal require() of sibling chunks resolves against the
+          // wrong base, breaking CommonJS consumers. ESM keeps .esm.js (still
+          // ESM under type:module).
+          fileName: (format, entryName) =>
+            format === "cjs" ? `${entryName}.cjs` : `${entryName}.esm.js`,
         },
     rollupOptions: {
       external: (id) => {
@@ -71,13 +78,6 @@ export default defineConfig({
       output: {
         exports: "named",
         preserveModules: false,
-        entryFileNames: buildUMD
-          ? undefined
-          : (chunkInfo) => {
-              return chunkInfo.name === "react"
-                ? "react.[format].js"
-                : "[name].[format].js";
-            },
         globals: {
           react: "React",
           "react-dom": "ReactDOM",

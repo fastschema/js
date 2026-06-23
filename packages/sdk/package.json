@@ -2,7 +2,7 @@
   "name": "fastschema",
   "description": "Fastschema SDK for JavaScript",
   "author": "Nguyen Ngoc Phuong",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,7 +23,7 @@
   ],
   "sideEffects": false,
   "type": "module",
-  "main": "./dist/index.cjs.js",
+  "main": "./dist/index.cjs",
   "module": "./dist/index.esm.js",
   "types": "./dist/index.d.ts",
   "unpkg": "./dist/index.umd.js",
@@ -32,17 +32,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.esm.js",
-      "require": "./dist/index.cjs.js"
+      "require": "./dist/index.cjs"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react.esm.js",
-      "require": "./dist/react.cjs.js"
+      "require": "./dist/react.cjs"
     }
   },
   "scripts": {
     "dev": "vite",
-    "build": "rimraf dist && tsc && vite build && BUILD_UMD=true vite build && mv dist/umd-temp/index.js dist/index.umd.js && rimraf dist/umd-temp",
+    "build": "rimraf dist && tsc && vite build && BUILD_UMD=true vite build && mv dist/umd-temp/index.umd.cjs dist/index.umd.js && rimraf dist/umd-temp",
     "check-types": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "prepublishOnly": "pnpm build",
