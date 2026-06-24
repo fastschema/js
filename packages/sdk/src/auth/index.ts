@@ -7,6 +7,7 @@ import type { AuthStore } from "./store";
 import type {
   LoginData,
   ResetPasswordData,
+  SetupData,
   UserActivationStatus,
   UserRegisterData,
 } from "../types/auth";
@@ -61,6 +62,12 @@ export class Auth {
     this.authData = undefined;
     await this.store.clearToken();
     await this.store.clearRefreshToken();
+  }
+
+  // Create the initial root user. Only available before the app is set up,
+  // gated server-side by a one-time setup token. Returns true on success.
+  async setup(data: SetupData): Promise<boolean> {
+    return this.request.post<boolean>(`/setup`, { data });
   }
 
   // Use for local login or oauth login

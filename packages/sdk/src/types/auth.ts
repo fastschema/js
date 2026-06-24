@@ -9,6 +9,15 @@ export const loginDataSchema = z.object({
 
 export type LoginData = z.infer<typeof loginDataSchema>;
 
+export const setupDataSchema = z.object({
+  token: z.string().min(1, "Token is required"),
+  username: z.string().min(1, "Username is required"),
+  email: z.email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export type SetupData = z.infer<typeof setupDataSchema>;
+
 export const userRegisterDataSchema = z
   .object({
     username: z.string().optional(),
