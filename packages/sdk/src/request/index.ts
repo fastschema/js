@@ -183,7 +183,7 @@ export class FsRequest implements IRequest {
         msg = `${msg} (Failed to read error details: ${err})`;
       }
 
-      throw new FsRequestError(msg);
+      throw new FsRequestError(msg, response.status);
     }
 
     const result: RequestResult<TResult> = await response.json();

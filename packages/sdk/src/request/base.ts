@@ -11,8 +11,12 @@ export type RequestMethod =
 
 export class FsRequestError extends Error {
   public isNetworkError?: boolean;
-  constructor(message: string) {
+  // HTTP status code when the error originates from a non-ok response.
+  // Undefined for network/parse failures that never reached a response.
+  public status?: number;
+  constructor(message: string, status?: number) {
     super(message);
+    this.status = status;
     this.isNetworkError = message.includes("Failed to fetch");
   }
 }

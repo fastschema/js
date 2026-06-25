@@ -1,7 +1,7 @@
 import { Auth, DefaultAuthStore } from "./auth";
 import { FsFileSchema } from "./file";
 import { logger } from "./logger";
-import { FsRequest } from "./request";
+import { FsRequest, FsRequestError } from "./request";
 import { Schema } from "./schema";
 import { Schemas } from "./schemas";
 import { schemaDefinitionDefaultValues } from "./types";
@@ -102,7 +102,12 @@ export class FastSchema {
         await this.sync();
       }
     } catch (error) {
-      logger.error("FastSchema init error:", error);
+      // A 401 means the visitor is simply not signed in (guest) — an expected
+      // state during init, not an error. Only surface genuine failures
+      // (network, server errors, etc.).
+      if (!(error instanceof FsRequestError) || error.status !== 401) {
+        logger.error("FastSchema init error:", error);
+      }
     } finally {
       this._appState.initialized = true;
     }
@@ -120,7 +125,7 @@ export class FastSchema {
     return this._schemas;
   }
 
-  // Overload: default returns a Schema (stub with a warn if not found in app config).
+  // Overload: default returns a Schema (stub).
   // Use {strict:true} when you need to distinguish "schema exists" vs "schema absent"
   // (e.g. existence checks in route loaders or guarded saves).
   schema(name: string): Schema;
@@ -133,7 +138,6 @@ export class FastSchema {
     if (definition) return new Schema(this, definition);
     if (opts?.strict) return undefined;
 
-    logger.warn(`Schema "${name}" not found in app config; using stub`);
     return new Schema(this, { ...schemaDefinitionDefaultValues, name });
   }
 
