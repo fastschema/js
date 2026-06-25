@@ -133,8 +133,10 @@ export const NestedMenuItem = ({
               <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
             </Link>
           </SidebarMenuSubButton>
-          {actionsElement}
         </CollapsibleTrigger>
+        {/* Action menu is a sibling of the trigger: CollapsibleTrigger
+            with `asChild` (Radix Slot) accepts only a single child. */}
+        {actionsElement}
         <CollapsibleContent>
           <SidebarMenuSub>
             {item.items.map((subItem) => (

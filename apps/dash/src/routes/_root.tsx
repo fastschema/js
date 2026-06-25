@@ -22,6 +22,13 @@ import { logger } from "@/lib/logger";
 import type { FastSchema } from "fastschema";
 
 setGlobalLinkComponent(({ children, href, ...linkProps }) => {
+  // Collapsible group rows (e.g. schema-prefix sections) have no href —
+  // they only toggle. Render a plain anchor so we never pass an undefined
+  // target into TanStack Router's <Link to>.
+  if (href === undefined) {
+    return <a {...linkProps}>{children}</a>;
+  }
+
   // External URLs (http/https) open in a new tab via a native anchor;
   // TanStack Router's <Link to> only resolves internal route paths.
   if (typeof href === "string" && /^https?:\/\//i.test(href)) {
