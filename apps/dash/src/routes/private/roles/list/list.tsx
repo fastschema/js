@@ -112,7 +112,7 @@ export const RolesListPage = () => {
             header: ({ column }) => <FsTableColumnHeader column={column} />,
             cell: ({ row, getValue }) => {
               const id = row.original.id;
-              const editLink = `/roles/edit?id=${id}`;
+              const editLink = `/roles/edit`;
               return (
                 <Link
                   className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"

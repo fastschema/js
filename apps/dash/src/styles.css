@@ -2,6 +2,11 @@
 
 @import "tw-animate-css";
 
+/* Self-hosted Inter variable font — bundled by Vite (no CDN) so the dashboard
+   renders the same typeface on every OS instead of falling back to each
+   platform's system UI font. */
+@import "@fontsource-variable/inter";
+
 /* Tiptap UI Components Styles */
 @import "@/components/fsui/fseditor/styles/_variables.scss";
 @import "@/components/fsui/fseditor/styles/_keyframe-animations.scss";
@@ -11,9 +16,7 @@
 
 body {
   @apply m-0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -124,6 +127,11 @@ code {
 }
 
 @theme inline {
+  /* Inter first for cross-OS consistency; system stack only as a fallback
+     while the bundled font loads (limits layout shift). */
+  --font-sans:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
+    "Helvetica Neue", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
