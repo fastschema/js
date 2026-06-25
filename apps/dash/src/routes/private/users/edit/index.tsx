@@ -22,7 +22,7 @@ export const usersEditRoute = createRoute({
     await parentMatchPromise;
     const { fastschema } = context;
     const { id } = deps.search;
-    const schema = fastschema.schema("user");
+    const schema = fastschema.schema("user", { strict: true });
 
     if (!schema) {
       return {

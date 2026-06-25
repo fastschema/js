@@ -24,7 +24,7 @@ export const useContentListColumns = <T extends Entity>({
 }) => {
   const { fastschema } = useFastSchema();
   const Link = getGlobalLinkComponent();
-  const schema = fastschema.schema(schemaName);
+  const schema = fastschema.schema(schemaName, { strict: true });
   if (!schema) {
     return [];
   }

@@ -23,7 +23,7 @@ export const contentEditRoute = createRoute({
     const { fastschema } = context;
     const { schemaName } = params;
     const { id } = deps.search;
-    const schema = fastschema.schema(schemaName);
+    const schema = fastschema.schema(schemaName, { strict: true });
 
     if (!schema) {
       return {

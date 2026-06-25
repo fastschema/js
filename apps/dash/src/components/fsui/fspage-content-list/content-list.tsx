@@ -58,7 +58,7 @@ export const ContentList = <T extends Entity>({
     createEditLink,
     createColumns,
   });
-  const schema = fastschema.schema(schemaName);
+  const schema = fastschema.schema(schemaName, { strict: true });
   const label = titleCase(schemaName);
 
   const { result, isLoading, isFetching, error } = useContentList<T>({

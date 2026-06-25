@@ -19,7 +19,7 @@ export const UsersCreatePage = () => {
   const { fastschema } = useFastSchema();
   const navigate = useNavigate();
   const router = useRouter();
-  const userSchema = fastschema.schema("user");
+  const userSchema = fastschema.schema("user", { strict: true });
 
   useSetPageInfo({
     title: "Users",

@@ -120,12 +120,21 @@ export class FastSchema {
     return this._schemas;
   }
 
-  schema(name: string): Schema | undefined {
+  // Overload: default returns a Schema (stub with a warn if not found in app config).
+  // Use {strict:true} when you need to distinguish "schema exists" vs "schema absent"
+  // (e.g. existence checks in route loaders or guarded saves).
+  schema(name: string): Schema;
+  schema(name: string, opts: { strict: true }): Schema | undefined;
+  schema(name: string, opts?: { strict?: boolean }): Schema | undefined {
     const definition = this._appState.appConfig?.schemas.find(
       (s) => s.name === name,
     );
 
-    return definition ? new Schema(this, definition) : undefined;
+    if (definition) return new Schema(this, definition);
+    if (opts?.strict) return undefined;
+
+    logger.warn(`Schema "${name}" not found in app config; using stub`);
+    return new Schema(this, { ...schemaDefinitionDefaultValues, name });
   }
 
   relationInfo(
@@ -136,7 +145,7 @@ export class FastSchema {
       return;
     }
 
-    const relSchema = this.schema(field.relation.schema);
+    const relSchema = this.schema(field.relation.schema, { strict: true });
     if (!relSchema) {
       return;
     }
@@ -165,7 +174,7 @@ export class FastSchema {
       return;
     }
 
-    const relSchema = this.schema(field.relation.schema);
+    const relSchema = this.schema(field.relation.schema, { strict: true });
     if (!relSchema) {
       return;
     }
@@ -184,7 +193,7 @@ export class FastSchema {
     schemaDef: SchemaDefinition,
     data: Entity,
   ): Promise<Entity> {
-    const schema = this.schema(schemaDef.name);
+    const schema = this.schema(schemaDef.name, { strict: true });
     if (!schema) {
       throw new Error(`Schema "${schemaDef.name}" not found`);
     }
@@ -209,8 +218,10 @@ export class FastSchema {
 
   file(): FsFileSchema {
     if (!this._file) {
-      const fileSchema = this.schema("file") as Schema;
-      this._file = new FsFileSchema(this, fileSchema.definition());
+      // "file" is a built-in FastSchema schema; always present after sync.
+      // Default (non-strict) call is intentional: if called before sync a stub
+      // is returned and the warning surfaces the early call.
+      this._file = new FsFileSchema(this, this.schema("file").definition());
     }
 
     return this._file;

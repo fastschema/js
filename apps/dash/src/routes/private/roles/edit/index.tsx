@@ -24,7 +24,7 @@ export const rolesEditRoute = createRoute({
     await parentMatchPromise;
     const { fastschema } = context;
     const { id } = deps.search;
-    const schema = fastschema.schema("role");
+    const schema = fastschema.schema("role", { strict: true });
 
     if (!schema) {
       return {

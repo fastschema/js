@@ -50,7 +50,8 @@ export function useFileList({
     return filter;
   }, [search, filter]);
 
-  const schema = fastschema.schema("file");
+  // strict so the not-found guard below stays live instead of receiving a stub.
+  const schema = fastschema.schema("file", { strict: true });
 
   const queryKey = useMemo(() => {
     const filterKey = getFilterKey(filesFilter);

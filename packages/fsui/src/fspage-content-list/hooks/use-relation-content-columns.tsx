@@ -14,7 +14,7 @@ export const useRelationContentColumns = ({
   schemaName: string;
 }) => {
   const { fastschema } = useFastSchema();
-  const schema = fastschema.schema(schemaName);
+  const schema = fastschema.schema(schemaName, { strict: true });
   if (!schema) {
     return { tableColumns: [], dbColumns: [] };
   }
