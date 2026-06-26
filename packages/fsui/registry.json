@@ -533,7 +533,6 @@
         "avatar",
         "badge",
         "breadcrumb",
-        "button",
         "collapsible",
         "dropdown-menu",
         "separator",
@@ -784,6 +783,10 @@
         {
           "path": "src/fspage-content-list/utils.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-content-list/uuid-cell.tsx",
+          "type": "registry:ui"
         }
       ],
       "dependencies": [

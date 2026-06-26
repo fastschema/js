@@ -9,6 +9,8 @@ import {
 } from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
+import { UuidCell } from "../uuid-cell";
+
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Entity, Schema } from "fastschema";
 import type { ReactNode } from "react";
@@ -121,6 +123,28 @@ export const useContentListColumns = <T extends Entity>({
       };
     }
 
+    // UUID primary keys: render compact monospace value + copy button instead of
+    // CSS trailing-truncation, which hides the unique tail of time-ordered UUIDv7.
+    const isUuidPrimary =
+      fieldDef.type === "uuid" &&
+      [definition.primary_field, "id"].includes(fieldDef.name);
+    if (isUuidPrimary) {
+      cellRender = ({ row, getValue }) => {
+        const id = row.original[definition.primary_field ?? "id"] as
+          | string
+          | number;
+        const editLink = createEditLink
+          ? createEditLink(id)
+          : `/content/${definition.name}/edit?id=${id}`;
+        return (
+          <UuidCell
+            value={getValue<string>()}
+            href={editLink}
+          />
+        );
+      };
+    }
+
     if (fieldDef.type === "bool") {
       cellRender = ({ getValue }) => (
         <Checkbox
@@ -193,7 +217,8 @@ export const useContentListColumns = <T extends Entity>({
       enableHiding: !isPrimary,
       enableResizing: true,
       accessorKey: fieldDef.name,
-      size: colSetting.max_width || 150,
+      // UUID columns are uniform width; a tight fixed size avoids wasted space.
+      size: colSetting.max_width || (isUuidPrimary ? 140 : 150),
       header: ({ column }) => <FsTableColumnHeader column={column} />,
       cell: cellRender,
     });
