@@ -1,0 +1,72 @@
+import { Link } from "@tanstack/react-router";
+import { formatDistanceToNow } from "date-fns";
+import { Clock } from "lucide-react";
+import { Fragment } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import { useDashboardRecent } from "./use-dashboard-recent";
+
+const timeAgo = (iso: string): string => {
+  const date = new Date(iso);
+  // Guard invalid and zero-value dates (e.g. a missing timestamp serialized as
+  // year 1), which would otherwise render as "over 2025 years ago".
+  if (Number.isNaN(date.getTime()) || date.getFullYear() < 1971) return "";
+  return formatDistanceToNow(date, { addSuffix: true });
+};
+
+export const DashboardRecentContent = () => {
+  const { items, loading, error } = useDashboardRecent(10);
+
+  // Recent enforces access at the API layer; on failure hide the widget.
+  if (error) return null;
+
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">Recent content</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-1">
+        {loading ? (
+          <Fragment>
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </Fragment>
+        ) : items.length === 0 ? (
+          <p className="text-muted-foreground py-2 text-sm">
+            No content updated yet.
+          </p>
+        ) : (
+          items.map((item) => (
+            <Link
+              key={`${item.schema}-${item.id}`}
+              to="/content/$schemaName/edit"
+              params={{ schemaName: item.schema }}
+              search={{ id: item.id }}
+              className="hover:bg-muted flex items-center justify-between gap-2 rounded-md px-2 py-1.5"
+            >
+              <span className="flex min-w-0 items-center gap-2 text-sm">
+                <Clock className="text-muted-foreground size-4 shrink-0" />
+                <span className="truncate">{item.title || "(untitled)"}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <Badge variant="secondary">{item.schema}</Badge>
+                <span className="text-muted-foreground text-xs">
+                  {timeAgo(item.updatedAt)}
+                </span>
+              </span>
+            </Link>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+};

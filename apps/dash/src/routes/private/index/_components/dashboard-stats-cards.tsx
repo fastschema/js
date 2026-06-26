@@ -1,0 +1,78 @@
+import { Link } from "@tanstack/react-router";
+import {
+  Database,
+  FileStack,
+  Package,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import type { DashboardStats } from "./use-dashboard-stats";
+import type { LucideIcon } from "lucide-react";
+
+interface StatCardDef {
+  label: string;
+  icon: LucideIcon;
+  to: string;
+  value: (s: DashboardStats) => number;
+}
+
+const STAT_CARDS: StatCardDef[] = [
+  { label: "Schemas", icon: Package, to: "/schemas", value: (s) => s.totalSchemas },
+  { label: "Content", icon: Database, to: "/schemas", value: (s) => s.totalContent },
+  { label: "Files", icon: FileStack, to: "/files", value: (s) => s.totalFiles },
+  { label: "Users", icon: UserRound, to: "/users", value: (s) => s.totalUsers },
+  { label: "Roles", icon: ShieldCheck, to: "/roles", value: (s) => s.totalRoles },
+];
+
+interface DashboardStatsCardsProps {
+  stats: DashboardStats | null;
+  loading: boolean;
+  error: boolean;
+}
+
+export const DashboardStatsCards = ({
+  stats,
+  loading,
+  error,
+}: DashboardStatsCardsProps) => {
+  // Stats enforce access at the API layer; on failure hide the whole group.
+  if (error) return null;
+
+  return (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      {STAT_CARDS.map((card) => {
+        const Icon = card.icon;
+        return (
+          <Link
+            key={card.label}
+            to={card.to}
+          >
+            <Card className="py-0 transition-colors hover:border-primary/40">
+              <CardContent className="flex items-center gap-3 p-3">
+                <div className="bg-muted text-muted-foreground flex h-9 w-9 items-center justify-center rounded-md">
+                  <Icon className="size-4" />
+                </div>
+                <div className="grid gap-0.5">
+                  <span className="text-muted-foreground text-xs font-medium">
+                    {card.label}
+                  </span>
+                  {loading || !stats ? (
+                    <Skeleton className="h-6 w-10" />
+                  ) : (
+                    <span className="text-xl font-semibold leading-none">
+                      {card.value(stats)}
+                    </span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+        );
+      })}
+    </div>
+  );
+};
