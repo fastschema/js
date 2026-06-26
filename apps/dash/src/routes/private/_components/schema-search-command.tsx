@@ -106,7 +106,7 @@ export const SchemaSearchCommand = ({
         }
       }}
     >
-      <div className="border-sidebar-border bg-background focus-within:ring-ring/40 flex h-8 items-center gap-2 rounded-md border px-2 focus-within:ring-2">
+      <div className="border-sidebar-border bg-background focus-within:ring-ring/40 flex h-8 w-full items-center gap-2 rounded-md border px-2 focus-within:ring-2">
         <Search className="text-muted-foreground size-4 shrink-0" />
         <CommandPrimitive.Input
           ref={inputRef}
@@ -117,7 +117,7 @@ export const SchemaSearchCommand = ({
           }}
           onFocus={() => setOpen(true)}
           placeholder="Search schemas..."
-          className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-hidden"
+          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-hidden"
         />
         {query ? (
           <button

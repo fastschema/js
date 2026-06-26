@@ -9,7 +9,7 @@ import type { MouseEvent } from "react";
 // A trailing ellipsis would hide the unique part of time-ordered UUIDv7, whose
 // leading characters encode a shared timestamp.
 export const shortenUuid = (value: string): string =>
-  value.length > 16 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+  value.length > 12 ? `${value.slice(0, 5)}..${value.slice(-5)}` : value;
 
 interface UuidCellProps {
   value: string;
@@ -34,7 +34,7 @@ export const UuidCell = ({ value, href }: UuidCellProps) => {
       <Link
         href={href}
         title={value}
-        className="text-primary font-mono text-xs hover:underline"
+        className="text-primary font-mono text-sm hover:underline"
       >
         {shortenUuid(value)}
       </Link>
