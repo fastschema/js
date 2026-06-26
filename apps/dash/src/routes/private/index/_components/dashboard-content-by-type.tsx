@@ -22,6 +22,9 @@ export const DashboardContentByType = ({
   stats,
   loading,
 }: DashboardContentByTypeProps) => {
+  // Defensive: older/mismatched APIs may omit contentCounts entirely.
+  const items = stats?.contentCounts ?? [];
+
   return (
     <Card className="gap-3 py-4">
       <CardHeader>
@@ -34,12 +37,12 @@ export const DashboardContentByType = ({
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
           </Fragment>
-        ) : stats.contentCounts.length === 0 ? (
+        ) : items.length === 0 ? (
           <p className="text-muted-foreground py-2 text-sm">
             No content types yet.
           </p>
         ) : (
-          stats.contentCounts.map((item) => (
+          items.map((item) => (
             <Link
               key={item.schema}
               to="/content/$schemaName"

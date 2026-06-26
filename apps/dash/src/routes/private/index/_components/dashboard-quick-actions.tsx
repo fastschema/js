@@ -94,7 +94,8 @@ interface DashboardQuickActionsProps {
 export const DashboardQuickActions = ({
   stats,
 }: DashboardQuickActionsProps) => {
-  const contentSchemas = stats?.contentCounts.map((c) => c.schema) ?? [];
+  // Defensive: older/mismatched APIs may omit contentCounts entirely.
+  const contentSchemas = stats?.contentCounts?.map((c) => c.schema) ?? [];
 
   return (
     <Card className="gap-3 py-4">
