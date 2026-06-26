@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { Database } from "lucide-react";
-import { Fragment } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,32 +29,35 @@ export const DashboardContentByType = ({
       <CardHeader>
         <CardTitle className="text-sm font-medium">Content by type</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-1">
+      <CardContent>
         {loading || !stats ? (
-          <Fragment>
+          <div className="grid gap-1">
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
-          </Fragment>
+          </div>
         ) : items.length === 0 ? (
           <p className="text-muted-foreground py-2 text-sm">
             No content types yet.
           </p>
         ) : (
-          items.map((item) => (
-            <Link
-              key={item.schema}
-              to="/content/$schemaName"
-              params={{ schemaName: item.schema }}
-              className="hover:bg-muted flex items-center justify-between rounded-md px-2 py-1.5"
-            >
-              <span className="flex items-center gap-2 text-sm">
-                <Database className="text-muted-foreground size-4" />
-                {item.schema}
-              </span>
-              <Badge variant="secondary">{item.count}</Badge>
-            </Link>
-          ))
+          // Cap height and scroll so many content types don't stretch the page.
+          <div className="grid max-h-72 gap-1 overflow-y-auto pr-1">
+            {items.map((item) => (
+              <Link
+                key={item.schema}
+                to="/content/$schemaName"
+                params={{ schemaName: item.schema }}
+                className="hover:bg-muted flex items-center justify-between rounded-md px-2 py-1.5"
+              >
+                <span className="flex items-center gap-2 text-sm">
+                  <Database className="text-muted-foreground size-4" />
+                  {item.schema}
+                </span>
+                <Badge variant="secondary">{item.count}</Badge>
+              </Link>
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>

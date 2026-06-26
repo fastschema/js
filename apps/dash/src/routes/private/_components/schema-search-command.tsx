@@ -1,5 +1,5 @@
 import { Command as CommandPrimitive } from "cmdk";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
@@ -119,6 +119,19 @@ export const SchemaSearchCommand = ({
           placeholder="Search schemas..."
           className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-hidden"
         />
+        {query ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
+        ) : null}
       </div>
 
       {open ? (
