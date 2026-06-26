@@ -116,7 +116,9 @@ export const NavMain = ({
     <Fragment>
       {menuGroups?.map((menuGroup) => (
         <SidebarGroup key={menuGroup.group}>
-          <SidebarGroupLabel>{menuGroup.group}</SidebarGroupLabel>
+          {menuGroup.group ? (
+            <SidebarGroupLabel>{menuGroup.group}</SidebarGroupLabel>
+          ) : null}
           <SidebarMenu>
             {menuGroup.items.map((item) => {
               return (

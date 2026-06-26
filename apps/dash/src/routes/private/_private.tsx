@@ -13,12 +13,14 @@ import { logger } from "@/lib/logger";
 
 import { rootRoute } from "../_root";
 
+import { SchemaSearchCommand } from "./_components/schema-search-command";
 import { getSidebarMenuGroups } from "./_components/sidebar";
 
 export const Sidebar = () => {
   const href = useLocation().href;
   const { fastschema } = useFastSchema();
   const appState = fastschema.state();
+  const schemas = appState.appConfig?.schemas || [];
 
   return (
     <AppSidebar
@@ -26,7 +28,8 @@ export const Sidebar = () => {
         description: appState.appConfig?.version,
       }}
       currentUrl={href}
-      menus={getSidebarMenuGroups(appState.appConfig?.schemas || [])}
+      headerSlot={<SchemaSearchCommand schemas={schemas} />}
+      menus={getSidebarMenuGroups(schemas)}
     />
   );
 };

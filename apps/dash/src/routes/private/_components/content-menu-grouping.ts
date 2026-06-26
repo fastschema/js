@@ -15,6 +15,17 @@ const contentMenuExcludedSchemaNames = ["user", "role", "permission", "file"];
 // so single-schema prefixes don't add an extra layer to click through.
 const MIN_GROUP_SIZE = 2;
 
+// Schemas shown under the Content menu: exclude auto-generated junction
+// tables and the core schemas that have their own dedicated sections.
+export const filterContentSchemas = (
+  schemas: SchemaDefinition[],
+): SchemaDefinition[] =>
+  schemas.filter(
+    (schema) =>
+      !schema.is_junction_schema &&
+      !contentMenuExcludedSchemaNames.includes(schema.name),
+  );
+
 interface ContentMenuEntry {
   title: string;
   url: string;
@@ -37,13 +48,7 @@ const toContentMenuEntry = (schema: SchemaDefinition): ContentMenuEntry => {
 export const buildContentMenuItems = (
   schemas: SchemaDefinition[],
 ): MenuItemData[] => {
-  const entries = schemas
-    .filter(
-      (schema) =>
-        !schema.is_junction_schema &&
-        !contentMenuExcludedSchemaNames.includes(schema.name),
-    )
-    .map(toContentMenuEntry);
+  const entries = filterContentSchemas(schemas).map(toContentMenuEntry);
 
   // Bucket entries by group key (insertion order of keys is irrelevant —
   // the top-level list is sorted alphabetically below).

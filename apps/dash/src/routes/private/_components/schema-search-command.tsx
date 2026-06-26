@@ -1,0 +1,134 @@
+import { Command as CommandPrimitive } from "cmdk";
+import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
+import {
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+
+import { buildContentMenuItems } from "./content-menu-grouping";
+
+import type { MenuItemData } from "@/components/fsui/fslayout";
+import type { SchemaDefinition } from "fastschema";
+
+/**
+ * Schema search as an inline combobox: a pinned input in the sidebar whose
+ * matches drop down in an overlay as you type (cmdk handles fuzzy filtering
+ * and keyboard navigation). Always shown in the sidebar header.
+ */
+export const SchemaSearchCommand = ({
+  schemas,
+}: {
+  schemas: SchemaDefinition[];
+}) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const navigate = getGlobalNavigateFunction();
+
+  // Flatten the grouped menu tree into a single ordered list of schema leaves.
+  // The dropdown is a flat search list (no headings) for a clean, uniform
+  // rhythm — the sidebar itself already exposes the prefix grouping.
+  const leaves = useMemo(() => {
+    const out: MenuItemData[] = [];
+    const walk = (entries: MenuItemData[]) => {
+      for (const entry of entries) {
+        if (entry.items?.length) {
+          walk(entry.items);
+        } else {
+          out.push(entry);
+        }
+      }
+    };
+    walk(buildContentMenuItems(schemas));
+    return out;
+  }, [schemas]);
+  // ⌘K / Ctrl+K focuses the search input.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        inputRef.current?.focus();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Close the dropdown when clicking outside the combobox.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const goTo = (url?: string) => {
+    if (!url) {
+      return;
+    }
+    setOpen(false);
+    setQuery("");
+    navigate(url);
+  };
+
+  const renderItem = (entry: MenuItemData) => (
+    <CommandItem
+      key={entry.url}
+      value={entry.title}
+      onSelect={() => goTo(entry.url)}
+    >
+      {entry.title}
+    </CommandItem>
+  );
+
+  return (
+    <CommandPrimitive
+      ref={containerRef}
+      // mx-2 matches the logo button's horizontal padding so the input's left
+      // edge lines up with the logo content (header p-2 + button p-2).
+      className="relative mx-2"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+        }
+      }}
+    >
+      <div className="border-sidebar-border bg-background focus-within:ring-ring/40 flex h-8 items-center gap-2 rounded-md border px-2 focus-within:ring-2">
+        <Search className="text-muted-foreground size-4 shrink-0" />
+        <CommandPrimitive.Input
+          ref={inputRef}
+          value={query}
+          onValueChange={(value) => {
+            setQuery(value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          placeholder="Search schemas..."
+          className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-hidden"
+        />
+      </div>
+
+      {open ? (
+        <div className="bg-popover text-popover-foreground absolute top-[calc(100%+0.25rem)] left-0 z-50 w-full overflow-hidden rounded-md border shadow-md">
+          <CommandList className="[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+            <CommandEmpty>No schemas found.</CommandEmpty>
+            <CommandGroup>{leaves.map(renderItem)}</CommandGroup>
+          </CommandList>
+        </div>
+      ) : null}
+    </CommandPrimitive>
+  );
+};

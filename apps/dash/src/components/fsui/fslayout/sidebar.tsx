@@ -25,6 +25,7 @@ export const AppSidebar = ({
   currentUrl,
   logo,
   menus,
+  headerSlot,
   sidebarProps,
 }: {
   currentUrl: string;
@@ -37,6 +38,8 @@ export const AppSidebar = ({
     title?: string;
     description?: string;
   };
+  // Optional content rendered under the logo (e.g. a search trigger).
+  headerSlot?: React.ReactNode;
   sidebarProps?: React.ComponentProps<typeof Sidebar>;
 }) => {
   const { isMobile } = useSidebar();
@@ -73,6 +76,7 @@ export const AppSidebar = ({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        {headerSlot}
       </SidebarHeader>
       <SidebarContent>
         <NavMain

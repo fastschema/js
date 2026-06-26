@@ -17,7 +17,8 @@ import type { SchemaDefinition } from "fastschema";
 export const getSidebarMenuGroups = (schemas: SchemaDefinition[]) => {
   const mainMenuGroups: MenuGroupData[] = [
     {
-      group: "Management",
+      // Empty label: the primary nav is self-evident, so it renders unlabeled.
+      group: "",
       items: [
         {
           title: "Dashboard",
