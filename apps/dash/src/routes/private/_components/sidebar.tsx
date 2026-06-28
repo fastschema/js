@@ -4,6 +4,7 @@ import {
   DatabaseZap,
   FilePlay,
   Package,
+  ScrollText,
   // Send, // used by the hidden "Feedback" item (see secondaryMenuGroups)
   ShieldCheck,
   UserRound,
@@ -57,6 +58,11 @@ export const getSidebarMenuGroups = (schemas: SchemaDefinition[]) => {
           title: "Roles & Permissions",
           url: "/roles",
           icon: ShieldCheck,
+        },
+        {
+          title: "Activity",
+          url: "/activity",
+          icon: ScrollText,
         },
       ],
     },

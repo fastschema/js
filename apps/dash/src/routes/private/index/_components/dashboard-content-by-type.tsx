@@ -9,23 +9,26 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 import type { DashboardStats } from "./use-dashboard-stats";
 
 interface DashboardContentByTypeProps {
   stats: DashboardStats | null;
   loading: boolean;
+  className?: string;
 }
 
 export const DashboardContentByType = ({
   stats,
   loading,
+  className,
 }: DashboardContentByTypeProps) => {
   // Defensive: older/mismatched APIs may omit contentCounts entirely.
   const items = stats?.contentCounts ?? [];
 
   return (
-    <Card className="gap-3 py-4">
+    <Card className={cn("gap-3 py-4", className)}>
       <CardHeader>
         <CardTitle className="text-sm font-medium">Content by type</CardTitle>
       </CardHeader>
