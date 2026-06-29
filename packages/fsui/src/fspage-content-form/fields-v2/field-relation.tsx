@@ -54,14 +54,35 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
     dummy: !isEditMode,
   });
 
+  // Form value must carry only primary-key references. Full picker entities can
+  // include nullable display columns (e.g. `desc: null`) that violate the
+  // relation zod schema (record of string|number), so normalize before storing.
+  const toRef = useCallback(
+    (entity: Entity) => ({ [primaryCol]: entity[primaryCol] }) as Entity,
+    [primaryCol],
+  );
+
+  const commitValue = useCallback(
+    (entities: Entity[]) => {
+      fieldApi.handleChange(
+        isMany
+          ? entities.map(toRef)
+          : entities[0]
+            ? toRef(entities[0])
+            : undefined,
+      );
+    },
+    [fieldApi, isMany, toRef],
+  );
+
   const handleSelectionChange = useCallback(
     (entities: Entity[]) => {
       // Edit mode uses API, not form state
       if (isEditMode) return;
       setSelectedEntities(entities);
-      fieldApi.handleChange(isMany ? entities : entities[0]);
+      commitValue(entities);
     },
-    [isEditMode, fieldApi, isMany],
+    [isEditMode, commitValue],
   );
 
   const handleRemoveItem = useCallback(
@@ -75,12 +96,10 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
       const newEntities = selectedEntities.filter(
         (e) => e[primaryCol] !== entity[primaryCol],
       );
-      fieldApi.handleChange(isMany ? newEntities : newEntities[0]);
-      setSelectedEntities((prev) =>
-        prev.filter((e) => e[primaryCol] !== entity[primaryCol]),
-      );
+      commitValue(newEntities);
+      setSelectedEntities(newEntities);
     },
-    [isEditMode, selectedEntities, fieldApi, primaryCol, isMany, query],
+    [isEditMode, selectedEntities, commitValue, primaryCol, query],
   );
 
   if (!backRef) {

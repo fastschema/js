@@ -58,11 +58,10 @@ export const useRelationContentPicker = ({
   onClose,
   onSuccess,
   onError,
-  ...props
 }: RelationPickerProps) => {
   const { fastschema } = useFastSchema();
   const schema = fastschema.schema(schemaName);
-  const isSelectMode = pkValue === undefined && "onSelectionChange" in props;
+  const isSelectMode = pkValue === undefined && onSelectionChange !== undefined;
   const relationSchema = fastschema.schema(relationField.relation.schema);
   const pkCol = relationSchema?.definition().primary_field ?? "id";
   const isMany = isRelationManyValues(relationField.relation);
