@@ -810,12 +810,40 @@
       "description": "Login page components",
       "files": [
         {
+          "path": "src/fspage-login/cli-login-client.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-login/login-local-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-request-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-verify-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-social-buttons.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-login/login.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/schema.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-login/use-auth-methods.ts",
+          "type": "registry:hook"
         }
       ],
       "dependencies": [
@@ -824,6 +852,7 @@
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fsform",
+        "button",
         "card",
         "field",
         "input"

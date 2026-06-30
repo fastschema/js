@@ -94,6 +94,32 @@ export class Auth {
     return this.authData;
   }
 
+  // Redeem a one-time auth code (delivered by a browser-mediated social login
+  // redirect) for the token, then persist it via the configured auth store. The
+  // store decides where the token lives (cookie, localStorage, ...), so callers
+  // are decoupled from the storage mechanism.
+  async exchange(code: string, codeVerifier?: string): Promise<AuthData> {
+    const response = await this.request.post<AuthData>(`/auth/exchange`, {
+      data: { code, code_verifier: codeVerifier },
+    });
+
+    this.authData = {
+      ...parseUserInfo(response.token),
+      ...response,
+    };
+
+    await this.store.setToken(this.authData.token, response.expires);
+
+    if (response.refresh_token) {
+      await this.store.setRefreshToken(
+        response.refresh_token,
+        response.refresh_token_expires,
+      );
+    }
+
+    return this.authData;
+  }
+
   // Refresh access token using refresh token
   async refreshToken(): Promise<AuthData | undefined> {
     const refreshToken = await this.store.getRefreshToken();

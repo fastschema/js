@@ -1,0 +1,53 @@
+import { useEffect, useState } from "react";
+import { useFastSchema } from "fastschema/react";
+
+export interface AuthMethods {
+  providers: string[];
+  otp: boolean;
+}
+
+export interface UseAuthMethodsResult {
+  methods: AuthMethods | null;
+  loading: boolean;
+  error: Error | null;
+}
+
+// Fetches /auth/methods on mount and returns the enabled auth providers and
+// whether OTP is enabled. Used by the login shell to drive dynamic rendering.
+export function useAuthMethods(): UseAuthMethodsResult {
+  const { fastschema } = useFastSchema();
+  const [methods, setMethods] = useState<AuthMethods | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fastschema
+      .request()
+      .get<AuthMethods>("/auth/methods")
+      .then((data) => {
+        if (!cancelled) {
+          setMethods(data);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  // fastschema instance is stable for the lifetime of the provider
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return { methods, loading, error };
+}

@@ -10,6 +10,8 @@ export const LoginPage = () => {
 
   return (
     <FsLoginPage
+      cli={search.cli}
+      apiBaseUrl={import.meta.env.VITE_BASE_API_URL}
       onRendered={({ authUser }) => {
         if (!authUser) {
           toast.info("Please login to continue");
