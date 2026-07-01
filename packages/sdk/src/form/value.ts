@@ -1,3 +1,5 @@
+import { isUserProvidedPrimaryOnCreate } from "../helpers";
+
 import {
   defaultSchemaGeneratorOptions,
   getDefaultValueForType,
@@ -20,7 +22,13 @@ export function createDefaultFormValues<T extends z.ZodObject = z.ZodObject>(
   }
 
   for (const field of schemaDef.fields) {
-    if (field.immutable) {
+    const naturalPkOnCreate = isUserProvidedPrimaryOnCreate(
+      field,
+      pkFieldName,
+      options.isEditing,
+    );
+
+    if (field.immutable && !naturalPkOnCreate) {
       continue;
     }
 

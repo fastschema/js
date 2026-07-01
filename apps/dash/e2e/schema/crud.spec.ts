@@ -29,24 +29,9 @@ test.describe('Schema CRUD Operations', () => {
     await schemaPage.navigateToCreate();
     await schemaPage.waitForLoad();
 
-    // Open settings dialog via Edit button
-    const editButton = authenticatedPage.getByRole('button', { name: /edit/i }).first();
-    await editButton.click();
-    await authenticatedPage.waitForSelector('[role="dialog"]');
-
-    // Fill schema name
-    const nameInput = authenticatedPage.locator('input[name="name"]');
-    await nameInput.clear();
-    await nameInput.fill(testSchemaName);
-
-    // Fill namespace
-    const namespaceInput = authenticatedPage.locator('input[name="namespace"]');
-    await namespaceInput.clear();
-    await namespaceInput.fill(testSchemaName + 's');
-
-    // Close dialog by pressing Escape
-    await authenticatedPage.keyboard.press('Escape');
-    await authenticatedPage.waitForTimeout(300);
+    // Name/namespace are edited inline in the header bar (no modal)
+    await schemaPage.setSchemaName(testSchemaName);
+    await schemaPage.setSchemaNamespace(testSchemaName + 's');
 
     // Save schema - should succeed even without fields (backend adds default id field)
     await schemaPage.saveButton.click();
@@ -82,22 +67,17 @@ test.describe('Schema CRUD Operations', () => {
 
   test('should show validation error for empty schema name', async ({ authenticatedPage }) => {
     await schemaPage.navigateToCreate();
+    await schemaPage.waitForLoad();
 
-    // Open settings
-    await schemaPage.openSchemaSettings();
+    // Open the inline name editor and clear it
+    await authenticatedPage.getByRole('button', { name: 'Edit schema name' }).click();
+    const nameInput = authenticatedPage.getByRole('textbox', { name: 'schema name' });
+    await nameInput.fill('');
+    // Pressing Enter on an invalid value blocks the save and surfaces the error
+    await nameInput.press('Enter');
 
-    // Clear the name field
-    const nameInput = authenticatedPage.locator('input[name="name"]');
-    await nameInput.clear();
-
-    // Tab out to trigger validation
-    await nameInput.blur();
-
-    // Look for validation error
-    const errorMessage = authenticatedPage.locator('[data-invalid="true"], .error, [aria-invalid="true"]');
-    await expect(errorMessage.first()).toBeVisible({ timeout: 3000 }).catch(() => {
-      // Validation might show on form submit instead
-    });
+    // Inline editor marks the input invalid and stays in edit mode
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'true', { timeout: 3000 });
   });
 
   test('should delete schema', async ({ authenticatedPage }) => {
@@ -105,12 +85,10 @@ test.describe('Schema CRUD Operations', () => {
     const deleteTestSchema = `delete_test_${Date.now()}`;
 
     await schemaPage.navigateToCreate();
-    await schemaPage.openSchemaSettings();
+    await schemaPage.waitForLoad();
+    await schemaPage.setSchemaName(deleteTestSchema);
+    await schemaPage.setSchemaNamespace(deleteTestSchema + 's');
 
-    const nameInput = authenticatedPage.locator('input[name="name"]');
-    await nameInput.fill(deleteTestSchema);
-
-    await authenticatedPage.keyboard.press('Escape');
     await schemaPage.saveButton.click();
     await schemaPage.waitForLoad();
 
@@ -158,5 +136,30 @@ test.describe('Schema CRUD Operations', () => {
       await schemaPage.navigate();
       await expect(schemaPage.schemaList).toBeVisible();
     }
+  });
+
+  test('auto-picks label and exposes new field in the primary-key selector', async ({ authenticatedPage }) => {
+    await schemaPage.navigateToCreate();
+    await schemaPage.waitForLoad();
+
+    // Add a short-text field via the zone "+" (name + label are required)
+    await authenticatedPage.getByRole('button', { name: 'Add field to this zone' }).first().click();
+    const dialog = authenticatedPage.locator('[role="dialog"]');
+    await dialog.waitFor({ state: 'visible' });
+    await dialog.locator('input[name="name"]').fill('title');
+    await dialog.locator('input[name="label"]').fill('Title');
+    await dialog.getByRole('button', { name: /^save$/i }).first().click();
+    await dialog.waitFor({ state: 'detached' });
+
+    // Label auto-picks the new field (was previously stuck on None)
+    const labelChip = authenticatedPage.locator('[aria-label="Label"]');
+    await expect(labelChip).toContainText('Title');
+    await expect(labelChip).not.toContainText('None');
+
+    // The new field is selectable as the primary key
+    await authenticatedPage.locator('[aria-label="PK"]').click();
+    await expect(
+      authenticatedPage.getByRole('option', { name: 'Title' }),
+    ).toBeVisible();
   });
 });

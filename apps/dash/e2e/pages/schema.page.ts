@@ -22,7 +22,9 @@ export class SchemaPage extends BasePage {
     this.schemaList = page.locator('[role="checkbox"][aria-label="Select all"]').locator('..').locator('..').locator('..');
     this.createButton = page.getByRole('link', { name: /create schema/i });
     this.searchInput = page.getByPlaceholder(/search/i);
-    this.saveButton = page.getByRole('button', { name: /save/i });
+    // The header Save is the only type=submit button; scope to it so the
+    // selector never matches the type="button" Save inside an edit popover/modal.
+    this.saveButton = page.locator('button[type="submit"]').filter({ hasText: /save/i });
     this.editButton = page.getByRole('button', { name: /edit/i }).first();
     this.deleteLink = page.getByRole('link', { name: /delete/i });
   }
@@ -54,23 +56,27 @@ export class SchemaPage extends BasePage {
     await this.waitForLoad();
   }
 
-  async openSchemaSettings(): Promise<void> {
-    await this.editButton.click();
-    await this.page.waitForSelector('[role="dialog"]');
+  // Schema name/namespace are edited inline in the header bar (no modal).
+  async setSchemaName(name: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'Edit schema name' }).click();
+    const input = this.page.getByRole('textbox', { name: 'schema name' });
+    await input.fill(name);
+    await input.press('Enter');
+  }
+
+  async setSchemaNamespace(namespace: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'Edit namespace' }).click();
+    const input = this.page.getByRole('textbox', { name: 'namespace' });
+    await input.fill(namespace);
+    await input.press('Enter');
   }
 
   async fillSchemaName(name: string): Promise<void> {
-    await this.openSchemaSettings();
-    const nameInput = this.page.locator('input[name="name"]');
-    await nameInput.clear();
-    await nameInput.fill(name);
-    // Close dialog by clicking outside or save
+    await this.setSchemaName(name);
   }
 
   async fillSchemaNamespace(namespace: string): Promise<void> {
-    const namespaceInput = this.page.locator('input[name="namespace"]');
-    await namespaceInput.clear();
-    await namespaceInput.fill(namespace);
+    await this.setSchemaNamespace(namespace);
   }
 
   async selectLabelField(fieldName: string): Promise<void> {
@@ -132,18 +138,9 @@ export class SchemaPage extends BasePage {
   async createSchema(name: string, fields: FieldConfig[] = []): Promise<void> {
     await this.navigateToCreate();
 
-    // Open settings and fill schema name
-    await this.fillSchemaName(name);
-    await this.fillSchemaNamespace(name + 's');
-
-    // Close settings dialog
-    const closeButton = this.page.getByRole('dialog').getByRole('button', { name: /close|x/i });
-    if (await closeButton.isVisible()) {
-      await closeButton.click();
-    } else {
-      // Press escape to close
-      await this.page.keyboard.press('Escape');
-    }
+    // Set schema name/namespace inline in the header bar
+    await this.setSchemaName(name);
+    await this.setSchemaNamespace(name + 's');
 
     // Add fields
     for (const field of fields) {

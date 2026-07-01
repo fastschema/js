@@ -1,10 +1,16 @@
+import { isUserProvidedPrimaryOnCreate } from "fastschema";
+
 import { FieldGroup } from "@/components/ui/field";
 
 import { useSchemaDefinition } from "./context";
 import { ContentField } from "./fields-v2";
 
 import type { SchemaViewType } from "../fscommon";
-import type { SchemaDefinition, ZoneFieldSettings } from "fastschema";
+import type {
+  FieldDefinition,
+  SchemaDefinition,
+  ZoneFieldSettings,
+} from "fastschema";
 import type { ReactNode } from "react";
 
 export interface ZoneRendererProps {
@@ -53,20 +59,27 @@ export const getZoneItems = (
   schemaDef: SchemaDefinition,
   viewConfig: Record<string, ZoneFieldSettings[]>,
   zoneId: string,
+  isEditing?: boolean,
 ): ZoneFieldSettings[] => {
+  const primaryField = schemaDef.primary_field || "id";
+  // Immutable fields are hidden, except a natural primary key on create which
+  // the user must type in (e.g. a string country code).
+  const includeField = (field?: FieldDefinition): boolean => {
+    if (!field) return false;
+    if (field.immutable !== true) return true;
+    return isUserProvidedPrimaryOnCreate(field, primaryField, isEditing);
+  };
+
   // If zone config exists, use it
   if (viewConfig[zoneId]) {
-    return viewConfig[zoneId].filter((item) => {
-      const field = schemaDef.fields.find((f) => f.name === item.field);
-      return field?.immutable !== true;
-    });
+    return viewConfig[zoneId].filter((item) =>
+      includeField(schemaDef.fields.find((f) => f.name === item.field)),
+    );
   }
 
   // Auto-distribute: main zone gets all non-system fields
   if (zoneId === "main") {
-    return schemaDef.fields
-      .filter((f) => !f.immutable)
-      .map((f) => ({ field: f.name }));
+    return schemaDef.fields.filter(includeField).map((f) => ({ field: f.name }));
   }
 
   return [];
@@ -76,12 +89,13 @@ export const createZones = (
   schemaDef: SchemaDefinition,
   viewConfig: Record<string, ZoneFieldSettings[]>,
   view: SchemaViewType<Record<string, string>>,
+  isEditing?: boolean,
 ) => {
   {
     const result = {} as Record<string, ReactNode>;
     for (const zoneId in view.zones) {
       if (Object.prototype.hasOwnProperty.call(view.zones, zoneId)) {
-        const zoneItems = getZoneItems(schemaDef, viewConfig, zoneId);
+        const zoneItems = getZoneItems(schemaDef, viewConfig, zoneId, isEditing);
         result[zoneId] = (
           <div
             key={zoneId}

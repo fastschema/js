@@ -1049,6 +1049,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/coming-soon-panel.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/common.tsx",
           "type": "registry:ui"
         },
@@ -1117,6 +1121,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/header-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/header.tsx",
           "type": "registry:ui"
         },
@@ -1125,8 +1133,16 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/inline-field-editor.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/page.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/pick-label-field.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-edit/settings.tsx",

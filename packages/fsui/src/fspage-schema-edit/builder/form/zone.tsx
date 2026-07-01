@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 
 import { Droppable, FieldPlaceholder } from "../../common";
 import { useSchemaEditForm } from "../../context";
-import { editingFieldStore } from "../../store";
+import { pickLabelField } from "../../pick-label-field";
+import { editingFieldStore, labelAutoPickedStore } from "../../store";
 
 import { SchemaFormFieldHandle } from "./field-handle";
 
@@ -53,6 +54,17 @@ export const SchemaEditZone = <
     const currentFields = form.getFieldValue("fields") || [];
     const nextFields = currentFields.filter((f) => f.name !== fieldName);
     form.setFieldValue("fields", nextFields);
+
+    // Keep primary/label pointers valid after a field is removed: reset the
+    // primary to the default `id`, and re-pick the label from the survivors.
+    if (form.getFieldValue("primary_field") === fieldName) {
+      form.setFieldValue("primary_field", "");
+    }
+    if (form.getFieldValue("label_field") === fieldName) {
+      const picked = pickLabelField(nextFields);
+      form.setFieldValue("label_field", picked);
+      labelAutoPickedStore.setState(true);
+    }
 
     const allViews = form.getFieldValue(viewsKey) || {};
     const newViews: typeof allViews = {};

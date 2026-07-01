@@ -52,6 +52,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     createRootZodSchema(schemaDef, {
       withRelations,
       ...generatorOptions,
+      isEditing,
     });
   const defaultValues = createDefaultFormValues<typeof _zodSchema>(
     schemaDef,
@@ -59,6 +60,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     {
       withRelations,
       ...generatorOptions,
+      isEditing,
     },
   );
 
@@ -78,6 +80,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
               ? savedView
               : populateActiveFormViewSettings(schemaDef).zones,
             _view,
+            isEditing,
           ),
         };
       })();

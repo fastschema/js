@@ -15,7 +15,7 @@ async function globalSetup(config: FullConfig) {
   // Fill login form
   await page.locator('input[name="login"]').fill('admin');
   await page.locator('input[name="password"]').fill('123');
-  await page.getByRole('button', { name: /login/i }).click();
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
 
   // Wait for redirect away from login
   await page.waitForURL(/(?!.*\/login)/, { timeout: 15000 });

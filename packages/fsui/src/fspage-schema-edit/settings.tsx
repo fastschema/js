@@ -24,11 +24,17 @@ import {
 } from "@/components/ui/select";
 
 import { useSchemaEditForm } from "./context";
+import { labelAutoPickedStore } from "./store";
+
+// Radix Select forbids an empty-string item value, so a sentinel represents the
+// cleared state and is mapped back to "" when written to the form.
+const NONE_VALUE = "__none__";
 
 const schemaSpecificFields = [
   {
     name: "primary_field",
     label: "Primary Field",
+    noneLabel: "None (default: id)",
     description:
       "The primary field is used as the main identifier for records in this schema, defaulting to 'id' if not set.",
     filter: (fields: FieldDefinition[]) =>
@@ -39,6 +45,7 @@ const schemaSpecificFields = [
   {
     name: "label_field",
     label: "Label Field",
+    noneLabel: "None",
     description:
       "The label field is used for display purposes in the UI, such as in dropdowns and lists.",
     filter: (fields: FieldDefinition[]) =>
@@ -118,10 +125,16 @@ export const SchemaEditSettings = () => {
                         {schemaField.label}
                       </FieldLabel>
                       <Select
-                        defaultValue=""
                         name={field.name}
-                        value={field.state.value ?? ""}
-                        onValueChange={(value) => field.handleChange(value)}
+                        value={field.state.value || NONE_VALUE}
+                        onValueChange={(value) => {
+                          const next = value === NONE_VALUE ? "" : value;
+                          field.handleChange(next);
+                          // A manual label choice locks out auto-pick.
+                          if (schemaField.name === "label_field") {
+                            labelAutoPickedStore.setState(false);
+                          }
+                        }}
                         aria-invalid={isInvalid}
                       >
                         <SelectTrigger
@@ -133,6 +146,12 @@ export const SchemaEditSettings = () => {
                           />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem
+                            value={NONE_VALUE}
+                            className="cursor-pointer"
+                          >
+                            {schemaField.noneLabel}
+                          </SelectItem>
                           {schemaField.filter(fields).map((f) => (
                             <SelectItem
                               key={f.name}

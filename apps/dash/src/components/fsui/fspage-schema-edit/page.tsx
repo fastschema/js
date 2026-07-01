@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { dequal as deepEqual } from "dequal/lite";
+import { useEffect } from "react";
 import {
   logger,
   schemaDefinitionSchema,
@@ -17,6 +18,7 @@ import { ensureSchemaDefinition, mapEntries } from "@/components/fsui/fscommon";
 import { SchemaEditContent } from "./builder";
 import { SchemaEditContext } from "./context";
 import { SchemaEditHeader } from "./header";
+import { labelAutoPickedStore } from "./store";
 
 /**
  * Cleans up settings by removing references to non-existing fields.
@@ -26,6 +28,15 @@ const cleanupSchemaSettings = (
   definition: SchemaDefinition,
 ): SchemaDefinition => {
   const existingFieldNames = new Set(definition.fields.map((f) => f.name));
+
+  // Drop primary/label pointers to fields that no longer exist, otherwise the
+  // server-side validation hard-fails on save. Empty primary falls back to `id`.
+  if (definition.primary_field && !existingFieldNames.has(definition.primary_field)) {
+    definition.primary_field = "";
+  }
+  if (definition.label_field && !existingFieldNames.has(definition.label_field)) {
+    definition.label_field = "";
+  }
 
   // Clean up form view settings - remove zone items for non-existing fields
   if (definition.settings?.form?.views) {
@@ -72,6 +83,13 @@ export const SchemaEditPage = ({
   onSaved?: (props: { definition: SchemaDefinition; schema: Schema }) => void;
 }) => {
   const { fastschema } = useFastSchema();
+
+  // Reset the transient auto-pick flag when (re)loading a schema so existing
+  // label choices are respected and never auto-overridden.
+  useEffect(() => {
+    labelAutoPickedStore.setState(false);
+  }, [initialDefinition.name]);
+
   const onSubmit = async ({
     value: rawDefinition,
   }: {

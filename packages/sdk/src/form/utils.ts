@@ -8,6 +8,14 @@ export interface SchemaGeneratorOptions {
   mutableFields?: readonly string[];
 
   /**
+   * Whether the form is editing an existing record (vs creating a new one).
+   * On create, a natural (user-provided) primary key is rendered as an editable
+   * input; on edit it stays immutable/hidden.
+   * @default false
+   */
+  isEditing?: boolean;
+
+  /**
    * Whether to include relation fields in the generated schema.
    * @default false
    */

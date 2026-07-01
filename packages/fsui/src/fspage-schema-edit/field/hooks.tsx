@@ -3,7 +3,12 @@ import { toast } from "sonner";
 
 import { mapEntries, insertBefore } from "@/components/fsui/fscommon";
 
-import { editingFieldStore, type EditingFieldState } from "../store";
+import { pickLabelField } from "../pick-label-field";
+import {
+  editingFieldStore,
+  labelAutoPickedStore,
+  type EditingFieldState,
+} from "../store";
 
 import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform";
 import type {
@@ -181,7 +186,20 @@ const addField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
 
   // Add to fields array (before created_at)
   const fields = schemaForm.getFieldValue("fields") ?? [];
-  schemaForm.setFieldValue("fields", insertBefore(fields, field, isCreatedAt));
+  const updatedFields = insertBefore(fields, field, isCreatedAt);
+  schemaForm.setFieldValue("fields", updatedFields);
+
+  // Auto-(re)pick the display label while it is empty or was itself auto-set,
+  // so the first text field becomes the label and an int-then-string sequence
+  // upgrades to the string. A manual choice is never overridden.
+  const currentLabel = schemaForm.getFieldValue("label_field");
+  if (!currentLabel || labelAutoPickedStore.state) {
+    const picked = pickLabelField(updatedFields);
+    if (picked && picked !== currentLabel) {
+      schemaForm.setFieldValue("label_field", picked);
+      labelAutoPickedStore.setState(true);
+    }
+  }
 
   // Add to active form view zone (before created_at)
   if (formActiveView) {
