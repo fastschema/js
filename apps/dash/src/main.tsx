@@ -7,10 +7,11 @@ import ReactDOM from "react-dom/client";
 
 import { initializeFieldRenderers } from "@/components/fsui/fspage-content-form/fields-v2";
 
+import { appBaseUrl } from "./lib/api-base-url";
 import reportWebVitals from "./lib/report-web-vitals";
 import { routeTree } from "./routes/_routes";
 
-const fastschema = new FastSchema(import.meta.env.VITE_BASE_API_URL, {
+const fastschema = new FastSchema(appBaseUrl, {
   authUseXAuthTokenHeader: true,
 });
 
