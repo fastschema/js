@@ -1,26 +1,11 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { EyeOff, GripVertical } from "lucide-react";
+import { Eye, EyeOff, GripVertical, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { ButtonTooltip } from "@/components/fsui/fscommon/button-tooltip";
 
-import { fieldTypesInfo } from "../../common";
-
-import { ListFieldSettings } from "./field-settings";
+import { FieldIconChip } from "../../icon-chip";
 
 import type { FieldDefinition } from "fastschema";
 
@@ -35,13 +20,13 @@ export type ListViewFieldSettings = {
 export const SchemaListSelectedField = ({
   field,
   settings,
-  onHide,
-  onSettingsChange,
+  onToggleVisible,
+  onRemove,
 }: {
   field: FieldDefinition;
   settings?: ListViewFieldSettings;
-  onHide?: () => void;
-  onSettingsChange?: (settings: Partial<ListViewFieldSettings>) => void;
+  onToggleVisible?: (visible: boolean) => void;
+  onRemove?: () => void;
 }) => {
   const {
     attributes,
@@ -58,71 +43,60 @@ export const SchemaListSelectedField = ({
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.9 : 1,
+    opacity: isDragging ? 0.6 : 1,
   };
 
-  const Icon = fieldTypesInfo[field.type]?.icon;
+  const isHidden = Boolean(settings?.invisible);
   return (
     <div
       ref={setNodeRef}
       style={style}
       {...attributes}
+      className={cn(
+        "group bg-card flex h-12 items-center gap-3 rounded-lg border px-3",
+        isDragging && "shadow-md ring-1 ring-black/5",
+      )}
     >
-      <Item
-        variant="outline"
-        size="sm"
+      <FieldIconChip field={field} muted={isHidden} />
+      <span
         className={cn(
-          "border-0 bg-white p-2",
-          isDragging && "bg-yellow-100 shadow-lg",
+          "flex-1 truncate text-sm",
+          isHidden && "text-muted-foreground line-through",
         )}
-        style={{
-          boxShadow:
-            "0 0 #0000, 0 0 #0000, 0px 2px 4px 0px rgba(0, 0, 0, 0.14), 0px 0px 2px 0px rgba(0, 0, 0, 0.12)",
-        }}
       >
-        <ItemMedia className="pl-1">
-          <Tooltip>
-            <TooltipTrigger>
-              <Icon className="size-5" />
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{field.type}</p>
-            </TooltipContent>
-          </Tooltip>
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{field.label}</ItemTitle>
-        </ItemContent>
-        <ItemActions className="gap-0 select-none">
-          <ButtonTooltip
-            size="icon"
-            type="button"
-            variant="ghost"
-            className="cursor-pointer"
-            tooltip="Hide field"
-            onClick={onHide}
-            disabledTooltip="Cannot remove system field"
-          >
-            <EyeOff className="size-4" />
-          </ButtonTooltip>
+        {field.label || field.name}
+      </span>
 
-          <ListFieldSettings
-            field={field}
-            settings={settings}
-            onSettingsChange={onSettingsChange}
-          />
+      <ButtonTooltip
+        size="icon"
+        type="button"
+        variant="ghost"
+        className="size-8 cursor-pointer"
+        tooltip={isHidden ? "Show column" : "Hide column"}
+        onClick={() => onToggleVisible?.(isHidden)}
+      >
+        {isHidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </ButtonTooltip>
 
-          <Button
-            size="icon"
-            type="button"
-            variant="ghost"
-            className="cursor-move"
-            {...listeners}
-          >
-            <GripVertical className="size-4" />
-          </Button>
-        </ItemActions>
-      </Item>
+      <ButtonTooltip
+        size="icon"
+        type="button"
+        variant="ghost"
+        className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
+        tooltip="Remove from list"
+        onClick={onRemove}
+      >
+        <X className="size-4" />
+      </ButtonTooltip>
+
+      <button
+        type="button"
+        {...listeners}
+        aria-label="Drag to reorder"
+        className="text-muted-foreground/60 cursor-grab touch-none active:cursor-grabbing"
+      >
+        <GripVertical className="size-4" />
+      </button>
     </div>
   );
 };

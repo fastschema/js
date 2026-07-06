@@ -1,23 +1,10 @@
 import { useStore } from "@tanstack/react-form";
 import { primaryFieldTypes, type FieldDefinition } from "fastschema";
-import {
-  Database,
-  KeyRound,
-  Save,
-  Settings,
-  SlidersHorizontal,
-  Star,
-} from "lucide-react";
+import { KeyRound, Save, Star } from "lucide-react";
 import { useState, type ComponentType } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -25,9 +12,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-import { ComingSoonPanel } from "./coming-soon-panel";
 import { useSchemaEditForm } from "./context";
 import { InlineFieldEditor } from "./inline-field-editor";
 import { labelAutoPickedStore } from "./store";
@@ -36,9 +23,10 @@ import { labelAutoPickedStore } from "./store";
 const NONE_VALUE = "__none__";
 
 // Shared chip look so every header control (timestamps, namespace, label, PK)
-// reads as the same class of element.
+// reads as the same class of element. bg-card + shadow lifts the toolbar so it
+// reads as a distinct, tappable band rather than washed-out text.
 const chipClass =
-  "inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2 text-sm";
+  "inline-flex h-8 items-center gap-1.5 rounded-md border bg-card px-2 text-sm shadow-xs";
 
 const filterPrimary = (fields: FieldDefinition[]) =>
   fields.filter((f) => (primaryFieldTypes as readonly string[]).includes(f.type));
@@ -91,14 +79,10 @@ const ChipSelect = ({
             <SelectTrigger
               size="sm"
               aria-label={prefix}
-              className={cn(
-                chipClass,
-                "cursor-pointer gap-1.5 py-0 shadow-none",
-                accent,
-              )}
+              className={cn(chipClass, "cursor-pointer gap-1.5", accent)}
             >
               <Icon className="size-3.5" />
-              <span className="text-muted-foreground">{prefix}:</span>
+              <span className="text-muted-foreground">{prefix}</span>
               <SelectValue placeholder={noneLabel} />
             </SelectTrigger>
             <SelectContent>
@@ -147,48 +131,26 @@ export const SchemaEditHeaderBar = () => {
             }
           />
         </div>
-        <Popover>
-          <PopoverTrigger asChild>
+        <form.Subscribe
+          selector={(state) => state.isDirty}
+          children={(isDirty) => (
             <Button
-              type="button"
+              type="submit"
               size="sm"
-              variant="outline"
-              className="cursor-pointer"
+              disabled={!isDirty}
+              className="cursor-pointer disabled:cursor-not-allowed"
             >
-              <SlidersHorizontal className="mr-1 size-3" />
-              Settings
+              <Save className="mr-1 size-3" />
+              Save
             </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="flex w-72 flex-col gap-3"
-          >
-            <ComingSoonPanel
-              title="Database settings"
-              icon={Database}
-              description="Indexes, table options and engine-specific settings."
-            />
-            <ComingSoonPanel
-              title="Advanced settings"
-              icon={Settings}
-              description="Hooks, access policies and other advanced options."
-            />
-          </PopoverContent>
-        </Popover>
-        <Button
-          type="submit"
-          size="sm"
-          className="cursor-pointer"
-        >
-          <Save className="mr-1 size-3" />
-          Save
-        </Button>
+          )}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <InlineFieldEditor
           fieldName="namespace"
-          prefix="namespace:"
+          prefix="namespace"
           ariaLabel="namespace"
           placeholder="blogs, categories, products..."
           emptyText="none"
@@ -201,11 +163,10 @@ export const SchemaEditHeaderBar = () => {
           icon={Star}
           noneLabel="None"
           filter={filterLabel}
-          accent="border-amber-300 text-amber-700 dark:border-amber-500/40 dark:text-amber-400"
         />
         <ChipSelect
           fieldName="primary_field"
-          prefix="PK"
+          prefix="Primary key"
           icon={KeyRound}
           noneLabel="id"
           filter={filterPrimary}
@@ -217,13 +178,6 @@ export const SchemaEditHeaderBar = () => {
             const enabled = !field.state.value;
             return (
               <label className={cn(chipClass, "cursor-pointer gap-2")}>
-                <Checkbox
-                  checked={enabled}
-                  onCheckedChange={(checked) =>
-                    field.handleChange(checked !== true)
-                  }
-                  aria-label="Timestamps"
-                />
                 <span
                   className={cn(
                     !enabled && "text-muted-foreground line-through",
@@ -231,6 +185,12 @@ export const SchemaEditHeaderBar = () => {
                 >
                   Timestamps
                 </span>
+                <Switch
+                  checked={enabled}
+                  onCheckedChange={(checked) => field.handleChange(!checked)}
+                  aria-label="Timestamps"
+                  className="cursor-pointer"
+                />
               </label>
             );
           }}

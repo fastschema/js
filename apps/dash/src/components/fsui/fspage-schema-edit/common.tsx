@@ -8,20 +8,15 @@ import {
   CircleCheck,
   Clock,
   DecimalsArrowRight,
-  Eye,
-  EyeOff,
   FileImage,
   FileJson,
   FileType,
   GripVertical,
-  Pencil,
   ToggleRight,
-  Trash2,
   WholeWord,
   type LucideProps,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
   Item,
   ItemActions,
@@ -169,67 +164,30 @@ export const FieldPlaceholder = ({
   field?: FieldDefinition;
   opacity?: number;
 }) => {
-  const Icon = field ? fieldTypesInfo[field.type]?.icon : () => null;
+  const Icon = field ? fieldTypesInfo[field.type]?.icon : undefined;
   return (
     <Item
       variant="outline"
       size="sm"
-      className={"border-0 bg-white p-2"}
-      style={{
-        boxShadow:
-          "0 0 #0000, 0 0 #0000, 0px 2px 4px 0px rgba(0, 0, 0, 0.14), 0px 0px 2px 0px rgba(0, 0, 0, 0.12)",
-        opacity: opacity ?? 1,
-      }}
+      className="bg-card gap-3 border p-2 shadow-md ring-1 ring-black/5"
+      style={{ opacity: opacity ?? 1 }}
     >
-      <ItemMedia className="pl-1">
-        {isError ? (
-          <CircleAlert className="size-5" />
-        ) : (
-          <Icon className="size-5" />
-        )}
+      <ItemMedia>
+        <span className="bg-muted text-foreground grid size-7 shrink-0 place-items-center rounded-md">
+          {isError ? (
+            <CircleAlert className="size-3.5" />
+          ) : Icon ? (
+            <Icon className="size-3.5" />
+          ) : null}
+        </span>
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>{field?.label ?? titleCase(id)}</ItemTitle>
+        <ItemTitle>{field?.label || titleCase(id)}</ItemTitle>
       </ItemContent>
       <ItemActions className="gap-0 select-none">
-        <Button
-          size="icon"
-          type="button"
-          variant="ghost"
-          className="cursor-pointer"
-          disabled={field?.is_system_field}
-        >
-          <Trash2 className="size-4" />
-        </Button>
-        <Button
-          size="icon"
-          type="button"
-          variant="ghost"
-          className="cursor-pointer"
-          disabled={field?.immutable}
-        >
-          {field?.immutable ? (
-            <EyeOff className="size-4" />
-          ) : (
-            <Eye className="size-4" />
-          )}
-        </Button>
-        <Button
-          size="icon"
-          type="button"
-          variant="ghost"
-          className="cursor-pointer"
-        >
-          <Pencil className="size-4" />
-        </Button>
-        <Button
-          size="icon"
-          type="button"
-          variant="ghost"
-          className="cursor-move"
-        >
+        <span className="text-muted-foreground/50 cursor-grabbing px-1">
           <GripVertical className="size-4" />
-        </Button>
+        </span>
       </ItemActions>
     </Item>
   );

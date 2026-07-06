@@ -1,8 +1,5 @@
-import { FilePenLine } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Field, FieldError } from "@/components/ui/field";
 import {
   Tooltip,
   TooltipContent,
@@ -13,65 +10,44 @@ import { schemaContentViews } from "@/components/fsui/fscommon";
 
 import { useSchemaEditForm } from "../context";
 
-export const SchemaFormViewSelector = ({
-  active,
-  onClick,
-}: {
-  active?: boolean;
-  onClick?: () => void;
-}) => {
+/**
+ * Form View contextual control (lives on the tab bar's right side): a "Layout"
+ * label plus the five segmented layout icons. The active layout is filled.
+ */
+export const SchemaFormLayoutControl = () => {
   const form = useSchemaEditForm();
   return (
-    <div className="flex flex-row items-center justify-between">
+    <div className="flex items-center gap-2">
+      <span className="text-muted-foreground text-sm">Layout</span>
       <form.Field
         name="settings.form.active_view"
-        children={(field) => {
-          const isInvalid =
-            field.state.meta.isTouched && !field.state.meta.isValid;
-          return (
-            <Field data-invalid={isInvalid}>
-              <ButtonGroup>
-                <Button
-                  variant={active ? "secondary" : "outline"}
-                  className={cn("cursor-pointer", active && "border")}
-                  type="button"
-                  onClick={onClick}
-                >
-                  <FilePenLine />
-                  Form view
-                </Button>
-                {schemaContentViews.map((layout) => (
-                  <Tooltip key={layout.id}>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon"
-                        type="button"
-                        variant={
-                          field.state.value === layout.id
-                            ? "default"
-                            : "outline"
-                        }
-                        disabled={!active}
-                        className={cn(
-                          "cursor-pointer",
-                          active && "border",
-                          field.state.value === layout.id && "border-primary",
-                        )}
-                        onClick={() => field.handleChange(layout.id)}
-                      >
-                        {layout.icon}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{layout.name}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </ButtonGroup>
-            </Field>
-          );
-        }}
+        children={(field) => (
+          <ButtonGroup>
+            {schemaContentViews.map((layout) => {
+              const active = field.state.value === layout.id;
+              return (
+                <Tooltip key={layout.id}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="icon"
+                      type="button"
+                      variant={active ? "default" : "outline"}
+                      className={cn("cursor-pointer", active && "border-primary")}
+                      onClick={() => field.handleChange(layout.id)}
+                      aria-label={layout.name}
+                      aria-pressed={active}
+                    >
+                      {layout.icon}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{layout.name}</p>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </ButtonGroup>
+        )}
       />
     </div>
   );

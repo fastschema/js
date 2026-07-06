@@ -1,6 +1,6 @@
 import { useStore } from "@tanstack/react-form";
 import { schemaDefinitionDefaultValues } from "fastschema";
-import { ListCheck, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -22,18 +22,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
 
 import { useSchemaEditForm } from "../context";
 
-export const SchemaListViewSelector = ({
-  active,
-  onClick,
-}: {
-  active?: boolean;
-  onClick?: () => void;
-}) => {
+/**
+ * List View contextual control (tab bar right side): a "View" label, the saved
+ * views select, and rename/delete/new-view actions.
+ */
+export const SchemaListViewControl = () => {
   const form = useSchemaEditForm();
   const inputRef = useRef<HTMLInputElement>(null);
   const { views, activeView } = useStore(form.store, (state) => ({
@@ -95,7 +92,8 @@ export const SchemaListViewSelector = ({
   };
 
   return (
-    <div className="flex flex-row items-center justify-between">
+    <div className="flex flex-row items-center gap-2">
+      <span className="text-muted-foreground text-sm">View</span>
       <form.Field
         name="settings.list.views"
         children={() => {
@@ -110,21 +108,11 @@ export const SchemaListViewSelector = ({
           return (
             <Field data-invalid={isInvalid}>
               <ButtonGroup>
-                <Button
-                  variant={active ? "secondary" : "outline"}
-                  className={cn("cursor-pointer", active && "border")}
-                  type="button"
-                  onClick={onClick}
-                >
-                  <ListCheck />
-                  List view
-                </Button>
                 <Select
                   name="active-list-view"
                   onValueChange={setActiveView}
                   value={field.state.value ?? ""}
                   defaultValue={field.state.value ?? ""}
-                  disabled={!active}
                 >
                   <SelectTrigger className="w-[150px] cursor-pointer">
                     <SelectValue placeholder="Select a list view" />
@@ -146,9 +134,9 @@ export const SchemaListViewSelector = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className={cn("cursor-pointer", active && "border")}
+                  className="cursor-pointer border"
                   type="button"
-                  disabled={!activeView || !active}
+                  disabled={!activeView}
                   onClick={() => {
                     setEditingView(activeView);
                     setOpen(true);
@@ -160,11 +148,9 @@ export const SchemaListViewSelector = ({
                   <Button
                     variant="outline"
                     size="icon"
-                    className={cn("cursor-pointer", active && "border")}
+                    className="cursor-pointer border"
                     type="button"
-                    disabled={
-                      Object.keys(views).length < 2 || !activeView || !active
-                    }
+                    disabled={Object.keys(views).length < 2 || !activeView}
                   >
                     <Trash2 />
                   </Button>
@@ -177,8 +163,7 @@ export const SchemaListViewSelector = ({
                     <Button
                       variant="outline"
                       size="icon"
-                      className={cn("cursor-pointer", active && "border")}
-                      disabled={!active}
+                      className="cursor-pointer border"
                       type="button"
                       onClick={() => {
                         setActiveView("");

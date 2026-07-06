@@ -144,8 +144,8 @@ export const SchemaEditPage = ({
           form.handleSubmit();
         }}
       >
-        <Card className="border-0 p-0 px-1 pt-0 shadow-none">
-          <CardHeader className="mt-0 space-y-0 border-b p-0 [.border-b]:pb-3">
+        <Card className="gap-3 border-0 p-0 px-1 pt-0 shadow-none">
+          <CardHeader className="mt-0 space-y-0 p-0">
             <SchemaEditHeader schemaDefinition={initialDefinition} />
           </CardHeader>
           <CardContent className="p-0">

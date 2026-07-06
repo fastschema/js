@@ -3,16 +3,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useStore } from "@tanstack/react-form";
-import { fieldDefaultValues } from "fastschema";
-import { Plus } from "lucide-react";
 import { Fragment } from "react/jsx-runtime";
 
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { Droppable, FieldPlaceholder } from "../../common";
 import { useSchemaEditForm } from "../../context";
-import { pickLabelField } from "../../pick-label-field";
-import { editingFieldStore, labelAutoPickedStore } from "../../store";
 
 import { SchemaFormFieldHandle } from "./field-handle";
 
@@ -20,7 +16,7 @@ import type { SchemaViewType } from "@/components/fsui/fscommon";
 import type { ZoneFieldSettings } from "fastschema";
 
 const hiddenFieldsKey = "settings.form.hidden_fields" as const;
-const viewsKey = "settings.form.views" as const;
+
 export const SchemaEditZone = <
   TView extends SchemaViewType<Record<string, string>>,
 >({
@@ -31,6 +27,7 @@ export const SchemaEditZone = <
   view: TView;
 }) => {
   const form = useSchemaEditForm();
+  const isSidebar = zoneId.includes("sidebar");
 
   const { items, fields, hiddenFields } = useStore(form.store, (state) => ({
     items: (state.values?.settings?.form?.views?.[view.id]?.[zoneId] ||
@@ -39,7 +36,6 @@ export const SchemaEditZone = <
     hiddenFields: state.values?.settings?.form?.hidden_fields || [],
   }));
 
-  // Extract field names for SortableContext (needs string IDs)
   const sortableIds = items.map((item) => item.field);
 
   const setFieldHidden = (fieldName: string, hidden: boolean) => {
@@ -48,37 +44,6 @@ export const SchemaEditZone = <
       ? Array.from(new Set([...currentHidden, fieldName]))
       : currentHidden.filter((f: string) => f !== fieldName);
     form.setFieldValue(hiddenFieldsKey, newHiddenFields);
-  };
-
-  const removeField = (fieldName: string) => {
-    const currentFields = form.getFieldValue("fields") || [];
-    const nextFields = currentFields.filter((f) => f.name !== fieldName);
-    form.setFieldValue("fields", nextFields);
-
-    // Keep primary/label pointers valid after a field is removed: reset the
-    // primary to the default `id`, and re-pick the label from the survivors.
-    if (form.getFieldValue("primary_field") === fieldName) {
-      form.setFieldValue("primary_field", "");
-    }
-    if (form.getFieldValue("label_field") === fieldName) {
-      const picked = pickLabelField(nextFields);
-      form.setFieldValue("label_field", picked);
-      labelAutoPickedStore.setState(true);
-    }
-
-    const allViews = form.getFieldValue(viewsKey) || {};
-    const newViews: typeof allViews = {};
-    for (const [viewId, viewZones] of Object.entries(allViews)) {
-      newViews[viewId] = {};
-      for (const [zId, zoneItems] of Object.entries(
-        viewZones as Record<string, ZoneFieldSettings[]>,
-      )) {
-        newViews[viewId][zId] = zoneItems.filter(
-          (item) => item.field !== fieldName,
-        );
-      }
-    }
-    form.setFieldValue(viewsKey, newViews);
   };
 
   return (
@@ -91,26 +56,21 @@ export const SchemaEditZone = <
         items={sortableIds}
         strategy={verticalListSortingStrategy}
       >
-        <div className="bg-sidebar w-full rounded-lg border border-dashed p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{view.zones[zoneId]}</h2>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              title="Add field to this zone"
-              className="cursor-pointer"
-              onClick={() => {
-                editingFieldStore.setState({
-                  zoneId,
-                  field: fieldDefaultValues,
-                });
-              }}
-            >
-              <Plus className="size-4" />
-            </Button>
-          </div>
-          <div className="flex min-h-[100px] flex-col gap-4">
+        <div
+          className={cn(
+            "rounded-lg border p-4",
+            isSidebar ? "bg-muted/30 border-dashed" : "bg-muted/40",
+          )}
+        >
+          <h2 className="mb-3 px-1 text-sm font-semibold">
+            {view.zones[zoneId]}
+          </h2>
+          <div className="flex min-h-[80px] flex-col gap-2">
+            {items.length === 0 && (
+              <div className="text-muted-foreground flex min-h-[80px] items-center justify-center rounded-md border border-dashed text-sm">
+                Drop fields here
+              </div>
+            )}
             {items.map((item) => {
               const fieldName = item.field;
               const fieldIndex = fields?.findIndex((f) => f.name === fieldName);
@@ -136,7 +96,6 @@ export const SchemaEditZone = <
                     zoneFieldSettings={item}
                     hiddenFields={hiddenFields}
                     setFieldHidden={setFieldHidden}
-                    removeField={removeField}
                   />
                 </Fragment>
               );

@@ -19,3 +19,9 @@ export const editingFieldStore = new Store<EditingFieldState | undefined>(
  * submitted schema. Initialised false on load so existing schemas are respected.
  */
 export const labelAutoPickedStore = new Store<boolean>(false);
+
+/**
+ * Holds the name of a field that was just appended from the palette so its row
+ * can auto-open the inline name/label editor. Cleared once that row consumes it.
+ */
+export const newFieldStore = new Store<string | undefined>(undefined);

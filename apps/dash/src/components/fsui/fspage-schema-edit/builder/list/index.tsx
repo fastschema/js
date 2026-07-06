@@ -17,10 +17,7 @@ import { useSchemaEditForm } from "../../context";
 
 import { SchemaListAvailableField } from "./available-field";
 import { useSchemaListViewDnd } from "./hooks";
-import {
-  SchemaListSelectedField,
-  type ListViewFieldSettings,
-} from "./selected-field";
+import { SchemaListSelectedField } from "./selected-field";
 
 import type { SchemaDefinition } from "fastschema";
 
@@ -52,127 +49,116 @@ export const SchemaListViewSettings = ({
     },
   );
 
-  const visibleFields = viewFields.filter((f) => !f.invisible);
-  const visibleFieldNames = visibleFields.map((f) => f.field);
+  // Display list keeps every field the view references (visible or dimmed); the
+  // eye toggles the dimmed state in place, the x removes it back to Available.
+  const displayFields = viewFields.filter((vf) =>
+    fields.some((f) => f.name === vf.field),
+  );
+  const displayNames = displayFields.map((f) => f.field);
 
-  const setFieldVisibility = useCallback(
-    (fieldName: string, visible: boolean) => {
+  const updateView = useCallback(
+    (next: ListViewFields) => {
       if (!activeView) return;
-      const listViewKey = `settings.list.views.${activeView}` as const;
-      const currentView: ListViewFields = form.getFieldValue(listViewKey) || [];
-
-      const fieldIndex = currentView.findIndex((f) => f.field === fieldName);
-      if (fieldIndex === -1) {
-        // Field not in view, add it
-        if (visible) {
-          form.setFieldValue(listViewKey, [
-            ...currentView,
-            { field: fieldName, sortable: true, filterable: true },
-          ]);
-        }
-      } else {
-        // Update existing field
-        const updated = [...currentView];
-        updated[fieldIndex] = {
-          ...updated[fieldIndex],
-          invisible: !visible,
-        };
-        form.setFieldValue(listViewKey, updated);
-      }
+      form.setFieldValue(`settings.list.views.${activeView}`, next);
     },
     [activeView, form],
   );
 
-  const updateFieldSettings = useCallback(
-    (fieldName: string, updates: Partial<ListViewFieldSettings>) => {
-      if (!activeView) return;
-      const listViewKey = `settings.list.views.${activeView}` as const;
-      const currentView: ListViewFields = form.getFieldValue(listViewKey) || [];
-
-      const fieldIndex = currentView.findIndex((f) => f.field === fieldName);
-      if (fieldIndex === -1) return;
-
-      const updated = [...currentView];
-      updated[fieldIndex] = {
-        ...updated[fieldIndex],
-        ...updates,
-      };
-      form.setFieldValue(listViewKey, updated);
+  const addToView = useCallback(
+    (fieldName: string) => {
+      const current: ListViewFields =
+        form.getFieldValue(`settings.list.views.${activeView}`) || [];
+      if (current.some((f) => f.field === fieldName)) return;
+      updateView([
+        ...current,
+        { field: fieldName, sortable: true, filterable: true },
+      ]);
     },
-    [activeView, form],
+    [activeView, form, updateView],
+  );
+
+  const removeFromView = useCallback(
+    (fieldName: string) => {
+      const current: ListViewFields =
+        form.getFieldValue(`settings.list.views.${activeView}`) || [];
+      updateView(current.filter((f) => f.field !== fieldName));
+    },
+    [activeView, form, updateView],
+  );
+
+  const setFieldInvisible = useCallback(
+    (fieldName: string, invisible: boolean) => {
+      const current: ListViewFields =
+        form.getFieldValue(`settings.list.views.${activeView}`) || [];
+      updateView(
+        current.map((f) => (f.field === fieldName ? { ...f, invisible } : f)),
+      );
+    },
+    [activeView, form, updateView],
   );
 
   return (
-    <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
-      <div className="lg:col-span-1">
-        <div className="bg-sidebar w-full rounded-lg border border-dashed p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Available Fields</h2>
-          </div>
-          <div className="flex min-h-[100px] flex-col gap-4">
-            {fields
-              .filter((f) => !visibleFieldNames.includes(f.name))
-              .map((field) => {
-                return (
-                  <SchemaListAvailableField
-                    key={field.name}
-                    field={field}
-                    onShow={() => setFieldVisibility(field.name, true)}
-                  />
-                );
-              })}
-          </div>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr] lg:items-start">
+      <div className="bg-muted/40 rounded-lg border p-4">
+        <h2 className="mb-3 px-1 text-sm font-semibold">Available Fields</h2>
+        <div className="flex min-h-[80px] flex-col gap-2">
+          {fields
+            .filter((f) => !displayNames.includes(f.name))
+            .map((field) => (
+              <SchemaListAvailableField
+                key={field.name}
+                field={field}
+                onShow={() => addToView(field.name)}
+              />
+            ))}
+          {fields.filter((f) => !displayNames.includes(f.name)).length === 0 && (
+            <div className="text-muted-foreground flex min-h-[80px] items-center justify-center rounded-md border border-dashed text-sm">
+              All fields are shown
+            </div>
+          )}
         </div>
       </div>
-      <div className="lg:col-span-2">
-        <div className="bg-sidebar w-full rounded-lg border border-dashed p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Display Fields</h2>
-          </div>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToParentElement]}
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-            measuring={{
-              droppable: {
-                strategy: MeasuringStrategy.Always,
-              },
-            }}
+      <div className="bg-card rounded-lg border p-4">
+        <h2 className="mb-3 px-1 text-sm font-semibold">Display Fields</h2>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToParentElement]}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          measuring={{
+            droppable: {
+              strategy: MeasuringStrategy.Always,
+            },
+          }}
+        >
+          <SortableContext
+            items={displayNames}
+            strategy={verticalListSortingStrategy}
           >
-            <SortableContext
-              items={visibleFieldNames}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className="flex min-h-[100px] flex-col gap-4">
-                {visibleFields.map((viewField) => {
-                  const field = fields.find((f) => f.name === viewField.field);
-                  return field ? (
-                    <SchemaListSelectedField
-                      key={field.name}
-                      field={field}
-                      settings={viewField}
-                      onHide={() => setFieldVisibility(field.name, false)}
-                      onSettingsChange={(updates) =>
-                        updateFieldSettings(field.name, updates)
-                      }
-                    />
-                  ) : null;
-                })}
-              </div>
-            </SortableContext>
-            <DragOverlay adjustScale={false}>
-              {activeField && (
-                <FieldPlaceholder
-                  id={activeField.name}
-                  field={activeField}
-                  opacity={0.9}
-                />
-              )}
-            </DragOverlay>
-          </DndContext>
-        </div>
+            <div className="flex min-h-[80px] flex-col gap-2">
+              {displayFields.map((viewField) => {
+                const field = fields.find((f) => f.name === viewField.field);
+                return field ? (
+                  <SchemaListSelectedField
+                    key={field.name}
+                    field={field}
+                    settings={viewField}
+                    onToggleVisible={(visible) =>
+                      setFieldInvisible(field.name, !visible)
+                    }
+                    onRemove={() => removeFromView(field.name)}
+                  />
+                ) : null;
+              })}
+            </div>
+          </SortableContext>
+          <DragOverlay adjustScale={false}>
+            {activeField && (
+              <FieldPlaceholder id={activeField.name} field={activeField} />
+            )}
+          </DragOverlay>
+        </DndContext>
       </div>
     </div>
   );

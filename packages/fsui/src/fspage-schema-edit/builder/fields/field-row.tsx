@@ -1,0 +1,205 @@
+import { useStore } from "@tanstack/react-form";
+import { FIELD_NAME_REGEX } from "fastschema";
+import { Check, Pencil, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { slugToTitle } from "@/components/fsui/fscommon";
+import { ButtonTooltip } from "@/components/fsui/fscommon/button-tooltip";
+import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
+
+import { useSchemaEditForm } from "../../context";
+import { useSaveField } from "../../field/hooks";
+import { FieldIconChip, SystemTag, TypeBadge } from "../../icon-chip";
+import { editingFieldStore, newFieldStore } from "../../store";
+
+import type { FieldDefinition } from "fastschema";
+
+export const SchemaFieldRow = ({
+  field,
+  onRemove,
+}: {
+  field: FieldDefinition;
+  onRemove: () => void;
+}) => {
+  const isSystem = field.is_system_field;
+  const form = useSchemaEditForm();
+  const saveField = useSaveField({ editingField: { field }, schemaForm: form });
+  const justAdded = useStore(newFieldStore, (s) => s === field.name);
+
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState(field.name);
+  const [labelDraft, setLabelDraft] = useState(field.label || "");
+  const nameRef = useRef<HTMLInputElement>(null);
+  const labelRef = useRef<HTMLInputElement>(null);
+
+  const otherNames = useStore(
+    form.store,
+    (s) => s.values.fields.filter((f) => f.name !== field.name).map((f) => f.name),
+  );
+
+  const start = (focus: "name" | "label") => {
+    setNameDraft(field.name);
+    setLabelDraft(field.label || "");
+    setEditing(true);
+    requestAnimationFrame(() => {
+      const el = focus === "name" ? nameRef.current : labelRef.current;
+      el?.focus();
+      el?.select();
+    });
+  };
+
+  // Auto-open the editor (focused on the name) right after a palette append.
+  useEffect(() => {
+    if (justAdded && !isSystem) {
+      newFieldStore.setState(undefined);
+      start("name");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [justAdded]);
+
+  const nameError =
+    !nameDraft.trim() || !FIELD_NAME_REGEX.test(nameDraft.trim())
+      ? "Use letters, numbers or underscore; must start with a letter or underscore."
+      : otherNames.includes(nameDraft.trim())
+        ? "A field with this name already exists."
+        : null;
+
+  const cancel = () => setEditing(false);
+  const commit = () => {
+    if (nameError) return;
+    setEditing(false);
+    const name = nameDraft.trim();
+    const label = labelDraft.trim();
+    if (name !== field.name || label !== (field.label || "")) {
+      saveField({ ...field, name, label });
+    }
+  };
+
+  // When leaving the name input, derive a human label if none was entered yet.
+  const onNameBlur = () => {
+    if (!labelDraft.trim() && nameDraft.trim()) {
+      setLabelDraft(slugToTitle(nameDraft.trim()));
+    }
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      cancel();
+    }
+  };
+
+  if (editing) {
+    return (
+      <div className="bg-card flex h-12 items-center gap-2 rounded-lg border px-3">
+        <FieldIconChip field={field} />
+        <Input
+          ref={nameRef}
+          value={nameDraft}
+          onChange={(e) => setNameDraft(e.target.value)}
+          onBlur={onNameBlur}
+          onKeyDown={onKeyDown}
+          placeholder="field_name"
+          aria-label="Field name"
+          aria-invalid={Boolean(nameError)}
+          className={cn(
+            "h-8 min-w-0 flex-1 font-mono text-xs sm:w-44 sm:flex-none",
+            nameError && "border-destructive",
+          )}
+        />
+        <Input
+          ref={labelRef}
+          value={labelDraft}
+          onChange={(e) => setLabelDraft(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="Display label"
+          aria-label="Field label"
+          className="h-8 min-w-0 flex-1"
+        />
+        <ButtonTooltip
+          size="icon"
+          type="button"
+          variant="ghost"
+          className="size-8 cursor-pointer disabled:cursor-not-allowed"
+          disabled={Boolean(nameError)}
+          tooltip={nameError ?? "Save"}
+          disabledTooltip={nameError ?? "Save"}
+          onClick={commit}
+        >
+          <Check className="size-4" />
+        </ButtonTooltip>
+        <Button
+          size="icon"
+          type="button"
+          variant="ghost"
+          className="size-8 cursor-pointer"
+          aria-label="Cancel"
+          onClick={cancel}
+        >
+          <X className="size-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "bg-card flex h-12 items-center gap-3 rounded-lg border px-3",
+        isSystem && "opacity-70",
+      )}
+    >
+      <FieldIconChip field={field} muted={isSystem} />
+      <button
+        type="button"
+        disabled={isSystem}
+        onClick={() => start("label")}
+        className={cn(
+          "min-w-0 flex-1 truncate text-left text-sm",
+          isSystem ? "cursor-default" : "cursor-text hover:underline",
+        )}
+      >
+        {field.label || field.name}
+      </button>
+
+      <TypeBadge type={field.type} />
+
+      {isSystem ? (
+        <SystemTag />
+      ) : (
+        <div className="flex items-center gap-0.5">
+          <ButtonTooltip
+            size="icon"
+            type="button"
+            variant="ghost"
+            className="size-8 cursor-pointer"
+            tooltip="Field settings"
+            onClick={() => editingFieldStore.setState({ field })}
+          >
+            <Pencil className="size-4" />
+          </ButtonTooltip>
+          <PopConfirm
+            onConfirm={onRemove}
+            description="This action cannot be undone."
+          >
+            <ButtonTooltip
+              size="icon"
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
+              tooltip="Delete field"
+            >
+              <Trash2 className="size-4" />
+            </ButtonTooltip>
+          </PopConfirm>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -42,7 +42,7 @@ export const InlineFieldEditor = ({
 
   const isChip = variant === "chip";
   const heightClass = isChip ? "h-8" : "h-9";
-  const textClass = isChip ? "text-sm" : "text-lg font-semibold";
+  const textClass = isChip ? "text-sm" : "text-xl font-semibold tracking-tight";
 
   return (
     <form.Field
@@ -74,7 +74,7 @@ export const InlineFieldEditor = ({
               className={cn(
                 "flex min-w-0 items-center gap-1",
                 heightClass,
-                isChip && "bg-background rounded-md border px-2",
+                isChip && "bg-card rounded-md border px-2.5 shadow-xs",
               )}
             >
               <span className="text-muted-foreground shrink-0 text-sm">
@@ -115,7 +115,7 @@ export const InlineFieldEditor = ({
               className={cn(
                 "focus-within:border-ring focus-within:ring-ring/40 flex min-w-0 items-center gap-1 rounded-md border px-2 focus-within:ring-[2px]",
                 heightClass,
-                isChip ? "bg-background" : "max-w-md flex-1",
+                isChip ? "bg-card shadow-xs" : "max-w-md flex-1",
                 error && "border-destructive",
               )}
             >

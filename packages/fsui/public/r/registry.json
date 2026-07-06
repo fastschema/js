@@ -1005,6 +1005,26 @@
       "description": "Schema editor components",
       "files": [
         {
+          "path": "src/fspage-schema-edit/builder/fields/field-row.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/field-types-palette.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/fields-list.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/hooks.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/index.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/builder/form/dnd.tsx",
           "type": "registry:ui"
         },
@@ -1030,10 +1050,6 @@
         },
         {
           "path": "src/fspage-schema-edit/builder/list/available-field.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-schema-edit/builder/list/field-settings.tsx",
           "type": "registry:ui"
         },
         {
@@ -1121,11 +1137,19 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/field-type-groups.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/fspage-schema-edit/header-bar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/header.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/icon-chip.tsx",
           "type": "registry:ui"
         },
         {
@@ -1186,12 +1210,12 @@
         "input",
         "input-group",
         "item",
-        "label",
         "popover",
         "radio-group",
         "select",
         "separator",
         "switch",
+        "tabs",
         "tooltip"
       ]
     },
