@@ -137,8 +137,12 @@ test.describe('Content Relations', () => {
       const dialog = authenticatedPage.locator('[role="dialog"]');
       await expect(dialog).toBeVisible();
 
-      // Select a row
-      const row = dialog.locator('table tbody tr, [class*="item"]').first();
+      // Select a row. The picker renders records as a div list (no <table>) and
+      // a loose [class*="item"] resolves to layout wrappers like the dialog
+      // title badge (items-* utilities), so clicking it never toggles a record
+      // and the Clear button stays disabled. Target the row checkbox, which is
+      // the actual selection control.
+      const row = dialog.getByRole('checkbox', { name: /select row/i }).first();
       if (await row.isVisible()) {
         await row.click();
 

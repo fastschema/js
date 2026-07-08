@@ -18,7 +18,11 @@ export class FilesPage extends BasePage {
     this.fileGrid = page.locator('.grid, [data-testid="file-grid"]');
     this.fileList = page.locator('table, [data-testid="file-list"]');
     this.uploadArea = page.locator('[data-testid="file-upload"], .dropzone, input[type="file"]').first();
-    this.searchInput = page.getByPlaceholder(/search/i);
+    // Scope to the media search box: with 10+ schemas the sidebar renders a
+    // "Search schemas..." cmdk combobox, so a loose /search/i placeholder is
+    // ambiguous under strict mode. The media library input reads "Search for
+    // media...".
+    this.searchInput = page.getByPlaceholder(/search for media/i);
     this.viewModeToggle = page.getByRole('button', { name: /grid|list/i });
     this.fileTypeFilter = page.getByRole('combobox').filter({ hasText: /all|image|video|audio|document/i });
     this.deleteSelectedButton = page.getByRole('button', { name: /delete.*file/i });
