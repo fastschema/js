@@ -94,11 +94,18 @@ export const useContentListColumns = <T extends Entity>({
       continue;
     }
 
-    let cellRender: ColumnDef<T>["cell"] = (cell) => (
-      <span className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
-        {cell.getValue() as ReactNode}
-      </span>
-    );
+    let cellRender: ColumnDef<T>["cell"] = (cell) => {
+      const value = cell.getValue();
+      const display =
+        value !== null && typeof value === "object"
+          ? JSON.stringify(value)
+          : (value as ReactNode);
+      return (
+        <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+          {display}
+        </span>
+      );
+    };
     if (
       ["id", definition.primary_field, definition.label_field].includes(
         fieldDef.name,
@@ -113,7 +120,7 @@ export const useContentListColumns = <T extends Entity>({
           : `/content/${definition.name}/edit?id=${id}`;
         return (
           <Link
-            className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
+            className="text-primary inline-block max-w-full min-w-0 overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
             href={editLink}
             title={`Edit ${row.original.name}`}
           >
@@ -163,6 +170,20 @@ export const useContentListColumns = <T extends Entity>({
         }
         const date = new Date(val);
         return <span className="text-sm">{date.toLocaleString()}</span>;
+      };
+    }
+
+    if (fieldDef.type === "json") {
+      cellRender = ({ getValue }) => {
+        const value = getValue();
+        if (value === null || value === undefined) {
+          return "";
+        }
+        return (
+          <code className="bg-muted inline-block max-w-full min-w-0 overflow-hidden rounded px-1.5 py-0.5 font-mono text-xs text-ellipsis whitespace-nowrap">
+            {JSON.stringify(value)}
+          </code>
+        );
       };
     }
 

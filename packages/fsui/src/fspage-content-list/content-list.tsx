@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import {
   AlertError,
   getGlobalLinkComponent,
-  Loading,
   titleCase,
 } from "@/components/fsui/fscommon";
 import { FsFilter } from "@/components/fsui/fsfilter";
@@ -71,10 +70,6 @@ export const ContentList = <T extends Entity>({
     return <AlertError error={schemaError(schemaName, error)} />;
   }
 
-  if (isLoading) {
-    return <Loading />;
-  }
-
   return (
     <Fragment>
       <div className="flex items-center justify-between gap-2">
@@ -89,6 +84,7 @@ export const ContentList = <T extends Entity>({
         <FsTable
           columns={columns}
           data={result?.items ?? []}
+          isLoading={isLoading}
           className={isFetching ? "pointer-events-none opacity-50" : ""}
           pagination={{
             itemsPerPage: result?.per_page ?? 10,

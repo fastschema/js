@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 export interface FsTableProps<TData, TValue>
   extends UseFsTableParams<TData, TValue> {
   className?: string;
+  isLoading?: boolean;
   actions?: {
     left?: ReactNode;
     right?: ReactNode;
@@ -20,6 +21,7 @@ export interface FsTableProps<TData, TValue>
 
 export function FsTable<TData, TValue>({
   className,
+  isLoading,
   actions,
   ...props
 }: FsTableProps<TData, TValue>) {
@@ -34,6 +36,7 @@ export function FsTable<TData, TValue>({
       <FsTableWrapper
         table={table}
         columnSizeVars={columnSizeVars}
+        isLoading={isLoading}
       />
       <FsTablePagination table={table} />
     </div>

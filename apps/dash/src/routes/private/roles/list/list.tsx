@@ -11,6 +11,7 @@ import {
 import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import { UuidCell } from "@/components/fsui/fspage-content-list/uuid-cell";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,22 +109,14 @@ export const RolesListPage = () => {
             enableHiding: false,
             enableResizing: true,
             accessorKey: "id",
-            size: 80,
+            size: 140,
             header: ({ column }) => <FsTableColumnHeader column={column} />,
-            cell: ({ row, getValue }) => {
-              const id = row.original.id;
-              const editLink = `/roles/edit`;
-              return (
-                <Link
-                  className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
-                  to={editLink}
-                  search={{ id }}
-                  title={`Edit ${row.original.name}`}
-                >
-                  {getValue<string>()}
-                </Link>
-              );
-            },
+            cell: ({ row, getValue }) => (
+              <UuidCell
+                value={getValue<string>()}
+                href={`/roles/edit?id=${row.original.id}`}
+              />
+            ),
           },
           {
             enableSorting: true,
@@ -137,7 +130,7 @@ export const RolesListPage = () => {
               const editLink = `/roles/edit`;
               return (
                 <Link
-                  className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
+                  className="text-primary inline-block max-w-full min-w-0 overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
                   to={editLink}
                   search={{ id }}
                   title={`Edit ${row.original.name}`}
@@ -213,7 +206,11 @@ export const RolesListPage = () => {
             size: 250,
             header: ({ column }) => <FsTableColumnHeader column={column} />,
             cell: ({ getValue }) => {
-              return getValue<string>();
+              return (
+                <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+                  {getValue<string>()}
+                </span>
+              );
             },
           },
           {

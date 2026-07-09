@@ -1,4 +1,5 @@
 import { flexRender, type Table } from "@tanstack/react-table";
+import { Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -152,16 +153,23 @@ export const FsTableWrapper = <TData,>({
   table,
   columnSizeVars,
   className,
+  isLoading,
 }: {
   table: Table<TData>;
   columnSizeVars: Record<string, number>;
   className?: string;
+  isLoading?: boolean;
 }) => {
   return (
     <div className={cn("w-full rounded-md border", className)}>
       <div
         data-slot="table-container"
-        className="relative w-full overflow-x-auto"
+        className={cn(
+          "relative w-full",
+          // During load the body is replaced by a centered spinner; suppress the
+          // horizontal scrollbar the wide header would otherwise trigger.
+          isLoading ? "overflow-x-hidden" : "overflow-x-auto",
+        )}
       >
         <div
           data-slot="table"
@@ -173,9 +181,18 @@ export const FsTableWrapper = <TData,>({
           }}
         >
           <FsTableHead table={table} />
-          <FsTableBody table={table} />
+          {!isLoading && <FsTableBody table={table} />}
         </div>
       </div>
+      {/* The spinner sits outside the horizontal scroll container so it spans
+          the visible width and never widens the table (no stray scrollbar),
+          while the header above stays visible during load. */}
+      {isLoading && (
+        <div className="text-muted-foreground flex items-center justify-center gap-2 p-6">
+          <Loader2 className="size-4 animate-spin" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      )}
     </div>
   );
 };
