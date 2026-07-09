@@ -67,20 +67,38 @@ export interface EventData<T = unknown> {
   callback: AllEventCallback<T>;
 }
 
-let WS: new (url: string, protocols?: string | string[]) => WebSocket;
+export type WebSocketConstructor = new (
+  url: string,
+  protocols?: string | string[],
+) => WebSocket;
 
-if (typeof window === "undefined") {
-  import("ws")
-    .then((wsModule) => {
-      WS = wsModule.default as unknown as typeof WebSocket;
-    })
-    .catch((error) => {
-      console.error("Error importing ws:", error);
-    });
+// Explicitly injected WebSocket implementation. When set it takes precedence
+// over runtime autodetection, letting consumers on exotic runtimes (or tests)
+// supply their own constructor.
+let injectedWebSocket: WebSocketConstructor | undefined;
+
+export function setWebSocketImpl(impl?: WebSocketConstructor): void {
+  injectedWebSocket = impl;
 }
 
-if (typeof window !== "undefined") {
-  WS = WebSocket;
+// Picks the WebSocket constructor to use, in order of preference:
+//   1. an explicitly injected implementation,
+//   2. a spec-compliant global WebSocket (modern browsers, and Node >= 21
+//      where undici exposes it without a flag),
+//   3. the `ws` package, dynamically imported as a fallback for older Node.
+// The `ws` import stays lazy so runtimes with a global WebSocket never load it
+// (the bundled browser build of `ws` throws on use).
+export async function resolveWebSocket(): Promise<WebSocketConstructor> {
+  if (injectedWebSocket) {
+    return injectedWebSocket;
+  }
+
+  if (globalThis.WebSocket !== undefined) {
+    return globalThis.WebSocket as unknown as WebSocketConstructor;
+  }
+
+  const wsModule = await import("ws");
+  return wsModule.default as unknown as WebSocketConstructor;
 }
 
 export class Realtime {
@@ -154,6 +172,7 @@ export class Realtime {
     const wsDomain = this._fs.request().baseApiUrl().split("://")[1];
     const authToken = await this._fs.request().getAuthToken?.();
     const subProtocol = authToken ? ["Authorization", `${authToken}`] : [];
+    const WS = await resolveWebSocket();
     const ws = new WS(
       `${wsProtocol}://${wsDomain}/realtime/content?${qs.toString()}`,
       subProtocol,
