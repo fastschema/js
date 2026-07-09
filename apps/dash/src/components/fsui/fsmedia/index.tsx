@@ -5,6 +5,8 @@ export type { FilePickerModalProps } from "./file-picker-modal";
 export { FileGrid } from "./file-grid";
 export { FileList } from "./file-list";
 export { FileToolbar } from "./file-toolbar";
+export { AddUrlDialog } from "./add-url-dialog";
+export type { AddUrlDialogProps } from "./add-url-dialog";
 export { FileUpload } from "./file-upload";
 export { FileDetails } from "./file-details";
 export { useFileList } from "./hooks/use-file-list";

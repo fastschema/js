@@ -1,9 +1,11 @@
 
 import { useContentList } from "fastschema/react";
+import { Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback } from "react";
 
-import { AlertError, Loading } from "@/components/fsui/fscommon";
+import { AlertError } from "@/components/fsui/fscommon";
 
+import { AddUrlDialog } from "./add-url-dialog";
 import { FileDetails } from "./file-details";
 import { FileGrid } from "./file-grid";
 import { FileList as FileListView } from "./file-list";
@@ -62,6 +64,7 @@ export function MediaLibrary({
   const [viewMode, setViewMode] = useState<FileListViewMode>("grid");
   const [fileTypeFilter, setFileTypeFilter] = useState<FileTypeFilter>("all");
   const [sort, setSort] = useState<string>("-id");
+  const [urlDialogOpen, setUrlDialogOpen] = useState(false);
   const [internalSelectedFiles, setInternalSelectedFiles] = useState<FsFile[]>(
     [],
   );
@@ -118,7 +121,7 @@ export function MediaLibrary({
       sort,
     });
 
-  const { handleUpload, handleDelete } = useFileOperations({
+  const { handleUpload, handleDelete, handleRegisterURL } = useFileOperations({
     selectionMode,
     selectedFiles,
     setSelectedFiles: setInternalSelectedFiles,
@@ -171,8 +174,17 @@ export function MediaLibrary({
       onViewModeChange={setViewMode}
       fileTypeFilter={fileTypeFilter}
       onFileTypeFilterChange={setFileTypeFilter}
+      onAddURLClick={() => setUrlDialogOpen(true)}
       sort={sort}
       onSortChange={setSort}
+    />
+  );
+
+  const urlDialog = (
+    <AddUrlDialog
+      open={urlDialogOpen}
+      onOpenChange={setUrlDialogOpen}
+      onSubmit={handleRegisterURL}
     />
   );
 
@@ -182,7 +194,10 @@ export function MediaLibrary({
         <div className="flex flex-col overflow-hidden border-r">
           <div className="flex-1 overflow-y-auto p-4">
             {isLoading ? (
-              <Loading />
+              <div className="text-muted-foreground flex min-h-[200px] items-center justify-center gap-2">
+                <Loader2 className="size-5 animate-spin" />
+                <span className="text-sm">Loading...</span>
+              </div>
             ) : viewMode === "grid" ? (
               <FileGrid
                 files={files}
@@ -228,6 +243,7 @@ export function MediaLibrary({
   // Page mode - include pagination in the component
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {urlDialog}
       <div className="p-4">{toolbar}</div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr,350px]">
@@ -245,7 +261,10 @@ export function MediaLibrary({
           )}
           <div className="flex-1 overflow-y-auto p-4">
             {isLoading ? (
-              <Loading />
+              <div className="text-muted-foreground flex min-h-[200px] items-center justify-center gap-2">
+                <Loader2 className="size-5 animate-spin" />
+                <span className="text-sm">Loading...</span>
+              </div>
             ) : viewMode === "grid" ? (
               <FileGrid
                 files={files}

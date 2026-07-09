@@ -12,10 +12,18 @@ export interface UseFileOperationsOptions {
   onRefetch?: () => void;
 }
 
+export interface RegisterURLInput {
+  url: string;
+  name?: string;
+  type?: string;
+  size?: number;
+}
+
 export interface UseFileOperationsReturn {
   isUploading: boolean;
   handleUpload: (files: File[]) => Promise<void>;
   handleDelete: (file: FsFile) => Promise<void>;
+  handleRegisterURL: (input: RegisterURLInput) => Promise<boolean>;
 }
 
 export function useFileOperations({
@@ -89,9 +97,32 @@ export function useFileOperations({
     [fastschema, onRefetch, selectedFiles, setSelectedFiles],
   );
 
+  const handleRegisterURL = useCallback(
+    async (input: RegisterURLInput): Promise<boolean> => {
+      try {
+        const file = await fastschema.file().registerURL(input);
+        toast.success("File added from URL");
+        onRefetch?.();
+        if (setSelectedFiles) {
+          if (selectionMode === "single") {
+            setSelectedFiles([file]);
+          } else {
+            setSelectedFiles((prev) => [...prev, file]);
+          }
+        }
+        return true;
+      } catch (error) {
+        toast.error(`Failed to add file: ${(error as Error).message}`);
+        return false;
+      }
+    },
+    [fastschema, onRefetch, selectionMode, setSelectedFiles],
+  );
+
   return {
     isUploading,
     handleUpload,
     handleDelete,
+    handleRegisterURL,
   };
 }

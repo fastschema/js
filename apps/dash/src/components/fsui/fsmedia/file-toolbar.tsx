@@ -1,5 +1,5 @@
 
-import { Grid3x3, List, Search, Upload } from "lucide-react";
+import { Grid3x3, Link2, List, Search, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ interface FileToolbarProps {
   fileTypeFilter: FileTypeFilter;
   onFileTypeFilterChange: (filter: FileTypeFilter) => void;
   onUploadClick?: () => void;
+  onAddURLClick?: () => void;
   sort?: string;
   onSortChange?: (sort: string) => void;
 }
@@ -34,6 +35,7 @@ export function FileToolbar({
   fileTypeFilter,
   onFileTypeFilterChange,
   onUploadClick,
+  onAddURLClick,
   sort,
   onSortChange,
 }: FileToolbarProps) {
@@ -137,6 +139,16 @@ export function FileToolbar({
               <SelectItem value="-size">Size (largest)</SelectItem>
             </SelectContent>
           </Select>
+        )}
+        {onAddURLClick && (
+          <Button
+            onClick={onAddURLClick}
+            size="sm"
+            variant="outline"
+          >
+            <Link2 className="size-4" />
+            From URL
+          </Button>
         )}
         {onUploadClick && (
           <Button

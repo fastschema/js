@@ -546,6 +546,10 @@
       "description": "Media library and file management",
       "files": [
         {
+          "path": "src/fsmedia/add-url-dialog.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fsmedia/file-details.tsx",
           "type": "registry:ui"
         },
@@ -606,7 +610,9 @@
       "registryDependencies": [
         "@fastschema/fscommon",
         "button",
+        "dialog",
         "input",
+        "label",
         "scroll-area",
         "select",
         "separator",
