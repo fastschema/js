@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import {
-  FastSchemaLogoIcon,
+  BrandLogo,
   getGlobalLinkComponent,
 } from "@/components/fsui/fscommon";
 import { SubmitButton, SubmitForm } from "@/components/fsui/fsform/fsform";
@@ -46,6 +46,7 @@ export const SetupPage = () => {
   const { token } = setupApi.useSearch();
   const navigate = setupApi.useNavigate();
   const { fastschema } = useFastSchema();
+  const brand = fastschema.brand();
   const { methods, loading } = useAuthMethods();
   const [initializing, setInitializing] = useState(false);
 
@@ -113,14 +114,14 @@ export const SetupPage = () => {
           <h1 className="flex items-center self-center text-2xl">
             <span className="flex items-center gap-2 self-center">
               <span className="flex size-12 items-center justify-center">
-                <FastSchemaLogoIcon />
+                <BrandLogo logo={brand.logo} />
               </span>
-              <span className="font-semibold">FastSchema</span>
+              <span className="font-semibold">{brand.name}</span>
             </span>
           </h1>
           <Card>
             <CardHeader className="text-center">
-              <CardTitle className="text-xl">Setup FastSchema</CardTitle>
+              <CardTitle className="text-xl">Setup {brand.name}</CardTitle>
               <CardDescription>
                 Local login is disabled. Initialize the application, then sign in
                 with a configured admin email through your identity provider to
@@ -148,14 +149,14 @@ export const SetupPage = () => {
         <h1 className="flex items-center self-center text-2xl">
           <span className="flex items-center gap-2 self-center">
             <span className="flex size-12 items-center justify-center">
-              <FastSchemaLogoIcon />
+              <BrandLogo logo={brand.logo} />
             </span>
-            <span className="font-semibold">FastSchema</span>
+            <span className="font-semibold">{brand.name}</span>
           </span>
         </h1>
         <Card>
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Setup FastSchema</CardTitle>
+            <CardTitle className="text-xl">Setup {brand.name}</CardTitle>
             <CardDescription>
               Create the administrator account to finish setting up your
               application.

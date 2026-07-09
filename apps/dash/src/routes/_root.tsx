@@ -17,6 +17,7 @@ import {
   setGlobalNavigateFunction,
 } from "@/components/fsui/fscommon";
 import { Toaster } from "@/components/ui/sonner";
+import { applyBrandDocument } from "@/lib/apply-brand-document";
 import { logger } from "@/lib/logger";
 
 import type { FastSchema } from "fastschema";
@@ -71,7 +72,7 @@ export const RootLayout = () => {
   if (!fastschema.state().initialized) {
     return (
       <Loading
-        text="Initializing FastSchema..."
+        text={`Initializing ${fastschema.brand().name}...`}
         opacity={90}
         size="large"
       />
@@ -108,6 +109,7 @@ export const rootRoute = createRootRouteWithContext<{
   loader: async ({ context }) => {
     const { fastschema } = context;
     await fastschema.init();
+    applyBrandDocument(fastschema.state().brand);
     return { fastschema };
   },
 });

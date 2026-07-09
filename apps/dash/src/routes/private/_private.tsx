@@ -7,6 +7,7 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { Fragment } from "react/jsx-runtime";
 
+import { BrandLogo } from "@/components/fsui/fscommon";
 import { AppSidebar, usePageInfo, AppLayout } from "@/components/fsui/fslayout";
 import { RequireAuth } from "@/hooks/use-require-auth";
 import { logger } from "@/lib/logger";
@@ -21,11 +22,14 @@ export const Sidebar = () => {
   const { fastschema } = useFastSchema();
   const appState = fastschema.state();
   const schemas = appState.appConfig?.schemas || [];
+  const brand = fastschema.brand();
 
   return (
     <AppSidebar
       logo={{
-        description: appState.appConfig?.version,
+        icon: <BrandLogo logo={brand.logo} />,
+        title: brand.name,
+        description: brand.description || appState.appConfig?.version,
       }}
       currentUrl={href}
       headerSlot={<SchemaSearchCommand schemas={schemas} />}

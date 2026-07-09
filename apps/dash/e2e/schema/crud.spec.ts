@@ -151,7 +151,7 @@ test.describe('Schema CRUD Operations', () => {
     await dialog.getByRole('button', { name: /^save$/i }).first().click();
     await dialog.waitFor({ state: 'detached' });
 
-    // Label auto-picks the new field (was previously stuck on None)
+    // Label auto-picks the newly added field
     const labelChip = authenticatedPage.locator('[aria-label="Label"]');
     await expect(labelChip).toContainText('Title');
     await expect(labelChip).not.toContainText('None');

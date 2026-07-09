@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import {
-  FastSchemaLogoIcon,
+  BrandLogo,
   Loading,
   getGlobalLinkComponent,
 } from "@/components/fsui/fscommon";
@@ -57,6 +57,7 @@ export const LoginPage = ({
   const Link = getGlobalLinkComponent();
   const { fastschema, setAuthUser } = useFastSchema();
   const authUser = fastschema.state().authUser;
+  const brand = fastschema.brand();
   const { methods, loading } = useAuthMethods();
 
   // Web social callback: the server redirects here with a one-time code in the
@@ -90,9 +91,9 @@ export const LoginPage = ({
         className="flex items-center gap-2 self-center"
       >
         <span className="flex size-12 items-center justify-center">
-          <FastSchemaLogoIcon />
+          <BrandLogo logo={brand.logo} />
         </span>
-        <span className="font-semibold">FastSchema</span>
+        <span className="font-semibold">{brand.name}</span>
       </Link>
     </h1>
   );

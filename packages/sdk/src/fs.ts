@@ -1,4 +1,5 @@
 import { Auth, DefaultAuthStore } from "./auth";
+import { DEFAULT_BRAND } from "./constants/brand";
 import { FsFileSchema } from "./file";
 import { logger } from "./logger";
 import { FsRequest, FsRequestError } from "./request";
@@ -9,7 +10,7 @@ import { schemaDefinitionDefaultValues } from "./types";
 import type { AuthStore } from "./auth";
 import type { IRequest } from "./request";
 import type { FieldDefinition, PKType, SchemaDefinition, User } from "./types";
-import type { AppConfig, AppState, Entity } from "./types/app";
+import type { AppConfig, AppState, Brand, Entity } from "./types/app";
 
 export interface FastSchemaBaseOptions {
   request?: FsRequest;
@@ -35,6 +36,18 @@ export type FastSchemaOptions = (
   authDisableAutoHeader?: boolean;
   authUseXAuthTokenHeader?: boolean;
 };
+
+// Drops empty-string (and null/undefined) values so a partial brand response
+// never overrides a populated default field with a blank.
+function pruneEmpty<T extends object>(obj: T): Partial<T> {
+  const out: Partial<T> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== "" && value !== null && value !== undefined) {
+      out[key as keyof T] = value as T[keyof T];
+    }
+  }
+  return out;
+}
 
 export class FastSchema {
   private _request: IRequest;
@@ -95,21 +108,44 @@ export class FastSchema {
   }
 
   async init(): Promise<void> {
+    // Auth and brand run in parallel: brand is public and needed for guests
+    // too, so it must not sit behind the authenticated sync() branch.
+    const authFlow = (async () => {
+      try {
+        const authUser = await this.auth().me();
+        if (authUser) {
+          this._appState.authUser = authUser;
+          await this.sync();
+        }
+      } catch (error) {
+        // A 401 means the visitor is simply not signed in (guest) — an expected
+        // state during init, not an error. Only surface genuine failures
+        // (network, server errors, etc.).
+        if (!(error instanceof FsRequestError) || error.status !== 401) {
+          logger.error("FastSchema init error:", error);
+        }
+      }
+    })();
+
     try {
-      const authUser = await this.auth().me();
-      if (authUser) {
-        this._appState.authUser = authUser;
-        await this.sync();
-      }
-    } catch (error) {
-      // A 401 means the visitor is simply not signed in (guest) — an expected
-      // state during init, not an error. Only surface genuine failures
-      // (network, server errors, etc.).
-      if (!(error instanceof FsRequestError) || error.status !== 401) {
-        logger.error("FastSchema init error:", error);
-      }
+      await Promise.all([authFlow, this.fetchBrand()]);
     } finally {
       this._appState.initialized = true;
+    }
+  }
+
+  brand(): Brand {
+    return this._appState.brand ?? DEFAULT_BRAND;
+  }
+
+  // Fetches the public brand and merges it over the default. Never throws so a
+  // failed/absent endpoint just leaves the default brand in place.
+  private async fetchBrand() {
+    try {
+      const b = await this._request.get<Partial<Brand>>("/config/brand");
+      this._appState.brand = { ...DEFAULT_BRAND, ...pruneEmpty(b) };
+    } catch {
+      this._appState.brand = DEFAULT_BRAND;
     }
   }
 

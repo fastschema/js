@@ -14,6 +14,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fscommon/brand-logo.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fscommon/button-copy.tsx",
           "type": "registry:ui"
         },
@@ -48,6 +52,10 @@
         {
           "path": "src/fscommon/pop-confirm.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fscommon/sanitize-svg.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fscommon/schema-view.tsx",

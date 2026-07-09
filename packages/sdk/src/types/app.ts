@@ -8,10 +8,20 @@ export interface AppConfig {
   schemas: SchemaDefinition[];
 }
 
+// White-label branding served publicly so guests see the deployment's brand
+// on login/setup. Logo/favicon may be a URL, data-URI, or inline SVG string.
+export interface Brand {
+  name: string;
+  description: string;
+  logo: string;
+  favicon: string;
+}
+
 export interface AppState {
   initialized?: boolean;
   authUser?: User;
   appConfig?: AppConfig;
+  brand?: Brand;
   error?: Error;
 }
 
