@@ -102,6 +102,9 @@ export const LoginPage = ({
   }, [authUser, onRendered]);
 
   const socialProviders = methods?.providers ?? [];
+  // Show the password form unless the server explicitly disables local login
+  // (undefined = older server; default to showing it).
+  const showLocal = methods?.local !== false;
 
   return (
     <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
@@ -123,18 +126,22 @@ export const LoginPage = ({
                 <Loading />
               ) : (
                 <>
-                  <LoginLocalForm
-                    cliCarrier={cli}
-                    links={links}
-                    onLoginSuccess={onLoginSuccess}
-                    onLoginError={onLoginError}
-                  />
+                  {showLocal && (
+                    <LoginLocalForm
+                      cliCarrier={cli}
+                      links={links}
+                      onLoginSuccess={onLoginSuccess}
+                      onLoginError={onLoginError}
+                    />
+                  )}
 
                   {socialProviders.filter((p) => p !== "local").length > 0 && (
                     <>
-                      <FieldSeparator className="my-2">
-                        Or continue with
-                      </FieldSeparator>
+                      {showLocal && (
+                        <FieldSeparator className="my-2">
+                          Or continue with
+                        </FieldSeparator>
+                      )}
                       <LoginSocialButtons
                         providers={socialProviders}
                         cliCarrier={cli}

@@ -3,6 +3,9 @@ import { useFastSchema } from "fastschema/react";
 
 export interface AuthMethods {
   providers: string[];
+  // Whether the username/password form should be shown. When false, the login
+  // screen renders social buttons only (federated-only mode).
+  local: boolean;
   otp: boolean;
 }
 
