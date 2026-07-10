@@ -1,11 +1,11 @@
-import { LoaderIcon, SaveIcon } from "lucide-react";
-import { Fragment } from "react";
-
-import { Button } from "@/components/ui/button";
-
 import { FormErrors } from "../fsform/error";
 
 import { ContentEditContext } from "./context";
+import { useContentFormDirty } from "./use-content-form-dirty";
+import {
+  CONTENT_FORM_ID,
+  useSyncContentFormHandle,
+} from "./use-content-form-handle";
 import { useCreateContentForm } from "./use-create-content-form";
 
 import type { Entity, SchemaDefinition } from "fastschema";
@@ -17,81 +17,81 @@ export interface ContentFormProps {
   onSuccess?: (data: Entity) => void;
 }
 
+// A rejected submit leaves the offending control focused, so the user lands on
+// the message rather than hunting for it.
+const focusFirstInvalidControl = (form: HTMLFormElement) => {
+  const control = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+  control?.focus();
+};
+
 export const ContentForm = ({
   schemaDefinition: schemaDef,
   initialData,
   onSubmit,
   onSuccess,
 }: ContentFormProps) => {
-  const { form, formErrors, pkValue, label, view, zones, getField } =
-    useCreateContentForm({
-      schemaDef,
-      initialData,
-      withFiles: true,
-      withRelations: true,
-      onSubmit,
-      onSuccess,
-    });
+  const {
+    form,
+    formErrors,
+    isDirty,
+    isSubmitting,
+    canSubmit,
+    reset,
+    pkValue,
+    getField,
+    view,
+    zones,
+  } = useCreateContentForm({
+    schemaDef,
+    initialData,
+    withFiles: true,
+    withRelations: true,
+    onSubmit,
+    onSuccess,
+  });
+
+  useSyncContentFormHandle({
+    isDirty,
+    isSubmitting,
+    canSubmit,
+    hasErrors: formErrors.length > 0,
+    reset,
+  });
+  useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
 
   return (
-    <Fragment>
-      <ContentEditContext.Provider
-        value={{
-          form,
-          schemaDef,
-          pkValue,
-          getField,
+    <ContentEditContext.Provider
+      value={{
+        form,
+        schemaDef,
+        pkValue,
+        getField,
+      }}
+    >
+      <form
+        id={CONTENT_FORM_ID}
+        className="flex flex-1 flex-col"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const formElement = event.currentTarget;
+          await form.handleSubmit();
+          if (!form.state.isValid) {
+            focusFirstInvalidControl(formElement);
+          }
         }}
       >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col gap-1 px-1">
-              <h2 className="text-xl font-semibold tracking-tight">
-                {initialData ? `Edit ${label}` : `Create ${label}`}
-              </h2>
-              <p className="text-muted-foreground">
-                {initialData
-                  ? `Update the ${label} record.`
-                  : `Create a new ${label} record.`}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <FormErrors errors={formErrors} />
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-                children={([canSubmit, isSubmitting]) => (
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={
-                      !canSubmit || isSubmitting || formErrors.length > 0
-                    }
-                  >
-                    {isSubmitting ? (
-                      <Fragment>
-                        <LoaderIcon className="animate-spin" />
-                        <span>Saving...</span>
-                      </Fragment>
-                    ) : (
-                      <Fragment>
-                        <SaveIcon className="size-3.5" />
-                        <span>{initialData ? "Update" : "Create"}</span>
-                      </Fragment>
-                    )}
-                  </Button>
-                )}
-              />
-            </div>
+        {formErrors.length > 0 && (
+          <div className="mb-4">
+            <FormErrors errors={formErrors} />
           </div>
-
-          <div className="mt-5 px-1">{view.render({ zones })}</div>
-        </form>
-      </ContentEditContext.Provider>
-    </Fragment>
+        )}
+        {/* The layout view owns its own grid classes, so the column divider is
+            stretched to the page height from the outside: a short form would
+            otherwise leave the rule hanging halfway down. */}
+        <div className="flex flex-1 flex-col [&>div]:flex-1">
+          {view.render({ zones })}
+        </div>
+      </form>
+    </ContentEditContext.Provider>
   );
 };

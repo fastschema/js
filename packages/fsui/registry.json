@@ -26,6 +26,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fscommon/delete-confirm-dialog.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fscommon/dialog.tsx",
           "type": "registry:ui"
         },
@@ -55,7 +59,7 @@
         },
         {
           "path": "src/fscommon/sanitize-svg.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fscommon/schema-view.tsx",
@@ -63,7 +67,7 @@
         },
         {
           "path": "src/fscommon/schema.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fscommon/tab-dialog.tsx",
@@ -71,11 +75,11 @@
         },
         {
           "path": "src/fscommon/use-copy-to-clipboard.ts",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fscommon/utils.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         }
       ],
       "dependencies": [
@@ -85,6 +89,7 @@
       ],
       "registryDependencies": [
         "alert",
+        "alert-dialog",
         "button",
         "dialog",
         "field",
@@ -524,6 +529,14 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fslayout/page-header-meta.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/page-header.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fslayout/sidebar.tsx",
           "type": "registry:ui"
         },
@@ -533,6 +546,10 @@
         },
         {
           "path": "src/fslayout/theme-toggle.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/use-condensed-header.ts",
           "type": "registry:ui"
         }
       ],
@@ -588,15 +605,15 @@
         },
         {
           "path": "src/fsmedia/hooks/use-file-list.tsx",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/hooks/use-file-operations.ts",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/hooks/use-file-picker-tab.ts",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/index.tsx",
@@ -640,6 +657,14 @@
       "title": "FS Page Content Form",
       "description": "Content form with field renderers",
       "files": [
+        {
+          "path": "src/fspage-content-form/content-delete-action.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/content-form-actions.tsx",
+          "type": "registry:ui"
+        },
         {
           "path": "src/fspage-content-form/context.tsx",
           "type": "registry:ui"
@@ -710,15 +735,15 @@
         },
         {
           "path": "src/fspage-content-form/fields-v2/init.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/registry.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/validation.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/form.tsx",
@@ -730,11 +755,23 @@
         },
         {
           "path": "src/fspage-content-form/types.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/use-content-form-dirty.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/use-content-form-handle.ts",
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/use-create-content-form.tsx",
-          "type": "registry:hook"
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/use-publish-form-actions.ts",
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/zone.tsx",
@@ -744,6 +781,7 @@
       "dependencies": [
         "@tanstack/react-form",
         "date-fns",
+        "dequal",
         "lucide-react",
         "react-color",
         "sonner",
@@ -765,6 +803,7 @@
         "label",
         "popover",
         "select",
+        "separator",
         "switch",
         "textarea"
       ]
@@ -781,14 +820,18 @@
         },
         {
           "path": "src/fspage-content-list/hooks/use-content-list-columns.tsx",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/hooks/use-relation-content-columns.tsx",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/index.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-list/relation-badges.tsx",
           "type": "registry:ui"
         },
         {
@@ -800,8 +843,20 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-content-list/row-actions.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-list/use-content-delete.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-list/use-content-list-meta.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-content-list/utils.ts",
-          "type": "registry:lib"
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/uuid-cell.tsx",
@@ -819,7 +874,9 @@
         "@fastschema/fstable",
         "badge",
         "button",
-        "checkbox"
+        "checkbox",
+        "dropdown-menu",
+        "popover"
       ]
     },
     {
@@ -1302,10 +1359,6 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fstable/column-toggle.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fstable/common.tsx",
           "type": "registry:ui"
         },
@@ -1318,12 +1371,28 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fstable/table-empty-state.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/table-selection-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/table-skeleton.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/timestamp-cell.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fstable/toolbar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/use-fstable.ts",
-          "type": "registry:hook"
+          "type": "registry:ui"
         },
         {
           "path": "src/fstable/view-options.tsx",
@@ -1339,7 +1408,8 @@
         "button",
         "dropdown-menu",
         "input",
-        "select"
+        "select",
+        "skeleton"
       ]
     }
   ]

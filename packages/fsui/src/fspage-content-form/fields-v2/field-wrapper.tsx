@@ -1,3 +1,5 @@
+import { CircleAlert } from "lucide-react";
+
 import {
   Field,
   FieldDescription,
@@ -15,6 +17,17 @@ export interface FieldWrapperProps extends BaseFieldProps {
   extraLabel?: ReactNode;
 }
 
+// Validators may report either a plain string or a `{ message }` issue object.
+const errorMessages = (
+  errors: ({ message?: string } | string | undefined)[] | undefined,
+): string[] => {
+  const messages = (errors ?? []).flatMap((error) => {
+    const message = typeof error === "string" ? error : error?.message;
+    return message ? [message] : [];
+  });
+  return Array.from(new Set(messages));
+};
+
 export const FieldWrapper = ({
   fieldDef,
   fieldApi,
@@ -29,6 +42,7 @@ export const FieldWrapper = ({
   const isRequired = !fieldDef.optional;
   const hideLabel =
     hideLabelProp || (rendererOptions?.hide_form_label as boolean | undefined);
+  const messages = isInvalid ? errorMessages(fieldApi.state.meta.errors) : [];
 
   return (
     <Field data-invalid={isInvalid}>
@@ -44,7 +58,15 @@ export const FieldWrapper = ({
       )}
       {children}
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError errors={fieldApi.state.meta.errors} />}
+      {messages.length > 0 && (
+        <FieldError className="flex items-start gap-1.5">
+          <CircleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-3.5 shrink-0"
+          />
+          <span>{messages.join(". ")}</span>
+        </FieldError>
+      )}
     </Field>
   );
 };

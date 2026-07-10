@@ -3,19 +3,23 @@ import {
   useFastSchema,
   type RelationPickerProps,
 } from "fastschema/react";
-import { CirclePlusIcon } from "lucide-react";
-import { Fragment } from "react/jsx-runtime";
+import { CirclePlusIcon, Trash2Icon } from "lucide-react";
+import { Fragment, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   AlertError,
+  DeleteConfirmDialog,
   getGlobalLinkComponent,
   titleCase,
 } from "@/components/fsui/fscommon";
 import { FsFilter } from "@/components/fsui/fsfilter";
 import { FsTable } from "@/components/fsui/fstable/fstable";
+import { FsTableEmptyState } from "@/components/fsui/fstable/table-empty-state";
 
 import { useContentListColumns } from "./hooks/use-content-list-columns";
+import { useContentDelete } from "./use-content-delete";
+import { useContentListMeta } from "./use-content-list-meta";
 import { schemaError } from "./utils";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -38,6 +42,12 @@ export type ContentListProps<T extends Entity> = Omit<
   ) => void;
   onPaginationChange?: (page: number, limit: number) => void;
   createColumns?: (schema?: Schema) => ColumnDef<T>[];
+  /**
+   * Row and bulk delete. Off for the Users and Roles pages: they carry their own
+   * row actions, and their records are load-bearing (the last admin, a role
+   * still assigned to users) in ways the generic content API does not guard.
+   */
+  enableDelete?: boolean;
 };
 
 export const ContentList = <T extends Entity>({
@@ -49,81 +59,167 @@ export const ContentList = <T extends Entity>({
   onFilterChange,
   onPaginationChange,
   createColumns,
+  enableDelete = true,
 }: ContentListProps<T>) => {
   const Link = getGlobalLinkComponent();
   const { fastschema } = useFastSchema();
+  const [recordToDelete, setRecordToDelete] = useState<T | null>(null);
+  const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{
+    rows: T[];
+    clearSelection: () => void;
+  } | null>(null);
   const columns = useContentListColumns<T>({
     schemaName,
     createEditLink,
     createColumns,
+    onDeleteRecord: enableDelete ? setRecordToDelete : undefined,
   });
   const schema = fastschema.schema(schemaName, { strict: true });
   const label = titleCase(schemaName);
 
-  const { result, isLoading, isFetching, error } = useContentList<T>({
+  const { result, isLoading, isFetching, error, reFetch } = useContentList<T>({
     ...initialPagination,
     schemaName,
     filter,
+  });
+
+  useContentListMeta(schemaName, result?.total);
+
+  const { deleteRecord, deleteRecords, isDeleting } = useContentDelete({
+    schemaName,
+    onDeleted: reFetch,
   });
 
   if (error || !schema) {
     return <AlertError error={schemaError(schemaName, error)} />;
   }
 
+  const definition = schema.definition();
+  const primaryField = definition.primary_field ?? "id";
+  const recordLabel = (record: T) =>
+    String(record[definition.label_field ?? primaryField] ?? record[primaryField]);
+
+  const isFiltered = Boolean(filter);
+  const emptyState = isFiltered ? (
+    <FsTableEmptyState
+      variant="no-matches"
+      title="No records match the current filter"
+      description={`Nothing in ${label} satisfies the filter you applied.`}
+      action={
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onFilterChange?.(undefined)}
+        >
+          Clear filters
+        </Button>
+      }
+    />
+  ) : (
+    <FsTableEmptyState
+      variant="no-records"
+      title={`No ${label} records yet`}
+      description={`Create the first ${label} record to see it listed here.`}
+      action={
+        createButton || (
+          <Button
+            size="sm"
+            asChild
+          >
+            <Link href={`/content/${schemaName}/create`}>
+              <CirclePlusIcon />
+              Create {label}
+            </Link>
+          </Button>
+        )
+      }
+    />
+  );
+
   return (
     <Fragment>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-col gap-1 px-1">
-          <h2 className="text-xl font-semibold tracking-tight">{label} List</h2>
-          <p className="text-muted-foreground">
-            Manage your {label} entries here.
-          </p>
-        </div>
-      </div>
-      <div className="mt-5 px-1">
-        <FsTable
-          columns={columns}
-          data={result?.items ?? []}
-          isLoading={isLoading}
-          className={isFetching ? "pointer-events-none opacity-50" : ""}
-          pagination={{
-            itemsPerPage: result?.per_page ?? 10,
-            currentPage: result?.current_page || 1,
-            totalItems: result?.total || 0,
-            totalPages: result?.last_page || 1,
-            onChange: onPaginationChange,
-          }}
-          getRowId={(originalRow) => {
-            const pkColumn = schema?.definition().primary_field ?? "id";
-            return originalRow[pkColumn] as PKType;
-          }}
-          actions={{
-            left: (
-              <div className="flex items-center justify-center gap-2">
-                <FsFilter
-                  schema={schema?.definition()}
-                  value={filter}
-                  onChange={onFilterChange}
-                  storageKey={`content_${schemaName}`}
-                  persist="localStorage"
-                />
-                {createButton || (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    asChild
-                  >
-                    <Link href={`/content/${schemaName}/create`}>
-                      <CirclePlusIcon />
-                      Create
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            ),
-          }}
-        />
-      </div>
+      <FsTable
+        columns={columns}
+        data={result?.items ?? []}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        emptyState={emptyState}
+        bulkActions={
+          enableDelete
+            ? ({ rows, clearSelection }) => (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setBulkDeleteTarget({ rows, clearSelection })}
+                >
+                  <Trash2Icon className="size-3.5" />
+                  Delete
+                </Button>
+              )
+            : undefined
+        }
+        pagination={{
+          itemsPerPage: result?.per_page ?? 10,
+          currentPage: result?.current_page || 1,
+          totalItems: result?.total || 0,
+          totalPages: result?.last_page || 1,
+          onChange: onPaginationChange,
+        }}
+        getRowId={(originalRow) => originalRow[primaryField] as PKType}
+        actions={{
+          left: (
+            <FsFilter
+              schema={definition}
+              value={filter}
+              onChange={onFilterChange}
+              storageKey={`content_${schemaName}`}
+              persist="localStorage"
+            />
+          ),
+        }}
+      />
+
+      <DeleteConfirmDialog
+        open={recordToDelete !== null}
+        onOpenChange={(open) => !open && setRecordToDelete(null)}
+        title={`Delete ${label}?`}
+        description={
+          recordToDelete
+            ? `"${recordLabel(recordToDelete)}" will be removed.`
+            : ""
+        }
+        isPending={isDeleting}
+        onConfirm={async () => {
+          if (!recordToDelete) return;
+          const deleted = await deleteRecord(
+            recordToDelete[primaryField] as PKType,
+            recordLabel(recordToDelete),
+          );
+          if (deleted) {
+            setRecordToDelete(null);
+          }
+        }}
+      />
+
+      <DeleteConfirmDialog
+        open={bulkDeleteTarget !== null}
+        onOpenChange={(open) => !open && setBulkDeleteTarget(null)}
+        title={`Delete ${bulkDeleteTarget?.rows.length ?? 0} records?`}
+        description={`The selected ${label} records will be removed.`}
+        confirmLabel={`Delete ${bulkDeleteTarget?.rows.length ?? 0}`}
+        isPending={isDeleting}
+        onConfirm={async () => {
+          if (!bulkDeleteTarget) return;
+          const deleted = await deleteRecords(
+            bulkDeleteTarget.rows.map((row) => row[primaryField] as PKType),
+          );
+          if (deleted) {
+            bulkDeleteTarget.clearSelection();
+            setBulkDeleteTarget(null);
+          }
+        }}
+      />
     </Fragment>
   );
 };

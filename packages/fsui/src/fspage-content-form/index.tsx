@@ -1,6 +1,14 @@
 export * from "./form";
 
+export * from "./content-delete-action";
+
+export * from "./content-form-actions";
+
 export * from "./context";
+
+export * from "./use-content-form-dirty";
+
+export * from "./use-content-form-handle";
 
 export { ZoneRenderer } from "./zone";
 

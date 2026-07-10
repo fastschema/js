@@ -1,9 +1,11 @@
 import { flexRender, type Table } from "@tanstack/react-table";
-import { Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { FsTableHeaderResizer } from "./column-header";
+import { FsTableSkeleton } from "./table-skeleton";
+
+import type { ReactNode } from "react";
 
 export const FsTableHead = <TData,>({
   table,
@@ -15,12 +17,12 @@ export const FsTableHead = <TData,>({
   return (
     <div
       data-slot="table-header"
-      className={className}
+      className={cn("bg-muted/50", className)}
     >
       {table.getHeaderGroups().map((headerGroup) => (
         <div
           data-slot="table-header-row"
-          className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
+          className="border-b"
           key={headerGroup.id}
         >
           {headerGroup.headers.map((header, i) => {
@@ -67,37 +69,29 @@ export const FsTableBody = <TData,>({
       data-slot="table-body"
       className={cn("[&_div:last-child]:border-0", className)}
     >
-      {table.getRowModel().rows?.length ? (
-        table.getRowModel().rows.map((row) => {
-          return (
-            <div
-              key={row.id}
-              data-slot="table-row"
-              data-state={row.getIsSelected() && "selected"}
-              className="hover:bg-muted/50 data-[state=selected]:bg-muted odd:bg-background even:bg-muted/40 border-b transition-colors"
-            >
-              {row.getVisibleCells().map((cell) => (
-                <div
-                  data-slot="table-cell"
-                  className="inline-flex items-center p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
-                  key={cell.id}
-                  style={{
-                    width: `calc(var(--col-${cell.column.id}-size) * 1px)`,
-                  }}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </div>
-              ))}
-            </div>
-          );
-        })
-      ) : (
-        <div className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors">
-          <div className="p-2 text-center align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]">
-            No results.
+      {table.getRowModel().rows.map((row) => {
+        return (
+          <div
+            key={row.id}
+            data-slot="table-row"
+            data-state={row.getIsSelected() && "selected"}
+            className="hover:bg-muted/50 data-[state=selected]:bg-muted odd:bg-background even:bg-muted/40 border-b transition-colors"
+          >
+            {row.getVisibleCells().map((cell) => (
+              <div
+                data-slot="table-cell"
+                className="inline-flex items-center p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
+                key={cell.id}
+                style={{
+                  width: `calc(var(--col-${cell.column.id}-size) * 1px)`,
+                }}
+              >
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </div>
+            ))}
           </div>
-        </div>
-      )}
+        );
+      })}
     </div>
   );
 };
@@ -154,20 +148,47 @@ export const FsTableWrapper = <TData,>({
   columnSizeVars,
   className,
   isLoading,
+  isFetching,
+  emptyState,
+  selectionBar,
+  skeletonRows,
 }: {
   table: Table<TData>;
   columnSizeVars: Record<string, number>;
   className?: string;
   isLoading?: boolean;
+  isFetching?: boolean;
+  emptyState?: ReactNode;
+  selectionBar?: ReactNode;
+  skeletonRows?: number;
 }) => {
+  const isEmpty = !isLoading && table.getRowModel().rows.length === 0;
+
   return (
-    <div className={cn("w-full rounded-md border", className)}>
+    <div
+      className={cn(
+        "relative w-full overflow-hidden rounded-md border",
+        className,
+      )}
+    >
+      {/* Staleness is communicated here rather than by dimming the rows, which
+          repainted the whole viewport on every page, sort and filter change. It
+          floats on the top edge so an idle table has no stray rule above it. */}
+      {isFetching && !isLoading && (
+        <div
+          aria-hidden="true"
+          className="bg-muted absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden"
+        >
+          <div className="bg-primary animate-fs-indeterminate h-full w-1/3" />
+        </div>
+      )}
       <div
         data-slot="table-container"
+        // Horizontal scroll only: the table grows to its natural height and the
+        // page scrolls. While loading, the skeleton spans the visible width, so
+        // the wide header must not be allowed to raise a scrollbar over it.
         className={cn(
-          "relative w-full",
-          // During load the body is replaced by a centered spinner; suppress the
-          // horizontal scrollbar the wide header would otherwise trigger.
+          "relative mb-px w-full",
           isLoading ? "overflow-x-hidden" : "overflow-x-auto",
         )}
       >
@@ -181,18 +202,20 @@ export const FsTableWrapper = <TData,>({
           }}
         >
           <FsTableHead table={table} />
-          {!isLoading && <FsTableBody table={table} />}
+          {isLoading ? (
+            <FsTableSkeleton
+              table={table}
+              rows={skeletonRows}
+            />
+          ) : (
+            <FsTableBody table={table} />
+          )}
         </div>
       </div>
-      {/* The spinner sits outside the horizontal scroll container so it spans
-          the visible width and never widens the table (no stray scrollbar),
-          while the header above stays visible during load. */}
-      {isLoading && (
-        <div className="text-muted-foreground flex items-center justify-center gap-2 p-6">
-          <Loader2 className="size-4 animate-spin" />
-          <span className="text-sm">Loading...</span>
-        </div>
-      )}
+      {/* Outside the horizontal scroll box so it centres on the visible width
+          instead of the full table width. */}
+      {isEmpty && emptyState}
+      {selectionBar}
     </div>
   );
 };

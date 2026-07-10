@@ -4,5 +4,8 @@ export * from "./menu";
 export * from "./nav-main";
 export * from "./nav-secondary";
 export * from "./nav-user";
+export * from "./page-header";
+export * from "./page-header-meta";
 export * from "./sidebar";
 export * from "./store";
+export * from "./use-condensed-header";

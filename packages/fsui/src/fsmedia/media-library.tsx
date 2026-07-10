@@ -1,7 +1,7 @@
 
 import { useContentList } from "fastschema/react";
 import { Loader2 } from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 
 import { AlertError } from "@/components/fsui/fscommon";
 
@@ -36,6 +36,8 @@ export interface MediaLibraryProps {
   mode?: "page" | "modal";
   selectionMode?: "single" | "multiple";
   selectedFiles?: FsFile[];
+  /** Reports the size of the whole library, so the page header can state it. */
+  onTotalChange?: (total: number) => void;
 }
 
 const typeMap: Record<FileTypeFilter, string> = {
@@ -59,6 +61,7 @@ export function MediaLibrary({
   mode = "page",
   selectionMode = "single",
   selectedFiles: controlledSelectedFiles,
+  onTotalChange,
 }: MediaLibraryProps) {
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<FileListViewMode>("grid");
@@ -120,6 +123,13 @@ export function MediaLibrary({
       filter: combinedFilter,
       sort,
     });
+
+  const total = result?.total;
+  useEffect(() => {
+    if (total !== undefined) {
+      onTotalChange?.(total);
+    }
+  }, [total, onTotalChange]);
 
   const { handleUpload, handleDelete, handleRegisterURL } = useFileOperations({
     selectionMode,

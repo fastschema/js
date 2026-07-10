@@ -7,7 +7,9 @@ import {
 } from "fastschema";
 
 import { ContentEditContext } from "../fspage-content-form";
+import { CONTENT_FORM_ID } from "../fspage-content-form/use-content-form-handle";
 import { useCreateContentForm } from "../fspage-content-form/use-create-content-form";
+import { usePublishFormActions } from "../fspage-content-form/use-publish-form-actions";
 
 import { AccessRoles } from "./_components/access-roles";
 import { AccountInfo } from "./_components/account-info";
@@ -46,6 +48,11 @@ export const UserEditPage = ({
     },
   });
 
+  usePublishFormActions(
+    form as unknown as UseFormReturnOnChangeType,
+    Boolean(pkValue),
+  );
+
   return (
     <ContentEditContext.Provider
       value={{
@@ -56,6 +63,7 @@ export const UserEditPage = ({
       }}
     >
       <form
+        id={CONTENT_FORM_ID}
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit();

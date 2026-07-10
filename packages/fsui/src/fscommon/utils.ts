@@ -13,6 +13,12 @@ export const slugToTitle = (str: string) => {
   return titleCase(str.replace(/[-_]/g, " "));
 };
 
+// Middle-truncate keeps the recognizable head and the distinguishing tail.
+// A trailing ellipsis would hide the unique part of time-ordered UUIDv7, whose
+// leading characters encode a shared timestamp.
+export const shortenUuid = (value: string): string =>
+  value.length > 12 ? `${value.slice(0, 5)}..${value.slice(-5)}` : value;
+
 /**
  * Inserts an item into an array before the target index, or appends if not found.
  */
