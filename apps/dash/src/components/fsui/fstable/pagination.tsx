@@ -29,7 +29,7 @@ export function FsTablePagination<TData>({
   minimal = false,
 }: FsTablePaginationProps<TData>) {
   return (
-    <div className="flex items-center justify-between gap-1">
+    <div className="flex flex-wrap items-center justify-between gap-1">
       {!minimal && (
         <div className="text-muted-foreground min-w-24 flex-1 text-sm">
           {table.getFilteredSelectedRowModel().rows.length} /

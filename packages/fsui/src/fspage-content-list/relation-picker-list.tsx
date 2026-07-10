@@ -125,66 +125,74 @@ export const RelationPickerList = forwardRef<
     const firstHeaderGroup = table.getHeaderGroups()[0];
     const firstHeaderCol = firstHeaderGroup?.headers[0];
     return (
+      // The table below is laid out at the sum of its column widths, which is
+      // wider than the panel on a narrow screen. Without this scroll container
+      // the dialog clips it instead of letting the user reach it.
       <div
-        data-slot="table"
-        className="flex h-full min-h-0 w-full flex-1 flex-col"
-        style={{
-          ...columnSizeVars,
-          width: table.getTotalSize(),
-          minWidth: "100%",
-        }}
+        data-slot="table-container"
+        className="h-full min-w-0 overflow-x-auto"
       >
         <div
-          data-slot="table-header"
-          className="bg-sidebar"
+          data-slot="table"
+          className="flex h-full min-h-0 w-full flex-1 flex-col"
+          style={{
+            ...columnSizeVars,
+            width: table.getTotalSize(),
+            minWidth: "100%",
+          }}
         >
           <div
-            data-slot="table-header-row"
-            className="hover:bg-muted/50 data-[state=selected]:bg-muted flex items-center justify-between border-b px-2 py-1 transition-colors"
+            data-slot="table-header"
+            className="bg-sidebar"
           >
-            <div data-slot="table-header-cell">
-              {flexRender(
-                firstHeaderCol.column.columnDef.header,
-                firstHeaderCol.getContext(),
-              )}
-            </div>
             <div
-              data-slot="table-header-cell"
-              className="flex items-center gap-2"
+              data-slot="table-header-row"
+              className="hover:bg-muted/50 data-[state=selected]:bg-muted flex items-center justify-between border-b px-2 py-1 transition-colors"
             >
-              {label}
-              <span>
-                ({query.result?.total || 0} item
-                {(query.result?.total || 0) === 1 ? "" : "s"})
-              </span>
-            </div>
-            <div data-slot="table-header-cell">
-              <FsFilter
-                schema={schema?.definition()}
-                value={filter}
-                onChange={(f) => setFilter(f || {})}
-                storageKey={`content_${schemaName}`}
-                iconOnly
-              />
+              <div data-slot="table-header-cell">
+                {flexRender(
+                  firstHeaderCol.column.columnDef.header,
+                  firstHeaderCol.getContext(),
+                )}
+              </div>
+              <div
+                data-slot="table-header-cell"
+                className="flex items-center gap-2"
+              >
+                {label}
+                <span>
+                  ({query.result?.total || 0} item
+                  {(query.result?.total || 0) === 1 ? "" : "s"})
+                </span>
+              </div>
+              <div data-slot="table-header-cell">
+                <FsFilter
+                  schema={schema?.definition()}
+                  value={filter}
+                  onChange={(f) => setFilter(f || {})}
+                  storageKey={`content_${schemaName}`}
+                  iconOnly
+                />
+              </div>
             </div>
           </div>
-        </div>
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col",
-            query.isFetching ? "pointer-events-none opacity-50" : "",
-          )}
-        >
-          <div className="flex flex-1 flex-col overflow-y-auto p-0">
-            <FsTableBody table={table} />
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col",
+              query.isFetching ? "pointer-events-none opacity-50" : "",
+            )}
+          >
+            <div className="flex flex-1 flex-col overflow-y-auto p-0">
+              <FsTableBody table={table} />
+            </div>
           </div>
-        </div>
-        <div className="bg-sidebar flex items-end justify-between border-t px-3 py-2">
-          {actions}
-          <FsTablePagination
-            table={table}
-            minimal
-          />
+          <div className="bg-sidebar flex items-end justify-between border-t px-3 py-2">
+            {actions}
+            <FsTablePagination
+              table={table}
+              minimal
+            />
+          </div>
         </div>
       </div>
     );

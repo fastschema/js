@@ -53,7 +53,7 @@ export function FileToolbar({
           />
         </div>
       </div>
-      <div className="flex w-full items-center gap-4 md:w-auto">
+      <div className="flex w-full flex-wrap items-center gap-4 md:w-auto md:flex-nowrap">
         <ToggleGroup
           type="single"
           value={fileTypeFilter}

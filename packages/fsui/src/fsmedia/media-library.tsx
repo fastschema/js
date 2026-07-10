@@ -190,7 +190,7 @@ export function MediaLibrary({
 
   if (mode === "modal") {
     return (
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr,350px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_350px]">
         <div className="flex flex-col overflow-hidden border-r">
           <div className="flex-1 overflow-y-auto p-4">
             {isLoading ? (
@@ -246,7 +246,7 @@ export function MediaLibrary({
       {urlDialog}
       <div className="p-4">{toolbar}</div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr,350px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_350px]">
         <div className="flex flex-col overflow-hidden border-r">
           {showUploadOnTop && (
             <div className="flex-shrink-0 border-b p-4">

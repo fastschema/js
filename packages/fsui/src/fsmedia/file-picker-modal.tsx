@@ -114,7 +114,7 @@ export function FilePickerModal({
       hideCloseButton={true}
       contentClassName="h-[90vh] md:h-[90vh] md:max-h-[90vh] lg:h-[90vh] max-h-[90vh] sm:max-w-[90vw] lg:max-w-[1400px]"
       title={
-        <div className="flex w-full items-center gap-4">
+        <div className="flex w-full flex-wrap items-center gap-4">
           {tab.isEditMode && (
             <Tabs
               value={tab.activeTab}
@@ -126,7 +126,7 @@ export function FilePickerModal({
               </TabsList>
             </Tabs>
           )}
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <FileToolbar
               search={tab.search}
               onSearchChange={tab.setSearch}
@@ -147,8 +147,10 @@ export function FilePickerModal({
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
           style={{ height: "80vh", maxHeight: "80vh" }}
         >
-          <div className="flex min-h-0 flex-1 overflow-hidden">
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden border-r">
+          {/* The details pane only earns a column of its own once the dialog is
+              wide enough for both; below that it stacks under the browser. */}
+          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_350px]">
+            <div className="flex min-w-0 flex-col overflow-hidden lg:border-r">
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {tab.isLoading ? (
                   <Loading />
@@ -176,7 +178,7 @@ export function FilePickerModal({
                 )}
               </div>
             </div>
-            <aside className="flex w-[350px] flex-shrink-0 flex-col overflow-hidden border-l">
+            <aside className="flex min-w-0 flex-col overflow-hidden border-t lg:border-t-0 lg:border-l">
               <FileDetails
                 file={tab.selectedFile}
                 onDelete={tab.handleDelete}
