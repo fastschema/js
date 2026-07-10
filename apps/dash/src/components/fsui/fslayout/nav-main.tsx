@@ -8,6 +8,13 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
@@ -15,11 +22,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
 
 import {
   isActiveSidebarMenuItem,
+  MenuFlyoutItems,
   NestedMenuItem,
   type MenuGroupData,
   type MenuItemData,
@@ -35,11 +44,42 @@ const CollapsibleMenuGroup = ({
   isMobile?: boolean;
 }) => {
   const Link = getGlobalLinkComponent();
+  const { state } = useSidebar();
   const isActive = isActiveSidebarMenuItem(item, currentUrl);
   const [open, setOpen] = useState(isActive);
   useEffect(() => {
     setOpen(isActive);
   }, [isActive]);
+
+  // Collapsed to icons, the submenu is hidden. Reach it through a flyout rather
+  // than leaving the icon inert.
+  if (state === "collapsed" && !isMobile && item.items?.length) {
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              tooltip={item.title}
+              isActive={isActive}
+              className="cursor-pointer"
+            >
+              {item.icon && <item.icon />}
+              <span>{item.title}</span>
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="right"
+            align="start"
+            className="min-w-48"
+          >
+            <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <MenuFlyoutItems items={item.items} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    );
+  }
 
   return (
     <Collapsible

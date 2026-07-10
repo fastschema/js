@@ -16,7 +16,7 @@ test('nested Content menu survives icon mode', async ({
   await page.waitForLoadState('networkidle');
 
   await page
-    .locator('[data-slot="sidebar-footer"] [data-slot="sidebar-trigger"]')
+    .locator('[data-slot="sidebar-trigger"]')
     .click();
 
   const sidebar = page.locator('[data-slot="sidebar"]').first();

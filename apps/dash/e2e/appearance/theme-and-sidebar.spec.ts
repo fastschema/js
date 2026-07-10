@@ -69,10 +69,7 @@ test.describe('Sidebar', () => {
     const sidebar = page.locator('[data-slot="sidebar"]').first();
     await expect(sidebar).toHaveAttribute('data-state', 'expanded');
 
-    // The toggle now lives in the sidebar footer, not in the page header.
-    await page
-      .locator('[data-slot="sidebar-footer"] [data-slot="sidebar-trigger"]')
-      .click();
+    await page.locator('[data-slot="sidebar-trigger"]').click();
 
     await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
     await expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
@@ -126,12 +123,62 @@ test.describe('Sidebar', () => {
     await page.mouse.move(900, box.y + 200, { steps: 10 });
     await page.mouse.up();
 
+    // The stale drag flag would swallow this click.
     const sidebar = page.locator('[data-slot="sidebar"]').first();
-    await page.keyboard.press('Control+b');
-    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
-
-    await rail.click({ force: true });
     await expect(sidebar).toHaveAttribute('data-state', 'expanded');
+    await rail.click({ force: true });
+    await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+  });
+
+  test('hides the resize rail once there is no width to drag', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto('/dash/');
+    await page.waitForLoadState('networkidle');
+
+    const rail = page.locator('[data-slot="sidebar-rail"]');
+    await expect(rail).toBeVisible();
+    await expect(rail).toHaveCSS('cursor', 'col-resize');
+
+    await page.locator('[data-slot="sidebar-trigger"]').click();
+    await expect(rail).toBeHidden();
+  });
+
+  test('opens a flyout for a collapsed menu that has children', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto('/dash/');
+    await page.waitForLoadState('networkidle');
+
+    // Wait for the schema-driven Content menu to appear.
+    const content = page.getByRole('button', { name: 'Content', exact: true });
+    await content.waitFor();
+
+    await page.locator('[data-slot="sidebar-trigger"]').click();
+    await expect(page.locator('[data-slot="sidebar"]').first()).toHaveAttribute(
+      'data-collapsible',
+      'icon',
+    );
+
+    // Collapsed, the submenu is hidden; without the flyout this click is inert.
+    await content.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('turns the schema search into an icon that opens beside the rail', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto('/dash/');
+    await page.waitForLoadState('networkidle');
+
+    await page.locator('[data-slot="sidebar-trigger"]').click();
+    const searchButton = page.getByRole('button', { name: 'Search schemas' });
+    await expect(searchButton).toBeVisible();
+
+    await searchButton.click();
+    const input = page.getByPlaceholder('Search schemas...');
+    await expect(input).toBeVisible();
+    await expect(input).toBeFocused();
   });
 
   test('a click on the rail does not drift the width', async ({

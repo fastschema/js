@@ -21,7 +21,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
@@ -140,11 +139,6 @@ export function NavUser() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </SidebarMenuItem>
-      {/* The mobile sidebar is an overlay, so its own toggle would sit on top of
-          the thing it closes. The header keeps that trigger instead. */}
-      <SidebarMenuItem className="hidden md:flex md:justify-center">
-        <SidebarTrigger className="cursor-pointer" />
       </SidebarMenuItem>
     </SidebarMenu>
   );

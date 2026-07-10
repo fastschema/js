@@ -1,4 +1,5 @@
 import { ChevronRight, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { Fragment } from "react";
 
 import {
   Collapsible,
@@ -9,6 +10,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -60,6 +64,45 @@ export const isActiveSidebarMenuItem = (
   }
 
   return false;
+};
+
+/**
+ * The same tree, rendered inside a dropdown. A collapsed sidebar hides its
+ * submenus, so an icon with children would otherwise be a dead click; this is
+ * what the icon opens instead.
+ */
+export const MenuFlyoutItems = ({ items }: { items: MenuItemData[] }) => {
+  const Link = getGlobalLinkComponent();
+
+  return (
+    <Fragment>
+      {items.map((item) =>
+        item.items?.length ? (
+          <DropdownMenuSub key={item.title}>
+            <DropdownMenuSubTrigger className="cursor-pointer">
+              {item.title}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <MenuFlyoutItems items={item.items} />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : (
+          <DropdownMenuItem
+            key={item.url ?? item.title}
+            asChild
+            className="cursor-pointer"
+          >
+            <Link
+              href={item.url}
+              title={item.title}
+            >
+              {item.title}
+            </Link>
+          </DropdownMenuItem>
+        ),
+      )}
+    </Fragment>
+  );
 };
 
 // Recursive component to render nested menu items

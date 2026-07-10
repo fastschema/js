@@ -9,6 +9,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useSidebar } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 import { buildContentMenuItems } from "./content-menu-grouping";
 
@@ -30,6 +32,10 @@ export const SchemaSearchCommand = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = getGlobalNavigateFunction();
+  const { state, isMobile } = useSidebar();
+  // Collapsed to icons there is no room for the input, so the header shows a
+  // magnifier and the whole combobox opens beside it.
+  const iconMode = state === "collapsed" && !isMobile;
 
   // Flatten the grouped menu tree into a single ordered list of schema leaves.
   // The dropdown is a flat search list (no headings) for a clean, uniform
@@ -60,6 +66,14 @@ export const SchemaSearchCommand = ({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // In icon mode the input only exists once the panel is open, so focus it then
+  // rather than at the moment the shortcut fires.
+  useEffect(() => {
+    if (open) {
+      inputRef.current?.focus();
+    }
+  }, [open]);
 
   // Close the dropdown when clicking outside the combobox.
   useEffect(() => {
@@ -94,48 +108,72 @@ export const SchemaSearchCommand = ({
     </CommandItem>
   );
 
+  const inputRow = (
+    <div className="border-sidebar-border bg-background focus-within:ring-ring/40 flex h-8 w-full items-center gap-2 rounded-md border px-2 focus-within:ring-2">
+      <Search className="text-muted-foreground size-4 shrink-0" />
+      <CommandPrimitive.Input
+        ref={inputRef}
+        value={query}
+        onValueChange={(value) => {
+          setQuery(value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        placeholder="Search schemas..."
+        className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-hidden"
+      />
+      {query ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => {
+            setQuery("");
+            inputRef.current?.focus();
+          }}
+          className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+        >
+          <X className="size-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+
   return (
     <CommandPrimitive
       ref={containerRef}
       // mx-2 matches the logo button's horizontal padding so the input's left
       // edge lines up with the logo content (header p-2 + button p-2).
-      className="relative mx-2"
+      className={cn("relative", iconMode ? "flex justify-center" : "mx-2")}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           setOpen(false);
         }
       }}
     >
-      <div className="border-sidebar-border bg-background focus-within:ring-ring/40 flex h-8 w-full items-center gap-2 rounded-md border px-2 focus-within:ring-2">
-        <Search className="text-muted-foreground size-4 shrink-0" />
-        <CommandPrimitive.Input
-          ref={inputRef}
-          value={query}
-          onValueChange={(value) => {
-            setQuery(value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          placeholder="Search schemas..."
-          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-hidden"
-        />
-        {query ? (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery("");
-              inputRef.current?.focus();
-            }}
-            className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
-          >
-            <X className="size-4" />
-          </button>
-        ) : null}
-      </div>
+      {iconMode ? (
+        <button
+          type="button"
+          aria-label="Search schemas"
+          title="Search schemas"
+          onClick={() => setOpen((value) => !value)}
+          className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex size-8 cursor-pointer items-center justify-center rounded-md"
+        >
+          <Search className="size-4" />
+        </button>
+      ) : (
+        inputRow
+      )}
 
       {open ? (
-        <div className="bg-popover text-popover-foreground absolute top-[calc(100%+0.25rem)] left-0 z-50 w-full overflow-hidden rounded-md border shadow-md">
+        <div
+          className={cn(
+            "bg-popover text-popover-foreground absolute z-50 overflow-hidden rounded-md border shadow-md",
+            iconMode
+              ? "top-0 left-full ml-2 w-64"
+              : "top-[calc(100%+0.25rem)] left-0 w-full",
+          )}
+        >
+          {iconMode ? <div className="p-1">{inputRow}</div> : null}
           <CommandList className="[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
             <CommandEmpty>No schemas found.</CommandEmpty>
             <CommandGroup>{leaves.map(renderItem)}</CommandGroup>

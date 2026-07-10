@@ -171,6 +171,7 @@ function SidebarProvider({
       <TooltipProvider delayDuration={0}>
         <div
           data-slot="sidebar-wrapper"
+          data-resizing={isResizing}
           style={
             {
               "--sidebar-width": width ? `${width}px` : SIDEBAR_WIDTH,
@@ -180,6 +181,8 @@ function SidebarProvider({
           }
           className={cn(
             "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full",
+            // Hold the resize cursor even when the pointer runs ahead of the rail.
+            "data-[resizing=true]:cursor-col-resize data-[resizing=true]:select-none",
             className,
           )}
           {...props}
@@ -420,14 +423,20 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
         }
         toggleSidebar();
       }}
-      title="Toggle Sidebar"
+      title="Drag to resize"
       className={cn(
-        "hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "hover:group-data-[collapsible=offcanvas]:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        // `!` because styles.css sets `button { cursor: pointer }` outside any
+        // cascade layer, which beats an ordinary utility whatever its specificity.
+        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 cursor-col-resize! group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex",
+        // The rail is a wide hit target; only this hairline is drawn, and only
+        // while the pointer is on it or a drag is under way.
+        "after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:transition-colors",
+        // `!` on the drag colour: Tailwind orders `hover:` after `group-data-*`,
+        // so an unforced rule would keep the hover tint for the whole drag.
+        "hover:after:bg-sidebar-border group-data-[resizing=true]:after:bg-primary!",
+        // Collapsed to icons there is no width to drag, and a resize affordance
+        // on an edge that cannot move is a lie. The footer button expands it.
+        "group-data-[state=collapsed]:hidden",
         className,
       )}
       {...props}
