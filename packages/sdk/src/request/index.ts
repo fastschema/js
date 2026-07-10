@@ -14,6 +14,7 @@ export * from "./base";
 
 export class FsRequest implements IRequest {
   private _baseApiUrl: string;
+  private _refreshInFlight?: Promise<boolean>;
   public getAuthToken: FsRequestOption["getAuthToken"];
 
   constructor(
@@ -36,6 +37,41 @@ export class FsRequest implements IRequest {
 
   baseUrl = () => this._baseUrl;
   baseApiUrl = () => this._baseApiUrl;
+
+  /**
+   * Collapses concurrent refresh attempts into a single call. The server
+   * rotates the refresh token and drops the old session, so a second refresh
+   * racing the first would present a token that no longer exists and log the
+   * user out right after a successful refresh.
+   */
+  private refreshAuthTokenOnce(): Promise<boolean> {
+    const refreshAuthToken = this.option.refreshAuthToken;
+    if (!refreshAuthToken) {
+      return Promise.resolve(false);
+    }
+
+    if (!this._refreshInFlight) {
+      const pending = (async () => {
+        try {
+          return await refreshAuthToken();
+        } catch {
+          return false;
+        }
+      })();
+
+      this._refreshInFlight = pending;
+      // Compare identity before clearing: a callback that rejects synchronously
+      // settles `pending` before the assignment above runs, and an unguarded
+      // reset would then wipe the promise of the next refresh instead.
+      void pending.finally(() => {
+        if (this._refreshInFlight === pending) {
+          this._refreshInFlight = undefined;
+        }
+      });
+    }
+
+    return this._refreshInFlight;
+  }
 
   /**
    * @internal Implementation detail of {@link createRequest}; not intended for
@@ -160,9 +196,10 @@ export class FsRequest implements IRequest {
       if (
         response.status === 401 &&
         !isRetry &&
+        !init?.skipAuthRefresh &&
         this.option.refreshAuthToken
       ) {
-        const refreshed = await this.option.refreshAuthToken();
+        const refreshed = await this.refreshAuthTokenOnce();
         if (refreshed) {
           // Retry the request with new token
           return this.createRequest<TResult, TData>(method, url, init, true);

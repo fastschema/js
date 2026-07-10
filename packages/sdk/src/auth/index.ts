@@ -1,3 +1,5 @@
+import { FsRequestError } from "../request/base";
+
 import { parseUserInfo } from "./base";
 
 import type { AuthData } from "./base";
@@ -53,6 +55,7 @@ export class Auth {
       try {
         await this.request.post<boolean>(`/auth/logout`, {
           data: { refresh_token: refreshToken },
+          skipAuthRefresh: true,
         });
       } catch {
         // Ignore errors - we still want to clear local state
@@ -120,16 +123,37 @@ export class Auth {
     return this.authData;
   }
 
-  // Refresh access token using refresh token
+  // Refresh access token using refresh token.
+  // Resolves to undefined instead of throwing when the session is definitively
+  // gone, so callers can tell "signed out" apart from "server unreachable".
   async refreshToken(): Promise<AuthData | undefined> {
     const refreshToken = await this.store.getRefreshToken();
     if (!refreshToken) {
       return undefined;
     }
 
-    const response = await this.request.post<AuthData>(`/auth/token/refresh`, {
-      data: { refresh_token: refreshToken },
-    });
+    let response: AuthData;
+    try {
+      response = await this.request.post<AuthData>(`/auth/token/refresh`, {
+        data: { refresh_token: refreshToken },
+        skipAuthRefresh: true,
+      });
+    } catch (error) {
+      const status =
+        error instanceof FsRequestError ? error.status : undefined;
+
+      // A 4xx means the refresh token was rotated, revoked or expired: keeping
+      // it around can only produce more rejected refreshes. A 5xx or a network
+      // failure says nothing about the token, so the session is left intact.
+      if (status !== undefined && status < 500) {
+        this.authData = undefined;
+        await this.store.clearToken();
+        await this.store.clearRefreshToken();
+        return undefined;
+      }
+
+      throw error;
+    }
 
     this.authData = {
       ...parseUserInfo(response.token),

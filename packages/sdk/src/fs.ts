@@ -15,6 +15,12 @@ import type { AppConfig, AppState, Brand, Entity } from "./types/app";
 export interface FastSchemaBaseOptions {
   request?: FsRequest;
   authKey?: string;
+  /**
+   * Called once when a session that used to be valid can no longer be
+   * refreshed. Not called for guests, and not called when the refresh only
+   * failed because the server was unreachable.
+   */
+  onAuthExpired?: () => void;
 }
 
 export interface FastSchemaOptionsWithAuthStore extends FastSchemaBaseOptions {
@@ -85,10 +91,19 @@ export class FastSchema {
     // Set up automatic token refresh on 401 errors
     if (this._request instanceof FsRequest) {
       this._request.setRefreshAuthToken(async () => {
+        // Read the stored refresh token first: a guest never had one, and must
+        // not be told their session expired just because a 401 went by.
+        const hadRefreshToken = !!(await this._authStore.getRefreshToken());
+
         try {
           const result = await this._auth.refreshToken();
+          if (!result && hadRefreshToken) {
+            this._opts.onAuthExpired?.();
+          }
           return !!result;
         } catch {
+          // Server or network failure. The session may still be good, so the
+          // request just fails and the user stays signed in.
           return false;
         }
       });
