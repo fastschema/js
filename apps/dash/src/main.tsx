@@ -2,10 +2,15 @@ import "./styles.css";
 
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { FastSchema } from "fastschema";
+import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 import { initializeFieldRenderers } from "@/components/fsui/fspage-content-form/fields-v2";
+import {
+  notifySessionExpired,
+  SessionExpiredDialog,
+} from "@/components/session-expired-dialog";
 
 import { appBaseUrl } from "./lib/api-base-url";
 import reportWebVitals from "./lib/report-web-vitals";
@@ -13,6 +18,7 @@ import { routeTree } from "./routes/_routes";
 
 const fastschema = new FastSchema(appBaseUrl, {
   authUseXAuthTokenHeader: true,
+  onAuthExpired: notifySessionExpired,
 });
 
 initializeFieldRenderers();
@@ -40,10 +46,18 @@ if (rootElement && !rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(
     <StrictMode>
-      <RouterProvider
-        router={router}
-        context={{ fastschema }}
-      />
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <RouterProvider
+          router={router}
+          context={{ fastschema }}
+        />
+        <SessionExpiredDialog />
+      </ThemeProvider>
     </StrictMode>,
   );
 }
