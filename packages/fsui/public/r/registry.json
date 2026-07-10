@@ -555,6 +555,7 @@
       ],
       "dependencies": [
         "lucide-react",
+        "next-themes",
         "zustand"
       ],
       "registryDependencies": [
@@ -784,12 +785,14 @@
         "lucide-react",
         "react-color",
         "sonner",
-        "zod"
+        "zod",
+        "zustand"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fseditor",
         "@fastschema/fsform",
+        "@fastschema/fslayout",
         "@fastschema/fsmedia",
         "@fastschema/fspage-content-list",
         "badge",
@@ -865,17 +868,20 @@
       "dependencies": [
         "@tanstack/react-table",
         "lucide-react",
-        "sonner"
+        "sonner",
+        "zustand"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fsfilter",
+        "@fastschema/fslayout",
         "@fastschema/fstable",
         "badge",
         "button",
         "checkbox",
         "dropdown-menu",
-        "popover"
+        "popover",
+        "skeleton"
       ]
     },
     {
@@ -1340,7 +1346,6 @@
       "registryDependencies": [
         "@fastschema/fspage-content-form",
         "avatar",
-        "button",
         "card",
         "field",
         "input",

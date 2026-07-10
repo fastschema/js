@@ -10,12 +10,14 @@
     "lucide-react",
     "react-color",
     "sonner",
-    "zod"
+    "zod",
+    "zustand"
   ],
   "registryDependencies": [
     "@fastschema/fscommon",
     "@fastschema/fseditor",
     "@fastschema/fsform",
+    "@fastschema/fslayout",
     "@fastschema/fsmedia",
     "@fastschema/fspage-content-list",
     "badge",

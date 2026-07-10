@@ -6,17 +6,20 @@
   "dependencies": [
     "@tanstack/react-table",
     "lucide-react",
-    "sonner"
+    "sonner",
+    "zustand"
   ],
   "registryDependencies": [
     "@fastschema/fscommon",
     "@fastschema/fsfilter",
+    "@fastschema/fslayout",
     "@fastschema/fstable",
     "badge",
     "button",
     "checkbox",
     "dropdown-menu",
-    "popover"
+    "popover",
+    "skeleton"
   ],
   "files": [
     {

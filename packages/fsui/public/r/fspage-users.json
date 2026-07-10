@@ -10,7 +10,6 @@
   "registryDependencies": [
     "@fastschema/fspage-content-form",
     "avatar",
-    "button",
     "card",
     "field",
     "input",

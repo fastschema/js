@@ -94,9 +94,9 @@ export const PageHeaderMeta = ({
   }
 
   // Each child is its own part, so callers get the middots between them for free.
-  Children.toArray(children).forEach((child, index) => {
+  for (const [index, child] of Children.toArray(children).entries()) {
     parts.push({ key: `child-${index}`, node: child });
-  });
+  }
 
   return (
     <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
