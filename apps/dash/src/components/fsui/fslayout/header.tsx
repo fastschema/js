@@ -1,7 +1,5 @@
-import { CircleAlert } from "lucide-react";
 import React, { Fragment } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,15 +14,19 @@ import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
 
 import { usePageInfo } from "./store";
 
-export const PageHeader = () => {
+/**
+ * Top chrome band: navigation affordances only. It scrolls away with the page;
+ * the page header below it is what stays pinned.
+ */
+export const ChromeBar = () => {
   const Link = getGlobalLinkComponent();
   const pageInfo = usePageInfo();
 
   return (
     <Fragment>
       <title>{pageInfo.title}</title>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex flex-1 items-center gap-2 px-4">
+      <header className="border-border/50 flex h-12 shrink-0 items-center gap-2 border-b">
+        <div className="flex flex-1 items-center gap-2 px-6">
           <SidebarTrigger className="-ml-1 cursor-pointer" />
           <Separator
             orientation="vertical"
@@ -65,20 +67,6 @@ export const PageHeader = () => {
               </BreadcrumbList>
             </Breadcrumb>
           )}
-        </div>
-        <div className="ml-auto px-4">
-          <div className="flex items-center gap-2 text-sm">
-            {pageInfo.actions}
-            {pageInfo.hasUnsavedChanges && (
-              <Badge
-                variant="destructive"
-                className="mr-1 select-none"
-              >
-                <CircleAlert className="mr-1 inline-block h-4 w-4 align-middle" />
-                Unsaved changes
-              </Badge>
-            )}
-          </div>
         </div>
       </header>
     </Fragment>

@@ -42,7 +42,11 @@ export class UsersPage extends BasePage {
     this.firstNameInput = page.locator('input[name="first_name"]');
     this.lastNameInput = page.locator('input[name="last_name"]');
     this.activeSwitch = page.locator('button[role="switch"][id="active"], [data-slot="switch"]').first();
-    this.submitButton = page.getByRole('button', { name: /create user|update user/i });
+    // The save button moved into the sticky page header and lost the entity
+    // name from its label.
+    this.submitButton = page
+      .locator('header[data-slot="page-header"]')
+      .getByRole('button', { name: /^(create|update)$/i });
     this.saveButton = page.getByRole('button', { name: /save|create|update/i });
   }
 

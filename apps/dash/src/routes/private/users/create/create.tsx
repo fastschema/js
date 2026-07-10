@@ -5,10 +5,15 @@ import {
 } from "@tanstack/react-router";
 import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { AlertError } from "@/components/fsui/fscommon";
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  ContentFormActions,
+  markFormSaved,
+} from "@/components/fsui/fspage-content-form";
 import { UserEditPage } from "@/components/fsui/fspage-users/page-edit-user";
 
 import type { Entity, FsResponseError, User } from "fastschema";
@@ -21,16 +26,33 @@ export const UsersCreatePage = () => {
   const router = useRouter();
   const userSchema = fastschema.schema("user", { strict: true });
 
-  useSetPageInfo({
-    title: "Users",
-    breadcrumbs: [{ title: "Users", href: "/users" }, { title: "Create User" }],
-  });
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: "Create User",
+        subtitle: "Fill in the details below to onboard a new user.",
+        breadcrumbs: [
+          { title: "Users", href: "/users" },
+          { title: "Create User" },
+        ],
+        metaItems: (
+          <PageHeaderMeta>
+            <span>New user record</span>
+            <span>Not saved yet</span>
+          </PageHeaderMeta>
+        ),
+        actions: <ContentFormActions />,
+      }),
+      [],
+    ),
+  );
 
   const onSubmit = async (data: Entity) => {
     try {
       const createdUser = await fastschema
         .request()
         .post<User>("/content/user", { data });
+      markFormSaved();
       toast.success("User created successfully");
       await router.invalidate();
       navigate({ to: "/users/edit", search: { id: createdUser.id } });

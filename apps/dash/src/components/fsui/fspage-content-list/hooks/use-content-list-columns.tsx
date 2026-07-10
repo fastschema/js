@@ -8,7 +8,10 @@ import {
   populateActiveListViewSettings,
 } from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
+import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 
+import { RelationBadges } from "../relation-badges";
+import { ContentRowActions } from "../row-actions";
 import { UuidCell } from "../uuid-cell";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -19,10 +22,12 @@ export const useContentListColumns = <T extends Entity>({
   schemaName,
   createEditLink,
   createColumns,
+  onDeleteRecord,
 }: {
   schemaName: string;
   createEditLink?: (id: string | number) => string;
   createColumns?: (schema?: Schema) => ColumnDef<T>[];
+  onDeleteRecord?: (record: T) => void;
 }) => {
   const { fastschema } = useFastSchema();
   const Link = getGlobalLinkComponent();
@@ -163,14 +168,9 @@ export const useContentListColumns = <T extends Entity>({
     }
 
     if (fieldDef.type === "time") {
-      cellRender = ({ getValue }) => {
-        const val = getValue<string>();
-        if (!val) {
-          return "";
-        }
-        const date = new Date(val);
-        return <span className="text-sm">{date.toLocaleString()}</span>;
-      };
+      cellRender = ({ getValue }) => (
+        <TimestampCell value={getValue<string>()} />
+      );
     }
 
     if (fieldDef.type === "json") {
@@ -195,8 +195,8 @@ export const useContentListColumns = <T extends Entity>({
           ? relationValue
           : [relationValue];
         return (
-          <div className="flex max-w-full flex-wrap space-y-1 space-x-1">
-            {relationValues
+          <RelationBadges
+            items={relationValues
               .map((rv) => {
                 const val = rv?.[relInfo.labelCol];
                 const relId = rv?.[relInfo.primaryCol];
@@ -228,7 +228,7 @@ export const useContentListColumns = <T extends Entity>({
                 );
               })
               .filter(Boolean)}
-          </div>
+          />
         );
       };
     }
@@ -242,6 +242,20 @@ export const useContentListColumns = <T extends Entity>({
       size: colSetting.max_width || (isUuidPrimary ? 140 : 150),
       header: ({ column }) => <FsTableColumnHeader column={column} />,
       cell: cellRender,
+    });
+  }
+
+  if (onDeleteRecord) {
+    columns.push({
+      id: "actions",
+      size: 60,
+      enableSorting: false,
+      enableHiding: false,
+      enableResizing: false,
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ({ row }) => (
+        <ContentRowActions onDelete={() => onDeleteRecord(row.original)} />
+      ),
     });
   }
 

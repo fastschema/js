@@ -20,8 +20,11 @@ test.describe('Content CRUD Operations', () => {
     await contentPage.waitForLoad();
     // Content list uses CSS grid - check for create button and list header
     await expect(contentPage.createButton).toBeVisible();
-    // Check for list header text
-    const listHeader = authenticatedPage.locator('h2').filter({ hasText: /list/i });
+    // The schema name is the page title, rendered by the sticky page header
+    const listHeader = authenticatedPage.getByRole('heading', {
+      level: 1,
+      name: new RegExp(testSchema, 'i'),
+    });
     await expect(listHeader).toBeVisible();
   });
 

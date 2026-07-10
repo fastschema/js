@@ -11,6 +11,8 @@ import {
 
 import type { UseFormReturnOnChangeType } from "../fsform/fsform";
 import type { Role, RoleCreateValues } from "fastschema";
+import { CONTENT_FORM_ID } from "../fspage-content-form/use-content-form-handle";
+import { usePublishFormActions } from "../fspage-content-form/use-publish-form-actions";
 
 // Permission with local state for UI
 export interface PermissionState {
@@ -139,6 +141,8 @@ export const RoleEditProvider = ({
     );
   }, []);
 
+  usePublishFormActions(form as unknown as UseFormReturnOnChangeType, isEditing);
+
   const contextValue = useMemo<RoleEditContextType>(
     () => ({
       form: form as unknown as UseFormReturnOnChangeType,
@@ -166,6 +170,7 @@ export const RoleEditProvider = ({
   return (
     <RoleEditContext.Provider value={contextValue}>
       <form
+        id={CONTENT_FORM_ID}
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit();

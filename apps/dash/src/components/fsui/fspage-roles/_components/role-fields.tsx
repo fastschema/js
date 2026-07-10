@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,7 +9,6 @@ import { useRoleEditContext } from "../context";
 
 export const RoleFields = () => {
   const { form, initialData } = useRoleEditContext();
-  const isEditing = !!initialData?.id;
 
   return (
     <section className="space-y-6">
@@ -20,34 +18,7 @@ export const RoleFields = () => {
           children={() => null}
         />
       )}
-      <div className="flex flex-row items-center">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            {isEditing ? `Edit Role ${initialData.name}` : "Create New Role"}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Define the core identity and scope for this role.
-          </p>
-        </div>
-        <div className="ml-auto">
-          <form.Subscribe
-            selector={(state) => [state.canSubmit, state.isSubmitting]}
-            children={([canSubmit, isSubmitting]) => (
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!canSubmit || isSubmitting}
-              >
-                {isSubmitting
-                  ? "Saving..."
-                  : isEditing
-                    ? "Update Role"
-                    : "Create Role"}
-              </Button>
-            )}
-          />
-        </div>
-      </div>
+      {/* Title, subtitle and Save live in the page header. */}
 
       <Card>
         <CardContent className="space-y-6">

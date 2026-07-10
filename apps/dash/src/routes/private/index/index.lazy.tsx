@@ -1,5 +1,6 @@
 import { createLazyRoute } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 
@@ -12,8 +13,6 @@ import { DashboardStatsCards } from "./_components/dashboard-stats-cards";
 import { useDashboardStats } from "./_components/use-dashboard-stats";
 
 export const IndexPage = () => {
-  useSetPageInfo({ title: "Dashboard" });
-
   const { fastschema } = useFastSchema();
   const { authUser } = fastschema.state();
   // Fetch stats once and share across widgets to avoid duplicate requests.
@@ -21,15 +20,21 @@ export const IndexPage = () => {
 
   const greetingName = authUser?.first_name || authUser?.username || "there";
 
-  return (
-    <div className="grid gap-4 p-4">
-      <div>
-        <h1 className="text-xl font-semibold">Welcome back, {greetingName}</h1>
-        <p className="text-muted-foreground text-sm">
-          Here&apos;s an overview of your project.
-        </p>
-      </div>
+  // The page header owns the title, so the page body never repeats it. No meta
+  // line: the stat cards below already carry the counts, and restating them
+  // beside the title would say the same thing twice.
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: `Welcome back, ${greetingName}`,
+        subtitle: "Here's an overview of your project.",
+      }),
+      [greetingName],
+    ),
+  );
 
+  return (
+    <div className="grid gap-4">
       <DashboardStatsCards
         stats={stats}
         loading={loading}

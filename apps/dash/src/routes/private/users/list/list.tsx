@@ -1,5 +1,4 @@
 import { createLazyRoute, Link } from "@tanstack/react-router";
-import { formatDate } from "date-fns";
 import {
   CircleCheckIcon,
   CircleDashedIcon,
@@ -9,9 +8,13 @@ import {
 
 import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import {
+  ContentList as FsContentListPage,
+  ContentListMetaLine,
+} from "@/components/fsui/fspage-content-list";
 import { UuidCell } from "@/components/fsui/fspage-content-list/uuid-cell";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
+import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,9 +39,23 @@ export const UsersListPage = () => {
   const [pagination, setPagination] = usePaginationSearchParams();
   const [filter, setFilter] = useFilterSearchParam();
 
+  const createButton = (
+    <Button
+      size="sm"
+      asChild
+    >
+      <Link to="/users/create">
+        <CirclePlusIcon />
+        Create
+      </Link>
+    </Button>
+  );
+
   useSetPageInfo({
     title: "Users",
+    metaItems: <ContentListMetaLine schemaName="user" />,
     breadcrumbs: [{ title: "Users", href: "/users" }],
+    actions: createButton,
   });
 
   return (
@@ -47,18 +64,8 @@ export const UsersListPage = () => {
       schemaName="user"
       filter={filter ?? undefined}
       initialPagination={pagination}
-      createButton={
-        <Button
-          size="sm"
-          variant="outline"
-          asChild
-        >
-          <Link to="/users/create">
-            <CirclePlusIcon />
-            Create
-          </Link>
-        </Button>
-      }
+      createButton={createButton}
+      enableDelete={false}
       createEditLink={(id) => `/users/edit?id=${id}`}
       onFilterChange={(newFilter) => {
         setFilter(newFilter ?? null);
@@ -188,17 +195,9 @@ export const UsersListPage = () => {
             enableHiding: false,
             enableResizing: true,
             accessorKey: "created_at",
-            size: 200,
+            size: 120,
             header: ({ column }) => <FsTableColumnHeader column={column} />,
-            cell: ({ getValue }) => {
-              const value = getValue<string>();
-              if (!value) return "-";
-              return (
-                <div className="text-sm">
-                  {formatDate(new Date(value), "PP pp")}
-                </div>
-              );
-            },
+            cell: ({ getValue }) => <TimestampCell value={getValue<string>()} />,
           },
           {
             enableSorting: false,

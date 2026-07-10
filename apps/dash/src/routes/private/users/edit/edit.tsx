@@ -5,10 +5,15 @@ import {
 } from "@tanstack/react-router";
 import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { AlertError } from "@/components/fsui/fscommon";
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  ContentFormActions,
+  markFormSaved,
+} from "@/components/fsui/fspage-content-form";
 import { UserEditPage } from "@/components/fsui/fspage-users/page-edit-user";
 
 import type { Entity, FsResponseError, User } from "fastschema";
@@ -21,13 +26,27 @@ export const UsersEditPage = () => {
   const editUserRoute = getRouteApi(usersEditRouteId);
   const { user, userSchema, error } = editUserRoute.useLoaderData();
 
-  useSetPageInfo({
-    title: "Users",
-    breadcrumbs: [
-      { title: "Users", href: "/users" },
-      { title: user?.username || user?.email || "Edit User" },
-    ],
-  });
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: "Edit User",
+        breadcrumbs: [
+          { title: "Users", href: "/users" },
+          { title: user?.username || user?.email || "Edit User" },
+        ],
+        metaItems: (
+          <PageHeaderMeta
+            id={user?.id}
+            createdAt={user?.created_at as string | undefined}
+            updatedAt={user?.updated_at as string | undefined}
+          />
+        ),
+        actions: <ContentFormActions isEditing />,
+        saveState: "saved" as const,
+      }),
+      [user?.id, user?.username, user?.email, user?.created_at, user?.updated_at],
+    ),
+  );
 
   const onSubmit = async (data: Entity) => {
     if (!user) {
@@ -39,6 +58,7 @@ export const UsersEditPage = () => {
       await fastschema
         .request()
         .put<User>(`/content/user/${user.id}`, { data });
+      markFormSaved();
       toast.success("User updated successfully");
       await router.invalidate();
     } catch (error_) {

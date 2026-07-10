@@ -5,9 +5,14 @@ import {
 } from "@tanstack/react-router";
 import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  ContentFormActions,
+  markFormSaved,
+} from "@/components/fsui/fspage-content-form";
 import { RoleEditPage } from "@/components/fsui/fspage-roles/page-edit-role";
 
 import type { FsResponseError, Role, RoleCreateValues } from "fastschema";
@@ -19,16 +24,33 @@ export const RolesCreatePage = () => {
   const navigate = useNavigate();
   const router = useRouter();
 
-  useSetPageInfo({
-    title: "Roles & Permissions",
-    breadcrumbs: [{ title: "Roles", href: "/roles" }, { title: "Create Role" }],
-  });
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: "Create Role",
+        subtitle: "Define the core identity and scope for this role.",
+        breadcrumbs: [
+          { title: "Roles", href: "/roles" },
+          { title: "Create Role" },
+        ],
+        metaItems: (
+          <PageHeaderMeta>
+            <span>New role record</span>
+            <span>Not saved yet</span>
+          </PageHeaderMeta>
+        ),
+        actions: <ContentFormActions />,
+      }),
+      [],
+    ),
+  );
 
   const onSubmit = async (data: RoleCreateValues) => {
     try {
       const createdRole = await fastschema
         .request()
         .post<Role>("/role", { data });
+      markFormSaved();
       toast.success("Role created successfully");
       await router.invalidate();
       navigate({ to: "/roles/edit", search: { id: createdRole.id } });

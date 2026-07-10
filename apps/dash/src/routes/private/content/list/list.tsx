@@ -1,9 +1,14 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { CirclePlusIcon } from "lucide-react";
+import { useEffect, useMemo } from "react";
 
-import { titleCase } from "@/components/fsui/fscommon";
+import { getGlobalLinkComponent, titleCase } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import {
+  ContentList as FsContentListPage,
+  ContentListMetaLine,
+} from "@/components/fsui/fspage-content-list";
+import { Button } from "@/components/ui/button";
 import {
   useFilterSearchParam,
   usePaginationSearchParams,
@@ -18,12 +23,31 @@ export const ContentListPage = () => {
   const [pagination, setPagination] = usePaginationSearchParams();
   const [filter, setFilter] = useFilterSearchParam();
   const { schemaName } = loaderData;
+  const Link = getGlobalLinkComponent();
 
   const schemaLabel = titleCase(schemaName);
-  useSetPageInfo({
-    title: `${schemaLabel} List`,
-    breadcrumbs: [{ title: schemaLabel, href: "/content/" + schemaName }],
-  });
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: schemaLabel,
+        breadcrumbs: [{ title: schemaLabel, href: "/content/" + schemaName }],
+        // Reads the count itself, and holds the line's height until it lands.
+        metaItems: <ContentListMetaLine schemaName={schemaName} />,
+        actions: (
+          <Button
+            size="sm"
+            asChild
+          >
+            <Link href={`/content/${schemaName}/create`}>
+              <CirclePlusIcon />
+              Create
+            </Link>
+          </Button>
+        ),
+      }),
+      [Link, schemaLabel, schemaName],
+    ),
+  );
 
   useEffect(() => {
     if (schemaName === "role") {

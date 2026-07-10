@@ -1,5 +1,4 @@
 import { createLazyRoute, Link } from "@tanstack/react-router";
-import { formatDate } from "date-fns";
 import {
   CircleCheckIcon,
   CircleDashedIcon,
@@ -10,9 +9,13 @@ import {
 
 import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
-import { ContentList as FsContentListPage } from "@/components/fsui/fspage-content-list";
+import {
+  ContentList as FsContentListPage,
+  ContentListMetaLine,
+} from "@/components/fsui/fspage-content-list";
 import { UuidCell } from "@/components/fsui/fspage-content-list/uuid-cell";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
+import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,9 +40,23 @@ export const RolesListPage = () => {
   const [pagination, setPagination] = usePaginationSearchParams();
   const [filter, setFilter] = useFilterSearchParam();
 
+  const createButton = (
+    <Button
+      size="sm"
+      asChild
+    >
+      <Link to="/roles/create">
+        <CirclePlusIcon />
+        Create
+      </Link>
+    </Button>
+  );
+
   useSetPageInfo({
     title: "Roles & Permissions",
+    metaItems: <ContentListMetaLine schemaName="role" />,
     breadcrumbs: [{ title: "Roles", href: "/roles" }],
+    actions: createButton,
   });
 
   return (
@@ -48,18 +65,8 @@ export const RolesListPage = () => {
       schemaName="role"
       filter={filter ?? undefined}
       initialPagination={pagination}
-      createButton={
-        <Button
-          size="sm"
-          variant="outline"
-          asChild
-        >
-          <Link to="/roles/create">
-            <CirclePlusIcon />
-            Create
-          </Link>
-        </Button>
-      }
+      createButton={createButton}
+      enableDelete={false}
       createEditLink={(id) => `/roles/edit?id=${id}`}
       onFilterChange={(newFilter) => {
         setFilter(newFilter ?? null);
@@ -202,31 +209,10 @@ export const RolesListPage = () => {
             enableSorting: true,
             enableHiding: false,
             enableResizing: true,
-            accessorKey: "description",
-            size: 250,
-            header: ({ column }) => <FsTableColumnHeader column={column} />,
-            cell: ({ getValue }) => {
-              return (
-                <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-                  {getValue<string>()}
-                </span>
-              );
-            },
-          },
-          {
-            enableSorting: true,
-            enableHiding: false,
-            enableResizing: true,
             accessorKey: "created_at",
-            size: 130,
+            size: 120,
             header: ({ column }) => <FsTableColumnHeader column={column} />,
-            cell: ({ getValue }) => {
-              return (
-                <div className="text-sm">
-                  {formatDate(new Date(getValue<string>()), "PP pp")}
-                </div>
-              );
-            },
+            cell: ({ getValue }) => <TimestampCell value={getValue<string>()} />,
           },
           {
             enableSorting: false,

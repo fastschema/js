@@ -1,4 +1,5 @@
 import { useForm, useStore } from "@tanstack/react-form";
+import { dequal } from "dequal";
 import {
   createDefaultFormValues,
   createRootZodSchema,
@@ -7,7 +8,7 @@ import {
   type SchemaGeneratorOptions,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { toast } from "sonner";
 
 import {
@@ -104,15 +105,41 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     [fastschema, schemaDef, label, onSubmit, onSuccess],
   );
 
+  // Discard must restore the values the server sent, not the values a later
+  // render recomputed, so the snapshot is taken once.
+  const loadedValues = useRef(defaultValues);
+
   const form = useForm({
     defaultValues,
     validators: { onChange: _zodSchema },
-    onSubmit: ({ value }) => handleSubmit(value as z.infer<T>),
+    onSubmit: async ({ value, formApi }) => {
+      await handleSubmit(value as z.infer<T>);
+      // A saved form is a clean form: rebase the baseline so the dirty guard
+      // stops firing and Discard no longer offers to undo persisted values.
+      loadedValues.current = value as typeof defaultValues;
+      formApi.reset(value);
+    },
   }) as unknown as UseFormReturnOnChangeType<T>;
+  const reset = useCallback(() => {
+    form.reset(loadedValues.current as never);
+  }, [form]);
+
+  const values = useStore(form.store, (state) => state.values);
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+  const canSubmit = useStore(form.store, (state) => state.canSubmit);
+
+  // Not `state.isDirty`: that flips the moment any field calls handleChange, and
+  // the editor, JSON and relation fields normalize their value while mounting.
+  // The user has changed nothing at that point, so compare against what loaded.
+  const isDirty = !dequal(values, loadedValues.current);
 
   return {
     form,
     formErrors: useStore(form.store, (state) => state.errors),
+    isDirty,
+    isSubmitting,
+    canSubmit,
+    reset,
     pkValue,
     label,
     view,

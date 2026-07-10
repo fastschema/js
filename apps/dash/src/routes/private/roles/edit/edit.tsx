@@ -6,10 +6,15 @@ import {
 } from "@tanstack/react-router";
 import { getErrorMessage } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { AlertError } from "@/components/fsui/fscommon";
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  ContentFormActions,
+  markFormSaved,
+} from "@/components/fsui/fspage-content-form";
 import { RoleEditPage } from "@/components/fsui/fspage-roles/page-edit-role";
 
 import type { FsResponseError, Role, RoleCreateValues } from "fastschema";
@@ -23,13 +28,27 @@ export const RolesEditPage = () => {
   const editRoleRoute = getRouteApi(rolesEditRouteId);
   const { role, error } = editRoleRoute.useLoaderData();
 
-  useSetPageInfo({
-    title: "Roles & Permissions",
-    breadcrumbs: [
-      { title: "Roles", href: "/roles" },
-      { title: role?.name || "Edit Role" },
-    ],
-  });
+  useSetPageInfo(
+    useMemo(
+      () => ({
+        title: role?.name ? `Edit ${role.name}` : "Edit Role",
+        breadcrumbs: [
+          { title: "Roles", href: "/roles" },
+          { title: role?.name || "Edit Role" },
+        ],
+        metaItems: (
+          <PageHeaderMeta
+            id={role?.id}
+            createdAt={role?.created_at as string | undefined}
+            updatedAt={role?.updated_at as string | undefined}
+          />
+        ),
+        actions: <ContentFormActions isEditing />,
+        saveState: "saved" as const,
+      }),
+      [role?.id, role?.name, role?.created_at, role?.updated_at],
+    ),
+  );
 
   const onSubmit = async (data: RoleCreateValues) => {
     if (!role) {
@@ -39,6 +58,7 @@ export const RolesEditPage = () => {
 
     try {
       await fastschema.request().put<Role>(`/role/${role.id}`, { data });
+      markFormSaved();
       toast.success("Role updated successfully");
       await router.invalidate();
       navigate({ to: "/roles" });

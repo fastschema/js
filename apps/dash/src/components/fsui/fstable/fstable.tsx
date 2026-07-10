@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { FsTableWrapper } from "./common";
 import { useFsTable, type UseFsTableParams } from "./use-fstable";
 import { FsTablePagination } from "./pagination";
+import { FsTableSelectionBar } from "./table-selection-bar";
 import { FsTableToolbar } from "./toolbar";
 
 import type { ReactNode } from "react";
@@ -13,6 +14,14 @@ export interface FsTableProps<TData, TValue>
   extends UseFsTableParams<TData, TValue> {
   className?: string;
   isLoading?: boolean;
+  /** A background refetch. Rows stay live; only the progress bar reacts. */
+  isFetching?: boolean;
+  emptyState?: ReactNode;
+  /** Filled with the rows currently ticked, plus a way to drop the selection. */
+  bulkActions?: (context: {
+    rows: TData[];
+    clearSelection: () => void;
+  }) => ReactNode;
   actions?: {
     left?: ReactNode;
     right?: ReactNode;
@@ -22,13 +31,18 @@ export interface FsTableProps<TData, TValue>
 export function FsTable<TData, TValue>({
   className,
   isLoading,
+  isFetching,
+  emptyState,
+  bulkActions,
   actions,
   ...props
 }: FsTableProps<TData, TValue>) {
   const { table, columnSizeVars } = useFsTable<TData, TValue>(props);
+  const selectedRows = table.getSelectedRowModel().rows;
+  const clearSelection = () => table.resetRowSelection();
 
   return (
-    <div className={cn("max-w-full space-y-4", className)}>
+    <div className={cn("max-w-full space-y-3", className)}>
       <FsTableToolbar
         table={table}
         actions={actions}
@@ -37,6 +51,19 @@ export function FsTable<TData, TValue>({
         table={table}
         columnSizeVars={columnSizeVars}
         isLoading={isLoading}
+        skeletonRows={props.pagination?.itemsPerPage}
+        emptyState={emptyState}
+        isFetching={isFetching}
+        selectionBar={
+          <FsTableSelectionBar
+            count={selectedRows.length}
+            onClear={clearSelection}
+            actions={bulkActions?.({
+              rows: selectedRows.map((row) => row.original),
+              clearSelection,
+            })}
+          />
+        }
       />
       <FsTablePagination table={table} />
     </div>

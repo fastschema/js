@@ -3,7 +3,11 @@ import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
 import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
-import { setPageInfo, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  PageHeaderMeta,
+  setPageInfo,
+  useSetPageInfo,
+} from "@/components/fsui/fslayout";
 import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
 
 export const SchemaEditRouteId = "/privateRoute/schemas/edit";
@@ -15,8 +19,17 @@ export const SchemasEditPage = () => {
     (s) => s.name === schemaName,
   );
   const title = `Edit Schema ${slugToTitle(schemaName)}`;
+  const fieldCount = schemaDefinition?.fields.length ?? 0;
   const pageInfo = {
     title,
+    metaItems: (
+      <PageHeaderMeta>
+        <span>{schemaName}</span>
+        <span>
+          {fieldCount} {fieldCount === 1 ? "field" : "fields"}
+        </span>
+      </PageHeaderMeta>
+    ),
     breadcrumbs: [
       { title: "Schemas", href: "/schemas" },
       {

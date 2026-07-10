@@ -29,7 +29,11 @@ export class RolesPage extends BasePage {
     this.nameInput = page.locator('input[name="name"]');
     this.descriptionInput = page.locator('textarea[name="description"]');
     this.rootSwitch = page.locator('button[role="switch"][id="root"]');
-    this.submitButton = page.getByRole('button', { name: /create role|update role/i });
+    // The save button moved into the sticky page header and lost the entity
+    // name from its label.
+    this.submitButton = page
+      .locator('header[data-slot="page-header"]')
+      .getByRole('button', { name: /^(create|update)$/i });
     this.addPermissionButton = page.locator('button').filter({ has: page.locator('svg.lucide-plus-circle') });
     this.permissionSearch = page.locator('input[name="search_assigned_permissions"]');
   }

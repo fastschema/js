@@ -1,9 +1,15 @@
-import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
+import { createLazyRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 
 import { AlertError, titleCase } from "@/components/fsui/fscommon";
-import { useSetPageInfo } from "@/components/fsui/fslayout";
-import { ContentForm as FsContentEditPage } from "@/components/fsui/fspage-content-form";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
+import {
+  ContentDeleteAction,
+  ContentForm as FsContentEditPage,
+  ContentFormActions,
+} from "@/components/fsui/fspage-content-form";
+import { shortenIfUuid } from "@/lib/utils";
 
 const contentEditRouteId = "/privateRoute/content/$schemaName/edit" as const;
 export const ContentEditPage = () => {
@@ -12,20 +18,70 @@ export const ContentEditPage = () => {
   const editContentRoute = getRouteApi(contentEditRouteId);
   const { schemaName, record, error } = editContentRoute.useLoaderData();
   const schemaLabel = titleCase(schemaName);
-  const schemaDefinition = appConfig?.schemas.find(
-    (s) => s.name === schemaName,
-  );
+  const schemaDefinition = appConfig?.schemas.find((s) => s.name === schemaName);
+  const recordId = record?.[schemaDefinition?.primary_field ?? "id"] as
+    | string
+    | number
+    | undefined;
+  const createdAt = record?.created_at as string | undefined;
+  const updatedAt = record?.updated_at as string | undefined;
+  const navigate = useNavigate();
+  const recordLabel = record?.[schemaDefinition?.label_field ?? "id"] as
+    | string
+    | undefined;
 
-  useSetPageInfo({
-    title: `Edit ${schemaLabel} ${record?.id}`,
-    breadcrumbs: [
-      { title: schemaLabel, href: "/content/" + schemaName },
-      {
-        title: `Edit ${schemaLabel} ${record?.id}`,
-        href: `/content/${schemaName}/edit?id=${record?.id}`,
-      },
-    ],
-  });
+  useSetPageInfo(
+    // Memoized: the page info carries the action cluster, and rebuilding it on
+    // every render would overwrite the save state the form pushes into the store.
+    useMemo(
+      () => ({
+        title: `Edit ${schemaLabel}`,
+        breadcrumbs: [
+          { title: schemaLabel, href: "/content/" + schemaName },
+          {
+            // Compacted the same way the list's primary-key column renders it.
+            title: `Edit ${schemaLabel} ${shortenIfUuid(String(recordId))}`,
+            href: `/content/${schemaName}/edit?id=${recordId}`,
+          },
+        ],
+        metaItems: (
+          <PageHeaderMeta
+            id={recordId}
+            createdAt={createdAt}
+            updatedAt={updatedAt}
+          />
+        ),
+        actions: (
+          <ContentFormActions
+            isEditing
+            extraActions={
+              recordId !== undefined && (
+                <ContentDeleteAction
+                  schemaName={schemaName}
+                  id={recordId}
+                  label={schemaLabel}
+                  recordLabel={recordLabel}
+                  onDeleted={() =>
+                    navigate({ to: "/content/$schemaName", params: { schemaName } })
+                  }
+                />
+              )
+            }
+          />
+        ),
+        saveState: "saved" as const,
+      }),
+      [
+        schemaLabel,
+        schemaName,
+        recordId,
+        recordLabel,
+        createdAt,
+        updatedAt,
+        navigate,
+      ],
+    ),
+  );
 
   if (error) {
     return <AlertError error={error} />;
@@ -36,7 +92,11 @@ export const ContentEditPage = () => {
   }
 
   return (
+    // Keyed on the record: moving between two records of the same schema only
+    // changes a search param, and a kept-alive form would keep the previous
+    // record's loaded values as the baseline that Discard restores.
     <FsContentEditPage
+      key={String(recordId)}
       schemaDefinition={schemaDefinition}
       initialData={record}
     />

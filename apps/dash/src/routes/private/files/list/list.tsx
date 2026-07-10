@@ -5,9 +5,10 @@ import { Trash2 } from "lucide-react";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { MediaLibrary } from "@/components/fsui/fsmedia";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useFilterSearchParam,
   usePaginationSearchParams,
@@ -27,11 +28,8 @@ export const FilesListPage = () => {
   const [selectedFiles, setSelectedFiles] = useState<FsFile[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [totalFiles, setTotalFiles] = useState<number>();
 
-  useSetPageInfo({
-    title: `Files List`,
-    breadcrumbs: [{ title: "Files", href: "/files" }],
-  });
 
   const handleFileSelect = (_file: FsFile | FsFile[]) => {
     // const files = Array.isArray(file) ? file : [file];
@@ -85,43 +83,46 @@ export const FilesListPage = () => {
     }
   }, [selectedFiles, fastschema]);
 
+  useSetPageInfo({
+    title: "Media Library",
+    subtitle: "Manage your media files here.",
+    breadcrumbs: [{ title: "Files", href: "/files" }],
+    metaItems: (
+      <PageHeaderMeta>
+        {totalFiles === undefined ? (
+          <Skeleton className="h-4 w-16" />
+        ) : (
+          <span>
+            {totalFiles} {totalFiles === 1 ? "file" : "files"}
+          </span>
+        )}
+        {selectedFiles.length > 0 && (
+          <span>{selectedFiles.length} selected</span>
+        )}
+      </PageHeaderMeta>
+    ),
+    actions: selectedFiles.length > 0 && (
+      <Button
+        onClick={handleBulkDelete}
+        variant="destructive"
+        disabled={isDeleting}
+        size="sm"
+      >
+        <Trash2 className="size-4" />
+        Delete {selectedFiles.length} File
+        {selectedFiles.length > 1 ? "s" : ""}
+      </Button>
+    ),
+  });
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold tracking-tight">
-            Media Library
-          </h2>
-          <p className="text-muted-foreground">
-            Manage your media files here.
-            {selectedFiles.length > 0 && (
-              <span className="ml-2 font-medium">
-                ({selectedFiles.length} selected)
-              </span>
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {selectedFiles.length > 0 && (
-            <Button
-              onClick={handleBulkDelete}
-              variant="destructive"
-              disabled={isDeleting}
-              size="sm"
-            >
-              <Trash2 className="size-4" />
-              Delete {selectedFiles.length} File
-              {selectedFiles.length > 1 ? "s" : ""}
-            </Button>
-          )}
-        </div>
-      </div>
-
       <div
         className="flex flex-1 flex-col overflow-hidden rounded-lg border"
         style={{ height: "calc(100vh - 280px)", minHeight: "600px" }}
       >
         <MediaLibrary
+          onTotalChange={setTotalFiles}
           key={refetchTrigger}
           page={pagination.page}
           limit={pagination.limit}

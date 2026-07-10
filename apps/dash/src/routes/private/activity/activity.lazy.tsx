@@ -2,7 +2,7 @@ import { createLazyRoute } from "@tanstack/react-router";
 import { formatDate } from "date-fns";
 import { useMemo, useState } from "react";
 
-import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
 import { Button } from "@/components/ui/button";
 import { shortenUuid } from "@/lib/utils";
@@ -24,17 +24,35 @@ const shortActor = (row: ActivityRow): string => {
 };
 
 export const ActivityPage = () => {
-  useSetPageInfo({
-    title: "Activity",
-    breadcrumbs: [{ title: "Activity", href: "/activity" }],
-  });
-
   const [filters, setFilters] = useState<ActivityFilters>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selected, setSelected] = useState<ActivityRow | null>(null);
 
   const { data, loading, forbidden } = useActivity(filters, page, pageSize);
+
+  useSetPageInfo({
+    title: "Activity",
+    subtitle: "Audit trail of create, update and delete operations.",
+    breadcrumbs: [{ title: "Activity", href: "/activity" }],
+    // Placeholder until the first page resolves, so the title does not shift.
+    metaItems: (
+      <PageHeaderMeta>
+        {loading || data?.total === undefined ? (
+          <span
+            aria-hidden="true"
+            className="invisible"
+          >
+            0 events
+          </span>
+        ) : (
+          <span>
+            {data.total} {data.total === 1 ? "event" : "events"}
+          </span>
+        )}
+      </PageHeaderMeta>
+    ),
+  });
 
   const applyFilters = (next: ActivityFilters) => {
     setFilters(next);
@@ -114,14 +132,7 @@ export const ActivityPage = () => {
   const rows = data?.items ?? [];
 
   return (
-    <div className="grid grid-cols-1 gap-4 p-4">
-      <div>
-        <h1 className="text-xl font-semibold">Activity</h1>
-        <p className="text-muted-foreground text-sm">
-          Audit trail of create, update and delete operations.
-        </p>
-      </div>
-
+    <div className="grid grid-cols-1 gap-4">
       <ActivityFilterBar
         value={filters}
         onApply={applyFilters}

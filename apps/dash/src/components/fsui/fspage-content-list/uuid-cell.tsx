@@ -1,8 +1,7 @@
 import { Check, Copy } from "lucide-react";
 
-import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
+import { getGlobalLinkComponent, shortenUuid } from "@/components/fsui/fscommon";
 import { useCopyToClipboard } from "@/components/fsui/fscommon/use-copy-to-clipboard";
-import { shortenUuid } from "@/lib/utils";
 
 import type { MouseEvent } from "react";
 

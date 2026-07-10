@@ -1,5 +1,6 @@
 export * from "./alert";
 export * from "./brand-logo";
+export * from "./delete-confirm-dialog";
 export * from "./icons";
 export * from "./link";
 export * from "./sanitize-svg";

@@ -1,6 +1,7 @@
 import { isUserProvidedPrimaryOnCreate } from "fastschema";
 
 import { FieldGroup } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 
 import { useSchemaDefinition } from "./context";
 import { ContentField } from "./fields-v2";
@@ -93,17 +94,27 @@ export const createZones = (
 ) => {
   {
     const result = {} as Record<string, ReactNode>;
+    let index = 0;
     for (const zoneId in view.zones) {
       if (Object.prototype.hasOwnProperty.call(view.zones, zoneId)) {
         const zoneItems = getZoneItems(schemaDef, viewConfig, zoneId, isEditing);
+        // Zones are plain regions of the page, not cards. Every zone after the
+        // first is separated by a rule: vertical once the columns sit side by
+        // side, horizontal once they stack. `h-full` makes the grid row's height
+        // reach the divider, so it runs the length of the tallest column.
+        const divider =
+          index > 0
+            ? "border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+            : "";
         result[zoneId] = (
           <div
             key={zoneId}
-            className="w-full rounded-lg border border-t-5 p-6"
+            className={cn("h-full w-full", divider)}
           >
             <ZoneRenderer zoneItems={zoneItems} />
           </div>
         );
+        index++;
       }
     }
 
