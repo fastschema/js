@@ -29,6 +29,14 @@ const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+// The dragged width never leaves the client, so localStorage is enough. The
+// collapsed flag stays in a cookie because the server-rendered shell reads it.
+const SIDEBAR_WIDTH_STORAGE_KEY = "sidebar_width";
+const SIDEBAR_MIN_WIDTH = 200;
+const SIDEBAR_MAX_WIDTH = 400;
+
+const clampSidebarWidth = (width: number) =>
+  Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width));
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -38,6 +46,10 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  width?: number;
+  setWidth: (width: number) => void;
+  isResizing: boolean;
+  setIsResizing: (resizing: boolean) => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -66,6 +78,21 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
+  const [isResizing, setIsResizing] = React.useState(false);
+
+  // Read during the first render so the sidebar never paints at the default
+  // width and then jumps to the stored one.
+  const [width, _setWidth] = React.useState<number | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    const stored = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+    return stored ? clampSidebarWidth(stored) : undefined;
+  });
+
+  const setWidth = React.useCallback((value: number) => {
+    const clamped = clampSidebarWidth(value);
+    _setWidth(clamped);
+    localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
+  }, []);
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -120,8 +147,23 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
+      setWidth,
+      isResizing,
+      setIsResizing,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      width,
+      setWidth,
+      isResizing,
+    ],
   );
 
   return (
@@ -131,7 +173,7 @@ function SidebarProvider({
           data-slot="sidebar-wrapper"
           style={
             {
-              "--sidebar-width": SIDEBAR_WIDTH,
+              "--sidebar-width": width ? `${width}px` : SIDEBAR_WIDTH,
               "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
               ...style,
             } as React.CSSProperties
@@ -161,7 +203,8 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile, isResizing } =
+    useSidebar();
 
   if (collapsible === "none") {
     return (
@@ -196,6 +239,13 @@ function Sidebar({
             } as React.CSSProperties
           }
           side={side}
+          onOpenAutoFocus={(event) => {
+            // Focusing the first child would land on the logo link, and on a
+            // search field it would raise the on-screen keyboard over the menu.
+            // Focus the panel itself: no keyboard, focus trap still armed.
+            event.preventDefault();
+            (event.currentTarget as HTMLElement | null)?.focus();
+          }}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Sidebar</SheetTitle>
@@ -214,6 +264,7 @@ function Sidebar({
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
       data-side={side}
+      data-resizing={isResizing}
       data-slot="sidebar"
     >
       {/* This is what handles the sidebar gap on desktop */}
@@ -221,6 +272,9 @@ function Sidebar({
         data-slot="sidebar-gap"
         className={cn(
           "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          // A width transition would make the drag lag a fifth of a second behind
+          // the pointer.
+          "group-data-[resizing=true]:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -232,6 +286,7 @@ function Sidebar({
         data-slot="sidebar-container"
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "group-data-[resizing=true]:transition-none",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -281,8 +336,74 @@ function SidebarTrigger({
   );
 }
 
+// Below this many pixels of pointer travel the gesture reads as a click, so the
+// rail keeps its original toggle behaviour.
+const SIDEBAR_DRAG_THRESHOLD = 4;
+
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile, state, width, setWidth, setIsResizing } =
+    useSidebar();
+  const dragged = React.useRef(false);
+
+  const canResize = !isMobile && state === "expanded";
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    // Cleared before the guard: a drag that ends off the rail fires no click, so
+    // the flag would otherwise survive and swallow the next real click.
+    dragged.current = false;
+
+    if (!canResize || event.button !== 0) return;
+    event.preventDefault();
+
+    const wrapper = event.currentTarget.closest<HTMLElement>(
+      '[data-slot="sidebar-wrapper"]',
+    );
+    if (!wrapper) return;
+
+    const onRight =
+      event.currentTarget.closest<HTMLElement>('[data-slot="sidebar"]')?.dataset
+        .side === "right";
+    const widthAt = (clientX: number) =>
+      clampSidebarWidth(onRight ? window.innerWidth - clientX : clientX);
+
+    const startX = event.clientX;
+    let latest = widthAt(startX);
+    setIsResizing(true);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (Math.abs(moveEvent.clientX - startX) > SIDEBAR_DRAG_THRESHOLD) {
+        dragged.current = true;
+      }
+      latest = widthAt(moveEvent.clientX);
+      // Written straight to the DOM so a drag costs no React renders; the
+      // provider re-applies the same value from state once the drag ends.
+      wrapper.style.setProperty("--sidebar-width", `${latest}px`);
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setIsResizing(false);
+
+      if (dragged.current) {
+        setWidth(latest);
+        return;
+      }
+
+      // Travel stayed under the threshold, so this was a click. React never saw
+      // the width the pointermove handler wrote, and re-rendering an unchanged
+      // `style` prop will not undo it. Put the state's own value back.
+      wrapper.style.setProperty(
+        "--sidebar-width",
+        width ? `${width}px` : SIDEBAR_WIDTH,
+      );
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
 
   return (
     <button
@@ -290,7 +411,15 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       data-slot="sidebar-rail"
       aria-label="Toggle Sidebar"
       tabIndex={-1}
-      onClick={toggleSidebar}
+      onPointerDown={handlePointerDown}
+      onClick={() => {
+        // A drag ends with a click event too; only a genuine click toggles.
+        if (dragged.current) {
+          dragged.current = false;
+          return;
+        }
+        toggleSidebar();
+      }}
       title="Toggle Sidebar"
       className={cn(
         "hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex",

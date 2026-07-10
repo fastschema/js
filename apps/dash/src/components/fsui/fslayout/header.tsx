@@ -25,10 +25,12 @@ export const PageHeader = () => {
       <title>{pageInfo.title}</title>
       <header className="flex h-16 shrink-0 items-center gap-2">
         <div className="flex flex-1 items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1 cursor-pointer" />
+          {/* Desktop puts the toggle in the sidebar footer. On mobile the
+              sidebar is an overlay, so the only way back to it is from here. */}
+          <SidebarTrigger className="-ml-1 cursor-pointer md:hidden" />
           <Separator
             orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
+            className="mr-2 data-[orientation=vertical]:h-4 md:hidden"
           />
           {(pageInfo?.breadcrumbs?.length ?? 0) > 0 && (
             <Breadcrumb>

@@ -530,10 +530,15 @@
         {
           "path": "src/fslayout/store.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/theme-toggle.tsx",
+          "type": "registry:ui"
         }
       ],
       "dependencies": [
         "lucide-react",
+        "next-themes",
         "zustand"
       ],
       "registryDependencies": [

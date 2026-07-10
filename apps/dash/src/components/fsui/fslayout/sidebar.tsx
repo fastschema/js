@@ -7,6 +7,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
@@ -46,7 +47,10 @@ export const AppSidebar = ({
   const Link = getGlobalLinkComponent();
   const logoElm = (
     <Link href="/">
-      <div className="text-sidebar-primary-foreground flex aspect-square size-9 items-center justify-center rounded-lg">
+      {/* The logo paints its wordmark with currentColor, so this must be the
+          sidebar text colour. The primary-foreground token is near-white in
+          both themes and would hide the mark on a light sidebar. */}
+      <div className="text-sidebar-foreground flex aspect-square size-9 items-center justify-center rounded-lg">
         {logo?.icon ?? <FastSchemaLogoIcon />}
       </div>
       <div className="grid flex-1 text-left text-sm leading-tight">
@@ -62,6 +66,7 @@ export const AppSidebar = ({
   return (
     <Sidebar
       variant="inset"
+      collapsible="icon"
       className="select-none"
       {...sidebarProps}
     >
@@ -92,6 +97,7 @@ export const AppSidebar = ({
       <SidebarFooter>
         <NavUser />
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 };
