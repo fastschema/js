@@ -2,7 +2,7 @@
   "name": "fastschema",
   "description": "Fastschema SDK for JavaScript",
   "author": "Nguyen Ngoc Phuong",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "license": "MIT",
   "repository": {
     "type": "git",

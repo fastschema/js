@@ -5,6 +5,7 @@ import { Realtime } from "./realtime";
 import type { FastSchema } from "./fs";
 import type {
   Entity,
+  Filter,
   ListOptions,
   Pagination,
   PKType,
@@ -45,6 +46,21 @@ export class Schema extends Realtime {
 
   delete<T = unknown>(id: PKType) {
     return this._fs.request().delete<T>(`/content/${this.name()}/${id}`);
+  }
+
+  /**
+   * Deletes every record matching `filter` and resolves with how many rows the
+   * server actually removed. The server takes a filter, not a list of ids, so a
+   * caller deleting a specific selection must encode those primary keys in the
+   * filter itself.
+   */
+  bulkDelete(filter: Filter): Promise<number> {
+    const query = new URLSearchParams({
+      filter: JSON.stringify(filter),
+    }).toString();
+    return this._fs
+      .request()
+      .delete<number>(`/content/${this.name()}/delete?${query}`);
   }
 
   getById<T = Entity>(

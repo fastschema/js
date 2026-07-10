@@ -2,10 +2,13 @@ import { buildContentListQueryParams } from "./content-list-query";
 import {
   RELATION_TYPE_M2M,
   RELATION_TYPE_O2M,
+  type ArrayFilterValue,
   type FieldDefinition,
   type FieldRelation,
+  type Filter,
   type ListOptions,
   type PKFieldType,
+  type PKType,
   type RelationFieldDefinition,
   type FieldType,
 } from "./types";
@@ -133,4 +136,20 @@ export const getSchemaField = (
   fieldName: string,
 ): FieldDefinition | undefined => {
   return schemaDef.fields.find((f) => f.name === fieldName);
+};
+
+/**
+ * Builds the filter that matches exactly the given records and nothing else.
+ *
+ * Bulk delete is filter-driven on the server, so a caller that reuses the list's
+ * active filter would delete every matching record, including rows the user
+ * never selected. Always narrow to the primary keys.
+ */
+export const createPrimaryKeyFilter = (
+  primaryField: string,
+  ids: PKType[],
+): Filter => {
+  // `$in` is typed as a homogeneous array; a primary key column never mixes
+  // string and numeric keys, so narrowing here is safe.
+  return { [primaryField]: { $in: ids as ArrayFilterValue } };
 };
