@@ -144,7 +144,11 @@ export const SchemaEditPage = ({
           form.handleSubmit();
         }}
       >
-        <Card className="gap-3 border-0 p-0 px-1 pt-0 shadow-none">
+        {/* Structural container only: keep it transparent so the editor sits
+            flat on the page background. A surface fill would read as a lifted
+            panel in dark mode (where card is lighter than background) while
+            staying invisible in light mode, producing inconsistent depth. */}
+        <Card className="gap-3 border-0 bg-transparent p-0 px-1 pt-0 shadow-none">
           <CardHeader className="mt-0 space-y-0 p-0">
             <SchemaEditHeader schemaDefinition={initialDefinition} />
           </CardHeader>
