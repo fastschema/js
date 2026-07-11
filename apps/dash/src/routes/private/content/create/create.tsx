@@ -1,4 +1,9 @@
-import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
+import {
+  createLazyRoute,
+  getRouteApi,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { useMemo } from "react";
 
@@ -7,7 +12,10 @@ import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentForm,
   ContentFormActions,
+  markFormSaved,
 } from "@/components/fsui/fspage-content-form";
+
+import type { Entity } from "fastschema";
 
 const contentCreateRouteId =
   "/privateRoute/content/$schemaName/create" as const;
@@ -15,6 +23,8 @@ const contentCreateRouteId =
 export const ContentCreatePage = () => {
   const { fastschema } = useFastSchema();
   const { appConfig } = fastschema.state();
+  const navigate = useNavigate();
+  const router = useRouter();
   const createContentRoute = getRouteApi(contentCreateRouteId);
   const data = createContentRoute.useLoaderData();
   const schemaLabel = titleCase(data.schemaName);
@@ -53,7 +63,27 @@ export const ContentCreatePage = () => {
     );
   }
 
-  return <ContentForm schemaDefinition={schemaDefinition} />;
+  const pkField = schemaDefinition.primary_field || "id";
+  // On success land on the new record's edit page instead of resetting the
+  // form. Clear the dirty guard and navigate in the same synchronous tick: the
+  // router reads the freshly cleared flag before React re-renders, so the
+  // redirect is not seen as leaving an unsaved form. Yielding first (awaiting)
+  // would let a field re-normalize its value and re-flag the form dirty before
+  // the guard is checked. The list refresh can happen afterwards.
+  const onSuccess = (record: Entity) => {
+    const id = record[pkField] as string | number;
+    markFormSaved();
+    void navigate({
+      to: "/content/$schemaName/edit",
+      params: { schemaName: data.schemaName },
+      search: { id },
+    });
+    void router.invalidate();
+  };
+
+  return (
+    <ContentForm schemaDefinition={schemaDefinition} onSuccess={onSuccess} />
+  );
 };
 
 export const contentCreateLazyRoute = createLazyRoute(contentCreateRouteId)({

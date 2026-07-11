@@ -8,7 +8,7 @@ import {
   type SchemaGeneratorOptions,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -87,22 +87,22 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
       })();
 
   const handleSubmit = useCallback(
-    async (data: z.infer<T>) => {
+    async (data: z.infer<T>): Promise<z.infer<T> | undefined> => {
       if (onSubmit) {
         await onSubmit(data);
-        return;
+        return undefined;
       }
 
       try {
         const result = await fastschema.saveSchemaContent(schemaDef, data);
-        onSuccess?.(result as z.infer<T>);
         toast.success(`${label} saved successfully`);
+        return result as z.infer<T>;
       } catch (error) {
         toast.error(`Failed to save ${label}: ${(error as Error).message}`);
         throw error;
       }
     },
-    [fastschema, schemaDef, label, onSubmit, onSuccess],
+    [fastschema, schemaDef, label, onSubmit],
   );
 
   // Discard must restore the values the server sent, not the values a later
@@ -113,11 +113,17 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     defaultValues,
     validators: { onChange: _zodSchema },
     onSubmit: async ({ value, formApi }) => {
-      await handleSubmit(value as z.infer<T>);
-      // A saved form is a clean form: rebase the baseline so the dirty guard
-      // stops firing and Discard no longer offers to undo persisted values.
+      const result = await handleSubmit(value as z.infer<T>);
+      // A saved form is a clean form: rebase the baseline and reset before
+      // handing off to onSuccess. A success handler that navigates away (e.g.
+      // create -> the record's edit page) then sees a pristine form, so the
+      // router's unsaved-changes guard does not fire on the redirect. Discard
+      // also stops offering to undo the values that were just persisted.
       loadedValues.current = value as typeof defaultValues;
       formApi.reset(value);
+      if (result !== undefined) {
+        onSuccess?.(result as z.infer<T>);
+      }
     },
   }) as unknown as UseFormReturnOnChangeType<T>;
   const reset = useCallback(() => {
@@ -128,10 +134,20 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const canSubmit = useStore(form.store, (state) => state.canSubmit);
 
-  // Not `state.isDirty`: that flips the moment any field calls handleChange, and
-  // the editor, JSON and relation fields normalize their value while mounting.
-  // The user has changed nothing at that point, so compare against what loaded.
-  const isDirty = !dequal(values, loadedValues.current);
+  // The editor, JSON, relation and time fields reshape their loaded value in
+  // their own mount effects. Those run before this parent effect, so rebase the
+  // baseline once here, onto the settled values, otherwise an untouched form is
+  // born dirty. Submit rebases again to the saved value, so this stays a one-off.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    loadedValues.current = form.store.state.values;
+    setSettled(true);
+  }, [form]);
+
+  // Not `state.isDirty`: that flips the moment any field calls handleChange while
+  // mounting, which is not the user changing anything. Compare against the loaded
+  // baseline, and stay pristine until it settles.
+  const isDirty = settled && !dequal(values, loadedValues.current);
 
   return {
     form,

@@ -8,7 +8,12 @@ import { useFastSchema } from "fastschema/react";
 import { Fragment } from "react/jsx-runtime";
 
 import { BrandLogo } from "@/components/fsui/fscommon";
-import { AppSidebar, usePageInfo, AppLayout } from "@/components/fsui/fslayout";
+import {
+  AppSidebar,
+  usePageInfo,
+  AppLayout,
+  useAppLayoutState,
+} from "@/components/fsui/fslayout";
 import { RequireAuth } from "@/hooks/use-require-auth";
 import { logger } from "@/lib/logger";
 
@@ -45,7 +50,14 @@ export const PageBlocker = () => {
     <Block
       enableBeforeUnload={!!hasUnsavedChanges}
       shouldBlockFn={() => {
-        if (!hasUnsavedChanges) {
+        // Read the flag straight from the store, not this render's closure. A
+        // form that clears its dirty state and immediately navigates (create ->
+        // the new record's edit page) does both in one tick, before React can
+        // re-render this component; a stale closure would still block the
+        // intended redirect and pop a spurious confirm.
+        const dirty =
+          useAppLayoutState.getState().pageInfo.hasUnsavedChanges;
+        if (!dirty) {
           return false;
         }
 
