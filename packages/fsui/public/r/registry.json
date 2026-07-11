@@ -59,7 +59,7 @@
         },
         {
           "path": "src/fscommon/sanitize-svg.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fscommon/schema-view.tsx",
@@ -67,7 +67,7 @@
         },
         {
           "path": "src/fscommon/schema.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fscommon/tab-dialog.tsx",
@@ -75,11 +75,11 @@
         },
         {
           "path": "src/fscommon/use-copy-to-clipboard.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fscommon/utils.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         }
       ],
       "dependencies": [
@@ -550,7 +550,7 @@
         },
         {
           "path": "src/fslayout/use-condensed-header.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         }
       ],
       "dependencies": [
@@ -605,15 +605,15 @@
         },
         {
           "path": "src/fsmedia/hooks/use-file-list.tsx",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/hooks/use-file-operations.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/hooks/use-file-picker-tab.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/index.tsx",
@@ -735,15 +735,15 @@
         },
         {
           "path": "src/fspage-content-form/fields-v2/init.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/fields-v2/registry.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/fields-v2/validation.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/form.tsx",
@@ -755,23 +755,23 @@
         },
         {
           "path": "src/fspage-content-form/types.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/use-content-form-dirty.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-content-form-handle.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-create-content-form.tsx",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-publish-form-actions.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/zone.tsx",
@@ -822,11 +822,11 @@
         },
         {
           "path": "src/fspage-content-list/hooks/use-content-list-columns.tsx",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/hooks/use-relation-content-columns.tsx",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/index.tsx",
@@ -850,15 +850,15 @@
         },
         {
           "path": "src/fspage-content-list/use-content-delete.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/use-content-list-meta.tsx",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/utils.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-list/uuid-cell.tsx",
@@ -1396,7 +1396,7 @@
         },
         {
           "path": "src/fstable/use-fstable.ts",
-          "type": "registry:ui"
+          "type": "registry:hook"
         },
         {
           "path": "src/fstable/view-options.tsx",

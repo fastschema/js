@@ -82,7 +82,7 @@
     {
       "path": "src/fslayout/use-condensed-header.ts",
       "content": "import { useEffect, useRef, useState } from \"react\";\n\n/**\n * Tracks whether the page header should render in its condensed form.\n *\n * A zero-height sentinel is placed directly above the sticky header. The browser\n * reports the crossing once, so the header cannot oscillate the way a scroll\n * listener comparing against a pixel threshold would.\n */\nexport const useCondensedHeader = () => {\n  const sentinelRef = useRef<HTMLDivElement>(null);\n  const [isCondensed, setIsCondensed] = useState(false);\n\n  useEffect(() => {\n    const sentinel = sentinelRef.current;\n    if (!sentinel || typeof IntersectionObserver === \"undefined\") {\n      return;\n    }\n\n    const observer = new IntersectionObserver(\n      ([entry]) => setIsCondensed(!entry.isIntersecting),\n      { threshold: 0 },\n    );\n    observer.observe(sentinel);\n\n    return () => observer.disconnect();\n  }, []);\n\n  return { sentinelRef, isCondensed };\n};\n",
-      "type": "registry:ui"
+      "type": "registry:hook"
     }
   ],
   "type": "registry:ui"
