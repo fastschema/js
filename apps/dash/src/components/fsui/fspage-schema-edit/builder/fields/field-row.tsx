@@ -72,7 +72,8 @@ export const SchemaFieldRow = ({
     if (nameError) return;
     setEditing(false);
     const name = nameDraft.trim();
-    const label = labelDraft.trim();
+    // Enter in the name input commits before its blur derives the label.
+    const label = labelDraft.trim() || slugToTitle(name);
     if (name !== field.name || label !== (field.label || "")) {
       saveField({ ...field, name, label });
     }

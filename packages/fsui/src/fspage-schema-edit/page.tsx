@@ -68,6 +68,22 @@ const cleanupSchemaSettings = (
   return definition;
 };
 
+/**
+ * Describes the first problem of a schema that cannot be saved, naming the
+ * field it belongs to.
+ */
+const describeInvalidSchema = (definition: SchemaDefinition): string => {
+  const issue = schemaDefinitionSchema.safeParse(definition).error?.issues[0];
+  if (!issue) return "The schema is not valid.";
+
+  const [root, index] = issue.path;
+  const field =
+    root === "fields" && typeof index === "number"
+      ? definition.fields[index]
+      : undefined;
+  return field ? `Field "${field.name}": ${issue.message}` : issue.message;
+};
+
 export const SchemaEditPage = ({
   initialDefinition,
   getSchemas,
@@ -121,6 +137,13 @@ export const SchemaEditPage = ({
     onSubmit,
     defaultValues: initialDefinition,
     validators: { onChange: schemaDefinitionSchema },
+    // Fields are changed with setFieldValue, which does not validate the form
+    // again. Always validate on submit instead of trusting the last result, and
+    // say why the schema is not saved.
+    canSubmitWhenInvalid: true,
+    onSubmitInvalid: ({ value }) => {
+      toast.error("Schema not saved: " + describeInvalidSchema(value));
+    },
     listeners: {
       onChange: (state) => {
         onValuesChange?.({
