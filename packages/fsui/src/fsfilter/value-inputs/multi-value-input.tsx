@@ -1,4 +1,3 @@
-
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -70,19 +69,24 @@ export function MultiValueInput({
         >
           {v}
           {!disabled && (
-            <X
-              className="h-3 w-3 cursor-pointer hover:opacity-75"
+            <button
+              type="button"
+              aria-label={`Remove ${v}`}
+              className="cursor-pointer hover:opacity-75"
               onClick={(e) => {
                 e.stopPropagation();
                 handleRemove(i);
               }}
-            />
+            >
+              <X className="h-3 w-3" />
+            </button>
           )}
         </Badge>
       ))}
       <Input
         ref={inputRef}
         type={type}
+        aria-label="Value"
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}

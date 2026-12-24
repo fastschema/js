@@ -104,4 +104,31 @@ describe("FsFilter", () => {
       "Filter",
     );
   });
+
+  test("every control of a condition has a name", () => {
+    open({ views: { $gt: 5 }, title: "x", published_at: { $null: true } });
+    for (const name of ["Field", "Operator", "Value"]) {
+      expect(screen.getAllByLabelText(name)).toHaveLength(3);
+    }
+    expect(
+      screen.getAllByRole("button", { name: "Remove filter" }),
+    ).toHaveLength(3);
+    // One operator joins them all, so only one control changes it.
+    expect(screen.getAllByLabelText("Combine with")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Filter Records" })).toBeNull();
+  });
+
+  test("a value of a list can be removed with the keyboard", () => {
+    open({ views: { $in: [1, 2] } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove 1" }));
+    apply();
+    expect(onChange).toHaveBeenCalledWith({ views: { $in: [2] } });
+  });
+
+  test("a date can be cleared from its calendar", () => {
+    open({ published_at: { $gt: "2026-01-02T03:04:00.000Z" } });
+    fireEvent.click(screen.getByRole("button", { name: /Jan 2, 2026/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText(/Jan 2, 2026/)).toBeNull();
+  });
 });

@@ -1,4 +1,3 @@
-
 import { Check, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 
@@ -73,6 +72,7 @@ export function EnumSelect({
         <Button
           variant="outline"
           role="combobox"
+          aria-label="Value"
           aria-expanded={open}
           disabled={disabled}
           className={cn(

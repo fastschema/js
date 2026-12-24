@@ -1,4 +1,3 @@
-
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +7,7 @@ export interface NumberInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  label?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -20,6 +20,7 @@ export function NumberInput({
   placeholder = "Enter number...",
   disabled = false,
   className,
+  label = "Value",
   min,
   max,
   step = 1,
@@ -45,6 +46,7 @@ export function NumberInput({
   return (
     <Input
       type="number"
+      aria-label={label}
       value={value ?? ""}
       onChange={handleChange}
       placeholder={placeholder}
@@ -82,6 +84,7 @@ export function NumberRangeInput({
         value={from}
         onChange={(v) => onChange?.([v, to])}
         placeholder={placeholder[0]}
+        label={placeholder[0]}
         disabled={disabled}
         allowFloat={allowFloat}
         className="flex-1"
@@ -91,6 +94,7 @@ export function NumberRangeInput({
         value={to}
         onChange={(v) => onChange?.([from, v])}
         placeholder={placeholder[1]}
+        label={placeholder[1]}
         disabled={disabled}
         allowFloat={allowFloat}
         className="flex-1"

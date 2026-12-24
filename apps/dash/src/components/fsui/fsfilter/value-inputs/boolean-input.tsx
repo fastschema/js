@@ -1,4 +1,3 @@
-
 import {
   Select,
   SelectContent,
@@ -43,7 +42,10 @@ export function BooleanInput({
       onValueChange={(v) => onChange?.(v === "true")}
       disabled={disabled}
     >
-      <SelectTrigger className={cn("h-8 w-full", className)}>
+      <SelectTrigger
+        aria-label="Value"
+        className={cn("h-8 w-full", className)}
+      >
         <SelectValue placeholder="Select..." />
       </SelectTrigger>
       <SelectContent>
@@ -68,7 +70,10 @@ export function NullInput({
       onValueChange={(v) => onChange?.(v === "true")}
       disabled={disabled}
     >
-      <SelectTrigger className={cn("h-8 w-full", className)}>
+      <SelectTrigger
+        aria-label="Value"
+        className={cn("h-8 w-full", className)}
+      >
         <SelectValue placeholder="Select..." />
       </SelectTrigger>
       <SelectContent>

@@ -150,6 +150,15 @@ export function DateTimePicker({
               >
                 Now
               </Button>
+              {clearable && selectedDate && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClear}
+                >
+                  Clear
+                </Button>
+              )}
             </div>
           </div>
         )}
@@ -233,14 +242,14 @@ export function DateRangePicker({
   const [fromDate, toDate] = value ?? [undefined, undefined];
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <DateTimePicker
         value={fromDate}
         onChange={(date) => onChange?.([date, toDate])}
         placeholder="From"
         disabled={disabled}
         showTime={showTime}
-        className="flex-1"
+        className="w-auto flex-1"
       />
       <span className="text-muted-foreground">to</span>
       <DateTimePicker
@@ -249,7 +258,7 @@ export function DateRangePicker({
         placeholder="To"
         disabled={disabled}
         showTime={showTime}
-        className="flex-1"
+        className="w-auto flex-1"
       />
     </div>
   );

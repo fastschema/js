@@ -1,4 +1,3 @@
-
 import {
   Select,
   SelectContent,
@@ -39,6 +38,7 @@ export function OperatorSelect({
       disabled={disabled}
     >
       <SelectTrigger
+        aria-label="Operator"
         className={cn("h-8 w-[120px]", className)}
         size="sm"
       >

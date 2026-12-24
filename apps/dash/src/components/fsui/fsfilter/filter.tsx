@@ -1,4 +1,3 @@
-
 import { ListFilterPlusIcon, Plus, RotateCcw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +58,7 @@ export function FsFilter({
           size="sm"
           className={cn("gap-2 border-dashed", className)}
           disabled={disabled}
+          aria-label={iconOnly ? "Filter" : undefined}
         >
           <ListFilterPlusIcon />
           {!iconOnly && <span>Filter</span>}
@@ -72,78 +72,66 @@ export function FsFilter({
           )}
         </Button>
       }
-      title={
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-        >
-          Filter Records
-        </Button>
-      }
+      title="Filter records"
       open={isOpen}
       onOpenChange={setIsOpen}
       actions={{
         left: (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={addCondition}
-                disabled={disabled}
-              >
-                <Plus className="mr-1 h-4 w-4" />
-                Add filter
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={addGroup}
-                disabled={disabled}
-              >
-                <Plus className="mr-1 h-4 w-4" />
-                Add group
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={resetFilter}
-                disabled={disabled || !canReset}
-                className="gap-2 border-dashed"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Reset
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={applyFilter}
-                disabled={disabled}
-              >
-                Apply filters
-              </Button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={addCondition}
+              disabled={disabled}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Add filter
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={addGroup}
+              disabled={disabled}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Add group
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={resetFilter}
+              disabled={disabled || !canReset}
+              className="gap-2 border-dashed"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={applyFilter}
+              disabled={disabled}
+            >
+              Apply filters
+            </Button>
           </div>
         ),
       }}
     >
       <div className="flex-1 overflow-auto p-3">
-        <div className="min-w-fit">
-          <FilterGroupComponent
-            group={state.root}
-            fieldOptions={fieldOptions}
-            errors={errors}
-            onChange={(root) => setState({ root })}
-            disabled={disabled}
-            showGroupControls={false}
-          />
-        </div>
+        <FilterGroupComponent
+          group={state.root}
+          fieldOptions={fieldOptions}
+          errors={errors}
+          onChange={(root) => setState({ root })}
+          disabled={disabled}
+          showGroupControls={false}
+        />
       </div>
     </FsDialog>
   );

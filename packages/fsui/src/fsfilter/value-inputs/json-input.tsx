@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -96,6 +95,8 @@ export function JsonInput({
         <TooltipTrigger asChild>
           <div className="relative flex-1">
             <InputComponent
+              aria-label="Value"
+              aria-invalid={error !== null}
               value={rawValue}
               onChange={(e) => handleChange(e.target.value)}
               placeholder={placeholder}

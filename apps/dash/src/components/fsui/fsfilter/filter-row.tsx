@@ -1,4 +1,3 @@
-
 import {
   getDefaultOperatorForFieldType,
   getOperatorsForFieldType,
@@ -6,7 +5,7 @@ import {
   type FilterCondition,
   type OperatorOption,
 } from "fastschema";
-import { GripVertical, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -131,16 +130,11 @@ export function FilterRow({
   return (
     <div
       className={cn(
-        "bg-muted/30 flex items-center gap-2 rounded-md border p-2",
+        "bg-muted/30 @container flex flex-wrap items-center gap-2 rounded-md border p-2",
         error && "border-destructive",
         className,
       )}
     >
-      {/* Drag handle */}
-      <div className="flex-shrink-0 cursor-grab opacity-50 hover:opacity-100">
-        <GripVertical className="h-4 w-4" />
-      </div>
-
       {/* Logical operator or "Where" label */}
       <div className="flex-shrink-0">
         {isFirst ? (
@@ -156,6 +150,7 @@ export function FilterRow({
             disabled={disabled}
           >
             <SelectTrigger
+              aria-label="Combine with"
               className="h-8 w-19"
               size="sm"
             >
@@ -167,7 +162,7 @@ export function FilterRow({
             </SelectContent>
           </Select>
         ) : (
-          <span className="text-muted-foreground flex h-8 w-8 items-center justify-start text-sm">
+          <span className="text-muted-foreground flex h-8 w-19 items-center justify-start pl-1 text-sm">
             {logicalOperator === "$or" ? "Or" : "And"}
           </span>
         )}
@@ -179,7 +174,7 @@ export function FilterRow({
         onChange={handleFieldChange}
         options={fieldOptions}
         disabled={disabled}
-        className="flex-shrink-0"
+        className="min-w-0 flex-1 @xl:w-[120px] @xl:flex-none"
       />
 
       {/* Operator select */}
@@ -188,11 +183,11 @@ export function FilterRow({
         onChange={handleOperatorChange}
         options={operatorOptions}
         disabled={disabled || !condition.fieldPath}
-        className="flex-shrink-0"
+        className="order-1 w-full @xl:order-none @xl:w-[150px]"
       />
 
-      {/* Value input */}
-      <div className="min-w-[160px] flex-1">
+      {/* Value input, on a line of its own where the row is narrow */}
+      <div className="order-2 w-full min-w-0 @xl:order-none @xl:w-auto @xl:flex-1">
         {currentFieldOption ? (
           <FilterValueInput
             fieldDef={currentFieldOption.fieldDef}
@@ -225,6 +220,7 @@ export function FilterRow({
         variant="ghost"
         size="icon"
         className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
+        aria-label="Remove filter"
         onClick={onRemove}
         disabled={disabled}
       >

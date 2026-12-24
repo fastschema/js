@@ -1,4 +1,3 @@
-
 import {
   createFilterCondition,
   createFilterGroup,
@@ -129,6 +128,7 @@ export function FilterGroupComponent({
               disabled={disabled}
             >
               <SelectTrigger
+                aria-label="Combine with"
                 className="h-8 w-18 text-xs"
                 size="sm"
               >
@@ -149,6 +149,7 @@ export function FilterGroupComponent({
               variant="ghost"
               size="sm"
               className="text-muted-foreground hover:text-destructive"
+              aria-label="Remove group"
               onClick={onRemove}
               disabled={disabled}
             >
@@ -168,11 +169,9 @@ export function FilterGroupComponent({
                 condition={item}
                 fieldOptions={fieldOptions}
                 error={errors?.[item.id]}
-                showLogicalOperator={!isNested && index > 0}
+                showLogicalOperator={!isNested && index === 1}
                 logicalOperator={group.logicalOperator}
-                onLogicalOperatorChange={
-                  index === 1 ? handleLogicalOperatorChange : undefined
-                }
+                onLogicalOperatorChange={handleLogicalOperatorChange}
                 onChange={(updated) => handleUpdateCondition(index, updated)}
                 onRemove={() => handleRemove(index)}
                 isFirst={index === 0 && !isNested}

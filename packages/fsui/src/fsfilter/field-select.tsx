@@ -1,4 +1,3 @@
-
 import { Check, ChevronsUpDown, Pencil } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 
@@ -115,6 +114,7 @@ export function FieldSelect({
           <Button
             variant="outline"
             role="combobox"
+            aria-label="Field"
             aria-expanded={open}
             disabled={disabled}
             className={cn(

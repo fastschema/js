@@ -1,4 +1,3 @@
-
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +19,7 @@ export function TextInput({
   return (
     <Input
       type="text"
+      aria-label="Value"
       value={value}
       onChange={(e) => onChange?.(e.target.value)}
       placeholder={placeholder}
