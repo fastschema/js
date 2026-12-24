@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 import type { Table } from "@tanstack/react-table";
 
@@ -36,7 +37,12 @@ export function FsTablePagination<TData>({
           {table.getFilteredRowModel().rows.length} selected
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div
+        className={cn(
+          "flex items-center gap-1.5 sm:gap-2",
+          !minimal && "flex-wrap",
+        )}
+      >
         {!minimal && (
           <Fragment>
             <p className="text-sm font-medium whitespace-nowrap">
@@ -50,7 +56,7 @@ export function FsTablePagination<TData>({
             >
               <SelectTrigger
                 aria-label="Rows per page"
-                className="h-8 w-20 cursor-pointer"
+                className="h-8 w-18 cursor-pointer sm:w-20"
               >
                 <SelectValue
                   placeholder={table.getState().pagination.pageSize}
