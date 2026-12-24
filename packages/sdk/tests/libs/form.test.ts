@@ -61,6 +61,17 @@ describe("createFieldZodSchema", () => {
     expect(schema.safeParse(200).success).toBe(false); // out of int8 range
   });
 
+  it("asks for a required number that was cleared", () => {
+    const schema = createFieldZodSchema({
+      ...optionalIntField,
+      optional: false,
+    });
+    expect(schema.safeParse(null).error?.issues[0].message).toBe(
+      "This field is required",
+    );
+    expect(schema.safeParse("x").error?.issues[0].message).toBe("Invalid type");
+  });
+
   it("wraps multiple non-file fields in an array", () => {
     const schema = createFieldZodSchema({
       type: "string",
