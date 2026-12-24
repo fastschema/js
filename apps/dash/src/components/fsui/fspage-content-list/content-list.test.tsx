@@ -26,6 +26,8 @@ const definition = {
       sortable: true,
       relation: { schema: "post", field: "tags", type: "m2m" },
     },
+    { type: "text", name: "body", label: "Body" },
+    { type: "bool", name: "live", label: "Live" },
     { type: "time", name: "created_at", label: "Created", immutable: true },
   ],
 } as unknown as SchemaDefinition;
@@ -154,5 +156,63 @@ describe("ContentList", () => {
       view.rerender(list());
       expect(screen.queryByText(/1 selected/)).toBeNull();
     }
+  });
+});
+
+describe("ContentList table", () => {
+  beforeEach(() => {
+    mocks.query.mockReset().mockReturnValue(
+      page({
+        items: [
+          {
+            id: "1",
+            name: "one",
+            live: true,
+            body: "<h2>Head</h2><p>a &lt; b &amp; c</p>",
+            posts: ["First", "Second", "Third"].map((title, i) => ({
+              id: String(i + 1),
+              title,
+            })),
+          },
+          { id: "2", name: "two", live: false, body: "a < b\nand c > d" },
+        ],
+      }),
+    );
+  });
+
+  test("is a table for screen readers, with the order in the header", () => {
+    render(list({ sort: "-name", onSortChange: vi.fn() }));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    const header = (name: string) =>
+      screen
+        .getAllByRole("columnheader")
+        .find((cell) => cell.textContent === name);
+    expect(header("Name")?.getAttribute("aria-sort")).toBe("descending");
+    expect(header("Views")?.getAttribute("aria-sort")).toBe("none");
+    expect(header("Posts")?.hasAttribute("aria-sort")).toBe(false);
+    expect(
+      screen.getByRole("combobox", { name: "Rows per page" }),
+    ).toBeTruthy();
+  });
+
+  test("shows rich text as plain text, and plain text as it is", () => {
+    render(list());
+    expect(screen.getByText("Head a < b & c")).toBeTruthy();
+    expect(screen.getByText(/^a < b\s+and c > d$/)).toBeTruthy();
+  });
+
+  test("shows a boolean as a word for screen readers", () => {
+    render(list());
+    expect(screen.getByRole("cell", { name: "Yes" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "No" })).toBeTruthy();
+  });
+
+  test("shows the first related record and opens the others", () => {
+    render(list());
+    expect(screen.getByText("First")).toBeTruthy();
+    expect(screen.queryByText("Second")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(screen.getByText("Second")).toBeTruthy();
+    expect(screen.getByText("Third")).toBeTruthy();
   });
 });

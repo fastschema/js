@@ -10,8 +10,10 @@ import {
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 
+import { BooleanCell } from "../boolean-cell";
 import { RelationBadges } from "../relation-badges";
 import { ContentRowActions } from "../row-actions";
+import { toPlainText } from "../utils";
 import { UuidCell } from "../uuid-cell";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -116,10 +118,10 @@ export const useContentListColumns = <T extends Entity>({
       const display =
         value !== null && typeof value === "object"
           ? JSON.stringify(value)
-          : (value as ReactNode);
+          : value;
       return (
         <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-          {display}
+          {toPlainText(display) as ReactNode}
         </span>
       );
     };
@@ -139,9 +141,9 @@ export const useContentListColumns = <T extends Entity>({
           <Link
             className="text-primary inline-block max-w-full min-w-0 overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
             href={editLink}
-            title={`Edit ${row.original.name}`}
+            title={`Edit ${toPlainText(getValue())}`}
           >
-            {getValue<string>()}
+            {toPlainText(getValue()) as ReactNode}
           </Link>
         );
       };
@@ -171,11 +173,7 @@ export const useContentListColumns = <T extends Entity>({
 
     if (fieldDef.type === "bool") {
       cellRender = ({ getValue }) => (
-        <Checkbox
-          checked={!!getValue<boolean>()}
-          disabled
-          className="translate-y-[2px]"
-        />
+        <BooleanCell value={!!getValue<boolean>()} />
       );
     }
 
@@ -208,6 +206,8 @@ export const useContentListColumns = <T extends Entity>({
           : [relationValue];
         return (
           <RelationBadges
+            // A thumbnail is narrow, a label can fill the cell on its own.
+            limit={fieldDef.type === "file" ? 3 : 1}
             items={relationValues
               .map((rv) => {
                 const val = rv?.[relInfo.labelCol];
@@ -233,7 +233,8 @@ export const useContentListColumns = <T extends Entity>({
                   <Badge
                     key={val + relId}
                     variant="secondary"
-                    className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="inline-block max-w-full min-w-0 shrink overflow-hidden text-ellipsis whitespace-nowrap"
+                    title={val as string}
                   >
                     {val as string}
                   </Badge>
