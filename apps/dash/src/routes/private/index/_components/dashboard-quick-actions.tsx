@@ -3,19 +3,14 @@ import {
   ChevronsUpDown,
   FilePlus2,
   FolderPlus,
-  ShieldPlus,
+  UserRoundPlus,
   Upload,
 } from "lucide-react";
 import { useState } from "react";
 
 import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Command,
   CommandEmpty,
@@ -135,8 +130,8 @@ export const DashboardQuickActions = ({
           asChild
         >
           <Link to="/users/create">
-            <ShieldPlus />
-            Invite user
+            <UserRoundPlus />
+            Add user
           </Link>
         </Button>
       </CardContent>

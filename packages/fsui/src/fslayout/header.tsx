@@ -12,19 +12,20 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
 
+import { getDocumentTitle } from "./document-title";
 import { usePageInfo } from "./store";
 
 /**
  * Top chrome band: navigation affordances only. It scrolls away with the page;
  * the page header below it is what stays pinned.
  */
-export const ChromeBar = () => {
+export const ChromeBar = ({ appName }: { appName?: string }) => {
   const Link = getGlobalLinkComponent();
   const pageInfo = usePageInfo();
 
   return (
     <Fragment>
-      <title>{pageInfo.title}</title>
+      <title>{getDocumentTitle(pageInfo, appName)}</title>
       <header className="border-border/50 flex h-12 shrink-0 items-center gap-2 border-b">
         <div className="flex flex-1 items-center gap-2 px-6">
           <SidebarTrigger className="-ml-1 cursor-pointer" />

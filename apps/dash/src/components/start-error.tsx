@@ -19,37 +19,40 @@ export const StartError = ({ fastschema }: { fastschema: FastSchema }) => {
   };
 
   return (
-    <MessagePage
-      title={
-        noAccess
-          ? "Your account has no access to the dashboard"
-          : "Cannot load the dashboard"
-      }
-      text={
-        noAccess
-          ? `You are signed in as ${authUser.username || authUser.email}, but your roles do not include the dashboard. An administrator can give a role the permission api.config.`
-          : "The server did not answer as expected. You are still signed in."
-      }
-      detail={noAccess ? undefined : error?.message}
-      actions={
-        <Fragment>
-          <Button
-            size="sm"
-            onClick={() => window.location.reload()}
-          >
-            Try again
-          </Button>
-          {noAccess && (
+    <main>
+      <MessagePage
+        heading="h1"
+        title={
+          noAccess
+            ? "Your account has no access to the dashboard"
+            : "Cannot load the dashboard"
+        }
+        text={
+          noAccess
+            ? `You are signed in as ${authUser.username || authUser.email}, but your roles do not include the dashboard. An administrator can give a role the permission api.config.`
+            : "The server did not answer as expected. You are still signed in."
+        }
+        detail={noAccess ? undefined : error?.message}
+        actions={
+          <Fragment>
             <Button
               size="sm"
-              variant="outline"
-              onClick={logout}
+              onClick={() => window.location.reload()}
             >
-              Log out
+              Try again
             </Button>
-          )}
-        </Fragment>
-      }
-    />
+            {noAccess && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={logout}
+              >
+                Log out
+              </Button>
+            )}
+          </Fragment>
+        }
+      />
+    </main>
   );
 };

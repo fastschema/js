@@ -72,10 +72,14 @@ export const PageBlocker = () => {
 
 export const PrivateRouteLayout = () => {
   logger.info("PrivateRouteLayout rendering");
+  const { fastschema } = useFastSchema();
   return (
     <RequireAuth>
       <Fragment>
-        <AppLayout Sidebar={Sidebar}>
+        <AppLayout
+          Sidebar={Sidebar}
+          appName={fastschema.brand().name}
+        >
           <PageBlocker />
           <Outlet />
         </AppLayout>

@@ -30,7 +30,7 @@ export const RolesCreatePage = () => {
         title: "Create Role",
         subtitle: "Define the core identity and scope for this role.",
         breadcrumbs: [
-          { title: "Roles", href: "/roles" },
+          { title: "Roles & Permissions", href: "/roles" },
           { title: "Create Role" },
         ],
         metaItems: (

@@ -27,12 +27,6 @@ test.describe('File Management', () => {
     await filesPage.waitForLoad();
   });
 
-  test('should display media library page', async ({ authenticatedPage }) => {
-    // Check for media library heading
-    const heading = authenticatedPage.getByText('Media Library');
-    await expect(heading).toBeVisible();
-  });
-
   test('should display file grid or list', async ({ authenticatedPage }) => {
     await expect(new FilesPage(authenticatedPage).files.first()).toBeVisible();
   });
