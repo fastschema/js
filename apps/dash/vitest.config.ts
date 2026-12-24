@@ -19,5 +19,7 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Some tests render a complete form, which takes seconds on a busy machine.
+    testTimeout: 20_000,
   },
 });
