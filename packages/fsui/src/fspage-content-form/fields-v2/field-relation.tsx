@@ -18,6 +18,7 @@ import { RelationPicker } from "@/components/fsui/fspage-content-list";
 import { AlertError } from "../../fscommon";
 import { useContentEditContext, useContentEditPKValue } from "../context";
 
+import { buttonControlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -43,6 +44,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const backRef = fastschema.getBackRefField(schemaDefinition.name, fieldDef);
+  const control = buttonControlProps({ fieldDef, fieldApi });
   const { primaryCol, labelCol } = fastschema.relationInfo(fieldDef);
   const [selectedEntities, setSelectedEntities] = useState<Entity[]>([]);
   const relationPickerRef = useRef<RelationPickerRef>(null);
@@ -203,7 +205,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               connectedRecordsFilter={{ [backRef.name]: { $eq: pkValue } }}
               trigger={
                 <InputGroupButton
-                  aria-label="Manage relations"
+                  {...control}
+                  aria-label={`Manage ${fieldDef.label}`}
                   title="Manage relations"
                   size="icon-xs"
                 >
@@ -221,7 +224,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               multiple={isMany}
               trigger={
                 <InputGroupButton
-                  aria-label="Select relations"
+                  {...control}
+                  aria-label={`Select ${fieldDef.label}`}
                   title="Select relations"
                   size="icon-xs"
                 >

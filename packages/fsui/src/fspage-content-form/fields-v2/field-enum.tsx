@@ -6,6 +6,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -19,8 +20,6 @@ const NONE_VALUE = "__none__";
  * FieldEnum - Enum field using Select component
  */
 export const FieldEnum = ({ fieldDef, fieldApi }: FieldEnumProps) => {
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
   const enums = fieldDef.enums ?? [];
 
@@ -37,8 +36,7 @@ export const FieldEnum = ({ fieldDef, fieldApi }: FieldEnumProps) => {
         name={fieldDef.name}
       >
         <SelectTrigger
-          id={fieldDef.name}
-          aria-invalid={isInvalid}
+          {...controlProps({ fieldDef, fieldApi })}
           className="w-full"
         >
           <SelectValue

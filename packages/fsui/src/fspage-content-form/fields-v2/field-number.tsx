@@ -3,12 +3,16 @@ import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
 import type { FieldType } from "fastschema";
 
 export type FieldNumberProps = BaseFieldProps;
+
+const LOCKED_NOTE =
+  "Read-only: this number is too large to be shown exactly. Saving the record does not change it.";
 
 /**
  * Get constraints based on numeric type
@@ -59,8 +63,6 @@ function getNumberConstraints(type: FieldType): {
  * FieldNumber - Numeric field with type-specific constraints
  */
 export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = fieldApi.state.value as number | null | undefined;
   const constraints = getNumberConstraints(fieldDef.type);
   const isFloat = fieldDef.type === "float32" || fieldDef.type === "float64";
@@ -86,10 +88,10 @@ export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
       <FieldWrapper
         fieldDef={fieldDef}
         fieldApi={fieldApi}
-        description="Read-only: this number is too large to be shown exactly. Saving the record does not change it."
+        description={LOCKED_NOTE}
       >
         <Input
-          id={fieldDef.name}
+          {...controlProps({ fieldDef, fieldApi }, LOCKED_NOTE)}
           name={fieldDef.name}
           type="text"
           value={`about ${value}`}
@@ -105,13 +107,12 @@ export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
       fieldApi={fieldApi}
     >
       <Input
-        id={fieldDef.name}
+        {...controlProps({ fieldDef, fieldApi })}
         name={fieldDef.name}
         type="number"
         value={value ?? ""}
         onBlur={fieldApi.handleBlur}
         onChange={handleChange}
-        aria-invalid={isInvalid}
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         min={constraints.min}
         max={constraints.max}

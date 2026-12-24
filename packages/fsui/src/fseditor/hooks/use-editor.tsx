@@ -27,6 +27,7 @@ export const useEditor = ({
   onUpdate,
   onBlur,
   uploader,
+  contentProps,
   ...props
 }: UseMinimalTiptapEditorProps) => {
   const throttledSetValue = useThrottle(
@@ -138,6 +139,11 @@ export const useEditor = ({
     return ext;
   });
 
+  const contentAttributes: Record<string, string> = {};
+  for (const [name, attribute] of Object.entries(contentProps ?? {})) {
+    if (attribute !== undefined) contentAttributes[name] = String(attribute);
+  }
+
   const editor = useTiptapEditor({
     immediatelyRender: false,
     extensions,
@@ -146,6 +152,9 @@ export const useEditor = ({
         autocomplete: "off",
         autocorrect: "off",
         autocapitalize: "off",
+        role: "textbox",
+        "aria-multiline": "true",
+        ...contentAttributes,
         class: cn("focus:outline-hidden", editorClassName),
       },
     },

@@ -35,6 +35,7 @@ export const FilePreview = ({
         disabled={isRemoving}
         className="bg-secondary/90 text-primary group-hover:bg-secondary group-hover:text-destructive absolute top-1 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full p-1 shadow-md transition-opacity disabled:opacity-50"
         title="Remove"
+        aria-label={`Remove ${file.name}`}
       >
         <XIcon className="size-3" />
       </button>

@@ -4,9 +4,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ContentFormActions } from "./content-form-actions";
 import { initializeFieldRenderers } from "./fields-v2/init";
 import { ContentForm } from "./form";
 import { useContentFormHandleStore } from "./use-content-form-handle";
@@ -45,6 +47,7 @@ const schemaDef = {
     field("json", "meta"),
     field("int64", "big"),
     field("uuid", "ref"),
+    field("time", "starts"),
     field("enum", "status", {
       enums: [
         { value: "draft", label: "Draft" },
@@ -262,5 +265,62 @@ describe("ContentForm on an existing record", () => {
     submit();
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0][1]).toEqual({ id: "a", status: null });
+  });
+
+  test("names a field that needs attention, and a click on it goes there", async () => {
+    await open({ id: "a", title: "One", ref: "not a UUID", status: "gone" });
+    type("title", "Two");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("2 fields need attention: ref (");
+    expect(input("ref").getAttribute("aria-invalid")).toBe("false");
+    fireEvent.click(within(alert).getByRole("button", { name: "ref" }));
+    expect(document.activeElement).toBe(input("ref"));
+    expect(input("ref").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  test("a click on Update with an error marks the field and moves the focus", async () => {
+    render(<ContentFormActions isEditing />);
+    await open({ id: "a", title: "One", ref: "not a UUID" });
+    type("title", "Two");
+    const button = screen.getByRole("button", { name: "Update" });
+    expect(button).toHaveProperty("disabled", false);
+    submit();
+    await waitFor(() => expect(document.activeElement).toBe(input("ref")));
+    expect(save).not.toHaveBeenCalled();
+    const [error] = (input("ref").getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .slice(-1);
+    expect(document.getElementById(error)?.textContent).toContain(
+      "Invalid UUID format",
+    );
+  });
+
+  test("gives the rich text editor the name of its field", async () => {
+    await open({ id: "a", title: "One", body: "<p>Text</p>" });
+    expect(screen.getByRole("textbox", { name: "body" })).toBe(editor());
+  });
+});
+
+describe("ContentForm on a new record", () => {
+  const required = {
+    ...schemaDef,
+    fields: [
+      field("string", "title", { optional: false }),
+      field("string", "slug", { optional: false }),
+    ],
+  } as unknown as SchemaDefinition;
+
+  test("asks for the required fields only after the first try", async () => {
+    render(<ContentForm schemaDefinition={required} />);
+    type("title", "One");
+    expect(screen.queryByRole("alert")).toBeNull();
+    type("title", "");
+    submit();
+    await waitFor(() => expect(document.activeElement).toBe(input("title")));
+    expect(
+      screen.getByText(/2 fields need attention/).closest("[role=alert]")
+        ?.textContent,
+    ).toMatch(/title .*, slug /);
+    expect(input("slug").getAttribute("aria-required")).toBe("true");
   });
 });

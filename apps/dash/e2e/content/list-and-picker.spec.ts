@@ -156,7 +156,7 @@ test.describe("Relation picker", () => {
     const dialog = page.getByRole("dialog");
     const checkboxes = dialog.getByRole("checkbox", { name: "Select row" });
     const open = () =>
-      page.getByRole("button", { name: "Select relations" }).click();
+      page.getByRole("button", { name: "Select Items" }).click();
     const badges = page.getByRole("button", { name: /^Remove item-/ });
 
     await page.goto(`/dash/content/${owner}/create`);

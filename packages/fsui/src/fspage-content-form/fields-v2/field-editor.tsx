@@ -2,6 +2,7 @@ import { useFastSchema } from "fastschema/react";
 
 import { Editor } from "@/components/fsui/fseditor";
 
+import { controlProps, labelId } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -35,6 +36,10 @@ export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
         value={value}
         onChange={(content: string) => fieldApi.handleChange(content)}
         uploader={uploader}
+        contentProps={{
+          ...controlProps({ fieldDef, fieldApi }),
+          "aria-labelledby": labelId(fieldDef.name),
+        }}
       />
     </FieldWrapper>
   );

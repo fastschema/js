@@ -16,6 +16,7 @@ import { Loading } from "@/components/fsui/fscommon";
 import { FilePickerModal } from "@/components/fsui/fsmedia";
 
 import { useContentEditContext, useContentEditPKValue } from "../../context";
+import { buttonControlProps } from "../control-props";
 import { FieldWrapper } from "../field-wrapper";
 
 import { FilePreview } from "./preview";
@@ -128,6 +129,7 @@ export const FieldFile = ({
     ],
   );
 
+  const control = buttonControlProps({ fieldDef, fieldApi });
   const isLoadingFiles = isEditMode && attachedFilesQuery.isLoading;
 
   return (
@@ -161,6 +163,7 @@ export const FieldFile = ({
         {!displayFiles?.length &&
           (variant === "dropzone" ? (
             <button
+              {...control}
               type="button"
               onClick={() => setModalOpen(true)}
               disabled={isLoadingFiles}
@@ -180,6 +183,7 @@ export const FieldFile = ({
             </button>
           ) : (
             <Button
+              {...control}
               type="button"
               variant="outline"
               onClick={() => setModalOpen(true)}

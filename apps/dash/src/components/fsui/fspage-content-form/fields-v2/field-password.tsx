@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -14,8 +15,6 @@ export type FieldPasswordProps = BaseFieldProps;
  */
 export const FieldPassword = ({ fieldDef, fieldApi }: FieldPasswordProps) => {
   const [showPassword, setShowPassword] = useState(false);
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
 
   return (
@@ -26,17 +25,17 @@ export const FieldPassword = ({ fieldDef, fieldApi }: FieldPasswordProps) => {
       <div className="relative">
         <Input
           type={showPassword ? "text" : "password"}
-          id={fieldDef.name}
+          {...controlProps({ fieldDef, fieldApi })}
           name={fieldDef.name}
           value={value}
           onBlur={fieldApi.handleBlur}
           onChange={(e) => fieldApi.handleChange(e.target.value)}
-          aria-invalid={isInvalid}
           placeholder="••••••••"
           className="pr-10"
         />
         <button
           type="button"
+          aria-label={showPassword ? "Hide password" : "Show password"}
           onClick={() => setShowPassword(!showPassword)}
           className="text-muted-foreground hover:text-foreground absolute top-2.5 right-3"
         >

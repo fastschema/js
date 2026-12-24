@@ -7,6 +7,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 
+import { descriptionId, errorId, labelId } from "./control-props";
+
 import type { BaseFieldProps } from "../types";
 import type { ReactNode } from "react";
 
@@ -48,18 +50,33 @@ export const FieldWrapper = ({
     <Field data-invalid={isInvalid}>
       {!hideLabel && (
         <FieldLabel
+          id={labelId(fieldDef.name)}
           htmlFor={fieldDef.name}
           className="items-center gap-1"
         >
           {fieldDef.label}
-          {isRequired && <span className="text-destructive">*</span>}
+          {isRequired && (
+            <span
+              aria-hidden="true"
+              className="text-destructive"
+            >
+              *
+            </span>
+          )}
           {extraLabel}
         </FieldLabel>
       )}
       {children}
-      {description && <FieldDescription>{description}</FieldDescription>}
+      {description && (
+        <FieldDescription id={descriptionId(fieldDef.name)}>
+          {description}
+        </FieldDescription>
+      )}
       {messages.length > 0 && (
-        <FieldError className="flex items-start gap-1.5">
+        <FieldError
+          id={errorId(fieldDef.name)}
+          className="flex items-start gap-1.5"
+        >
           <CircleAlert
             aria-hidden="true"
             className="mt-0.5 size-3.5 shrink-0"

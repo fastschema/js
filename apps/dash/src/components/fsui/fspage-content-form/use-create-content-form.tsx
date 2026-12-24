@@ -128,6 +128,8 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   const form = useForm({
     defaultValues: loadedValues.current,
     validators: { onChange: _zodSchema as never },
+    // A submit with errors marks the fields and moves the focus to the first.
+    canSubmitWhenInvalid: true,
     onSubmit: async ({ value, formApi }) => {
       const result = await handleSubmit(value as z.infer<T>);
       // A saved form is a clean form: rebase the baseline and reset before
