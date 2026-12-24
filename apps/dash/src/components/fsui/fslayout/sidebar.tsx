@@ -1,4 +1,6 @@
 
+import { useEffect } from "react";
+
 import {
   Sidebar,
   SidebarContent,
@@ -43,7 +45,12 @@ export const AppSidebar = ({
   headerSlot?: React.ReactNode;
   sidebarProps?: React.ComponentProps<typeof Sidebar>;
 }) => {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
+  // On a phone the sidebar covers the page that was just opened.
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [currentUrl, setOpenMobile]);
+
   const Link = getGlobalLinkComponent();
   const logoElm = (
     <Link href="/">
