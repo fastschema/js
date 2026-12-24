@@ -18,6 +18,9 @@ import type { SchemaDefinition } from "fastschema";
 
 type TabKey = "fields" | "form" | "list";
 
+const PANEL_CLASS =
+  "focus-visible:ring-ring rounded-md pt-6 focus-visible:ring-2";
+
 export const SchemaEditContent = ({
   schemaDefinition: _schemaDefinition,
 }: {
@@ -94,14 +97,14 @@ export const SchemaEditContent = ({
 
         <TabsContent
           value="fields"
-          className="pt-6"
+          className={PANEL_CLASS}
         >
           <SchemaFieldsTab filter={filter} />
         </TabsContent>
 
         <TabsContent
           value="form"
-          className="pt-6"
+          className={PANEL_CLASS}
         >
           <form.Subscribe
             selector={(state) => ({
@@ -124,7 +127,7 @@ export const SchemaEditContent = ({
 
         <TabsContent
           value="list"
-          className="pt-6"
+          className={PANEL_CLASS}
         >
           <form.Subscribe
             selector={(state) => ({

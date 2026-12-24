@@ -137,6 +137,37 @@ test.describe("Schema editor and schema list", () => {
     expect(saved.fields.map((f) => f.name)).toContain("places");
   });
 
+  test("a column of the list view is moved with the keyboard", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const schema = await api.createSchema(fields);
+    await openEditor(page, schema);
+    await page.getByRole("tab", { name: "List View" }).click();
+    const names = () =>
+      page
+        .getByRole("button", { name: /^Move / })
+        .evaluateAll((handles) =>
+          handles.map((handle) => handle.getAttribute("aria-label")),
+        );
+    await expect.poll(names).toContain("Move Title");
+    const before = await names();
+    const index = before.indexOf("Move Title");
+
+    await page.getByRole("button", { name: "Move Title" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByText(/over droppable area title/)).toBeAttached();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByText(/over droppable area seats/)).toBeAttached();
+    await page.keyboard.press("Space");
+    await expect.poll(names).toEqual([
+      ...before.slice(0, index),
+      before[index + 1],
+      "Move Title",
+      ...before.slice(index + 2),
+    ]);
+  });
+
   test("an unknown schema is reported on the page", async ({
     authenticatedPage: page,
   }) => {
