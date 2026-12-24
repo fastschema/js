@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 
 import {
@@ -79,33 +78,45 @@ export const AppSidebar = ({
       className="select-none"
       {...sidebarProps}
     >
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              asChild
-            >
-              {logoElm}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        {headerSlot}
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain
-          currentUrl={currentUrl}
-          isMobile={isMobile}
-          menuGroups={menus.main || []}
-        />
-        <NavSecondary
-          className="mt-auto"
-          menuGroups={menus.secondary || []}
-        />
-      </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
+      {/* Everything on a page belongs to a landmark. `contents` keeps the flex
+          layout of the sidebar. */}
+      <aside
+        aria-label="Sidebar"
+        className="contents"
+      >
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="lg"
+                asChild
+              >
+                {logoElm}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          {headerSlot}
+        </SidebarHeader>
+        <SidebarContent>
+          <nav
+            aria-label="Main"
+            className="flex flex-1 flex-col"
+          >
+            <NavMain
+              currentUrl={currentUrl}
+              isMobile={isMobile}
+              menuGroups={menus.main || []}
+            />
+            <NavSecondary
+              className="mt-auto"
+              menuGroups={menus.secondary || []}
+            />
+          </nav>
+        </SidebarContent>
+        <SidebarFooter>
+          <NavUser />
+        </SidebarFooter>
+      </aside>
       <SidebarRail />
     </Sidebar>
   );

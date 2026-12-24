@@ -17,6 +17,8 @@ const readSidebarOpen = (): boolean => {
   return match ? match[1] !== "false" : true;
 };
 
+const MAIN_ID = "main-content";
+
 export const AppLayout = ({
   children,
   Sidebar,
@@ -27,8 +29,24 @@ export const AppLayout = ({
 
   return (
     <SidebarProvider defaultOpen={readSidebarOpen()}>
+      <a
+        href={`#${MAIN_ID}`}
+        className="bg-background text-foreground ring-ring sr-only rounded-md text-sm font-medium shadow-md outline-none focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:ring-2"
+        onClick={(event) => {
+          // Move the focus only: a hash in the address would be a navigation
+          // for the router.
+          event.preventDefault();
+          document.getElementById(MAIN_ID)?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <Sidebar />
-      <SidebarInset className="bg-background contain-inline-size">
+      <SidebarInset
+        id={MAIN_ID}
+        tabIndex={-1}
+        className="bg-background contain-inline-size outline-none"
+      >
         <ChromeBar />
         {/* Crossing point for the header condense observer. */}
         <div
