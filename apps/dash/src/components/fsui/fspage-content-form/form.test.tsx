@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { initializeFieldRenderers } from "./fields-v2/init";
@@ -99,5 +99,55 @@ describe("ContentForm on an existing record", () => {
     await open({ id: "a", title: "One", body: "one\ntwo\n\nthree" });
     const html = editor().innerHTML;
     expect(html).toMatch(/one<br[^>]*>two<\/p><p[^>]*>three<\/p>/);
+  });
+
+  test("sends only the primary key and the changed fields", async () => {
+    await open({ id: "a", title: "One", ratio: 0, meta: { a: 1 } });
+    type("title", "Two");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", title: "Two" });
+  });
+
+  test("keeps the saved values after a save and compares the next edit to them", async () => {
+    await open({ id: "a", title: "One", ratio: 1 });
+    type("title", "Two");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(input("title").value).toBe("Two");
+    expect(handle()?.isDirty).toBe(false);
+
+    type("ratio", "2");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1][1]).toEqual({ id: "a", ratio: 2 });
+  });
+
+  test("shows a record that was loaded again", async () => {
+    const view = await open({ id: "a", title: "One", meta: { a: 1 } });
+    view.rerender(
+      <ContentForm
+        schemaDefinition={schemaDef}
+        initialData={{ id: "a", title: "Newer", meta: { a: 2 } }}
+      />,
+    );
+    await settle();
+    expect(input("title").value).toBe("Newer");
+    expect(handle()?.isDirty).toBe(false);
+  });
+
+  test("keeps an unsaved edit when the record is loaded again", async () => {
+    const view = await open({ id: "a", title: "One" });
+    type("title", "Mine");
+    view.rerender(
+      <ContentForm
+        schemaDefinition={schemaDef}
+        initialData={{ id: "a", title: "Newer" }}
+      />,
+    );
+    await settle();
+    expect(input("title").value).toBe("Mine");
+    expect(handle()?.isDirty).toBe(true);
   });
 });

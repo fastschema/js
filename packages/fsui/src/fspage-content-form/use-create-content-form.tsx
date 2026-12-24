@@ -8,7 +8,7 @@ import {
   type SchemaGeneratorOptions,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import {
@@ -18,6 +18,7 @@ import {
   type ViewType,
 } from "@/components/fsui/fscommon";
 
+import { changedValues } from "./changed-values";
 import { createZones } from "./zone";
 
 import type { UseFormReturnOnChangeType } from "../fsform/fsform";
@@ -43,7 +44,8 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   ...generatorOptions
 }: UseCreateContentFormProps<T>) => {
   const { fastschema } = useFastSchema();
-  const pkValue = initialData?.[schemaDef.primary_field || "id"] as PKType;
+  const primaryField = schemaDef.primary_field || "id";
+  const pkValue = initialData?.[primaryField] as PKType;
   const isEditing = Boolean(pkValue);
   const withRelations = !isEditing;
   const fieldMap = new Map(schemaDef.fields.map((f) => [f.name, f]));
@@ -86,6 +88,11 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         };
       })();
 
+  // The values the server has, as far as this form knows. Discard returns to
+  // them, an update sends what differs from them, and TanStack Form needs them as
+  // its default values: with older ones it would put the old values back.
+  const loadedValues = useRef(defaultValues);
+
   const handleSubmit = useCallback(
     async (data: z.infer<T>): Promise<z.infer<T> | undefined> => {
       if (onSubmit) {
@@ -93,8 +100,11 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         return undefined;
       }
 
+      const payload = isEditing
+        ? changedValues(data, loadedValues.current, primaryField)
+        : data;
       try {
-        const result = await fastschema.saveSchemaContent(schemaDef, data);
+        const result = await fastschema.saveSchemaContent(schemaDef, payload);
         toast.success(`${label} saved successfully`);
         return result as z.infer<T>;
       } catch (error) {
@@ -102,15 +112,11 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         throw error;
       }
     },
-    [fastschema, schemaDef, label, onSubmit],
+    [fastschema, schemaDef, label, onSubmit, isEditing, primaryField],
   );
 
-  // Discard must restore the values the server sent, not the values a later
-  // render recomputed, so the snapshot is taken once.
-  const loadedValues = useRef(defaultValues);
-
   const form = useForm({
-    defaultValues,
+    defaultValues: loadedValues.current,
     validators: { onChange: _zodSchema },
     onSubmit: async ({ value, formApi }) => {
       const result = await handleSubmit(value as z.infer<T>);
@@ -134,20 +140,20 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const canSubmit = useStore(form.store, (state) => state.canSubmit);
 
-  // The editor, JSON, relation and time fields reshape their loaded value in
-  // their own mount effects. Those run before this parent effect, so rebase the
-  // baseline once here, onto the settled values, otherwise an untouched form is
-  // born dirty. Submit rebases again to the saved value, so this stays a one-off.
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    loadedValues.current = form.store.state.values;
-    setSettled(true);
-  }, [form]);
+  // Not `state.isDirty`: that flips the moment any field calls handleChange,
+  // also when the value ends up as it was loaded.
+  const isDirty = !dequal(values, loadedValues.current);
 
-  // Not `state.isDirty`: that flips the moment any field calls handleChange while
-  // mounting, which is not the user changing anything. Compare against the loaded
-  // baseline, and stay pristine until it settles.
-  const isDirty = settled && !dequal(values, loadedValues.current);
+  // The page may load the record again, for example after a save. Show it, unless
+  // that would throw away an edit.
+  const initialDataRef = useRef(initialData);
+  useEffect(() => {
+    if (dequal(initialDataRef.current, initialData)) return;
+    initialDataRef.current = initialData;
+    if (isDirty || dequal(defaultValues, loadedValues.current)) return;
+    loadedValues.current = defaultValues;
+    reset();
+  });
 
   return {
     form,

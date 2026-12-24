@@ -1,4 +1,9 @@
-import { createLazyRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
+import {
+  createLazyRoute,
+  getRouteApi,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { useMemo } from "react";
 
@@ -26,6 +31,7 @@ export const ContentEditPage = () => {
   const createdAt = record?.created_at as string | undefined;
   const updatedAt = record?.updated_at as string | undefined;
   const navigate = useNavigate();
+  const router = useRouter();
   const recordLabel = record?.[schemaDefinition?.label_field ?? "id"] as
     | string
     | undefined;
@@ -99,6 +105,13 @@ export const ContentEditPage = () => {
       key={String(recordId)}
       schemaDefinition={schemaDefinition}
       initialData={record}
+      // Load the record again: the server may have changed it further, and the
+      // page header shows when it was updated.
+      onSuccess={() =>
+        void router.invalidate({
+          filter: (match) => match.routeId === contentEditRouteId,
+        })
+      }
     />
   );
 };
