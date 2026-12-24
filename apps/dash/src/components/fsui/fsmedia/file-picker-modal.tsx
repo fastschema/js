@@ -1,4 +1,3 @@
-
 import { PinIcon, PinOffIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +6,7 @@ import { AlertError, Loading } from "@/components/fsui/fscommon";
 
 import { FsDialog } from "../fscommon/dialog";
 
+import { FileDeleteDialog } from "./file-delete-dialog";
 import { FileDetails } from "./file-details";
 import { FileGrid } from "./file-grid";
 import { FileList as FileListView } from "./file-list";
@@ -198,6 +198,7 @@ export function FilePickerModal({
           </div>
         </div>
       </div>
+      <FileDeleteDialog {...tab.deleteDialog} />
     </FsDialog>
   );
 }

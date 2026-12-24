@@ -1,4 +1,3 @@
-
 import { Image as ImageIcon, Video, FileText, File } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
@@ -8,7 +7,7 @@ import { Loading } from "../fscommon";
 
 import { isImageFile, getFileIcon } from "./utils";
 
-import type { FsFile } from "fastschema";
+import type { FsFile, PKType } from "fastschema";
 
 const iconMap = {
   image: ImageIcon,
@@ -19,8 +18,8 @@ const iconMap = {
 
 interface FileGridProps {
   files: FsFile[];
-  selectedFileId?: number;
-  selectedFileIds?: number[];
+  selectedFileId?: PKType;
+  selectedFileIds?: PKType[];
   onFileSelect?: (file: FsFile) => void;
   isLoading?: boolean;
   columns?: number;
@@ -68,20 +67,23 @@ export function FileGrid({
       {files.map((file) => {
         const isSelected =
           selectionMode === "multiple"
-            ? (selectedFileIds?.includes(file.id as number) ?? false)
+            ? (selectedFileIds?.includes(file.id as PKType) ?? false)
             : selectedFileId === file.id;
         const Icon =
           iconMap[getFileIcon(file.type) as keyof typeof iconMap] || File;
 
         return (
-          <div
+          <button
             key={file.id}
-            className="group flex cursor-pointer flex-col gap-2"
+            type="button"
+            data-file-id={file.id}
+            aria-pressed={isSelected}
+            className="group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             onClick={() => onFileSelect?.(file)}
           >
-            <div
+            <span
               className={cn(
-                "relative aspect-square w-full overflow-hidden rounded-lg",
+                "relative block aspect-square w-full overflow-hidden rounded-lg",
                 "bg-muted border-2 transition-all",
                 isSelected
                   ? "border-primary ring-primary ring-2 ring-offset-2"
@@ -92,20 +94,20 @@ export function FileGrid({
                 <Fragment>
                   <img
                     src={file.url}
-                    alt={file.name}
+                    alt=""
                     className="h-full w-full object-cover"
                   />
                   {isSelected && (
-                    <div className="bg-primary/20 absolute inset-0" />
+                    <span className="bg-primary/20 absolute inset-0" />
                   )}
                 </Fragment>
               ) : (
-                <div className="bg-muted flex h-full w-full items-center justify-center">
+                <span className="bg-muted flex h-full w-full items-center justify-center">
                   <Icon className="text-muted-foreground size-12" />
-                </div>
+                </span>
               )}
               {isSelected && (
-                <div className="bg-primary absolute top-2 right-2 flex size-5 items-center justify-center rounded-full text-white">
+                <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-5 items-center justify-center rounded-full">
                   <svg
                     className="size-3"
                     fill="none"
@@ -119,13 +121,13 @@ export function FileGrid({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                </div>
+                </span>
               )}
-            </div>
-            <p className="truncate text-center text-xs font-medium">
+            </span>
+            <span className="w-full truncate text-center text-xs font-medium">
               {file.name}
-            </p>
-          </div>
+            </span>
+          </button>
         );
       })}
     </div>

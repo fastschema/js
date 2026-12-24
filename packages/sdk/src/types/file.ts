@@ -8,12 +8,13 @@ export type FileListViewMode = "grid" | "list";
 export type FileTypeFilter = "all" | "image" | "video" | "audio" | "document";
 
 export const fileSchema = z.object({
-  id: z.number().optional(),
+  id: z.union([z.number(), z.string()]).optional(),
   disk: z.string(),
   name: z.string(),
   path: z.string(),
   type: z.string(),
   size: z.number(),
+  owner_id: z.string().optional().nullable(),
   user_id: z.number().optional().nullable().readonly(),
   get user() {
     return userSchema.readonly();
@@ -26,10 +27,28 @@ export const fileSchema = z.object({
 
 export type FsFile = z.infer<typeof fileSchema>;
 
+/** A file that the server did not accept. `error` is the reason. */
+export type FsFileUploadError = FsFile & { error?: string };
+
 export interface FsFilesUploadResult {
   success: FsFile[];
-  error: FsFile[];
+  error: FsFileUploadError[];
 }
+
+/**
+ * The plain columns of a file. Without them a list reads every relation of the
+ * file schema, and the server refuses the whole request if the user may not
+ * read one of the related schemas. The server adds `url` by itself.
+ */
+export const FILE_COLUMNS = [
+  "id",
+  "disk",
+  "name",
+  "path",
+  "type",
+  "size",
+  "created_at",
+];
 
 const fileTypeLabels: Record<FileTypeFilter, string> = {
   all: "All files",
@@ -71,7 +90,7 @@ export const createRelationFileFilter = ({
   typeFilter?: ReturnType<typeof createFileTypeFilter>;
 }): Filter | undefined => {
   if (!isEditMode || !backRefFieldName) {
-    return undefined;
+    return typeFilter;
   }
 
   const op = mode === "attached" ? "$eq" : "$neq";

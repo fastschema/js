@@ -1,4 +1,3 @@
-
 import {
   Image as ImageIcon,
   Video,
@@ -13,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { formatFileSize, getFileIcon, isImageFile } from "./utils";
 
-import type { FsFile } from "fastschema";
+import type { FsFile, PKType } from "fastschema";
 
 const iconMap = {
   image: ImageIcon,
@@ -24,8 +23,8 @@ const iconMap = {
 
 interface FileListProps {
   files: FsFile[];
-  selectedFileId?: number;
-  selectedFileIds?: number[];
+  selectedFileId?: PKType;
+  selectedFileIds?: PKType[];
   onFileSelect?: (file: FsFile) => void;
   onFileDelete?: (file: FsFile) => void;
   isLoading?: boolean;
@@ -75,7 +74,7 @@ export function FileList({
       {files.map((file) => {
         const isSelected =
           selectionMode === "multiple"
-            ? (selectedFileIds?.includes(file.id as number) ?? false)
+            ? (selectedFileIds?.includes(file.id as PKType) ?? false)
             : selectedFileId === file.id;
         const Icon =
           iconMap[getFileIcon(file.type) as keyof typeof iconMap] || File;
@@ -84,39 +83,46 @@ export function FileList({
           <div
             key={file.id}
             className={cn(
-              "flex cursor-pointer items-center gap-4 rounded-lg border p-3 transition-colors",
+              "flex items-center gap-2 rounded-lg border pr-3 transition-colors",
               isSelected ? "bg-primary/10 border-primary" : "hover:bg-muted/50",
             )}
-            onClick={() => onFileSelect?.(file)}
           >
-            <div className="bg-muted relative size-12 flex-shrink-0 overflow-hidden rounded">
-              {isImageFile(file) && file.url ? (
-                <img
-                  src={file.url}
-                  alt={file.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <Icon className="text-muted-foreground size-6" />
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{file.name}</p>
-              <p className="text-muted-foreground text-xs">
-                {formatFileSize(file.size)} • {file.type}
-              </p>
-            </div>
+            <button
+              type="button"
+              data-file-id={file.id}
+              aria-pressed={isSelected}
+              className="focus-visible:ring-ring flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-lg p-3 text-left outline-none focus-visible:ring-2"
+              onClick={() => onFileSelect?.(file)}
+            >
+              <span className="bg-muted relative size-12 flex-shrink-0 overflow-hidden rounded">
+                {isImageFile(file) && file.url ? (
+                  <img
+                    src={file.url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center">
+                    <Icon className="text-muted-foreground size-6" />
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  {file.name}
+                </span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {formatFileSize(file.size)} • {file.type}
+                </span>
+              </span>
+            </button>
             {onFileDelete && (
               <Button
                 variant="ghost"
                 size="icon-sm"
                 className="size-8"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onFileDelete(file);
-                }}
+                aria-label={`Delete ${file.name}`}
+                onClick={() => onFileDelete(file)}
               >
                 <Trash2 className="size-4" />
               </Button>

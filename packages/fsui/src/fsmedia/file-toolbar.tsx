@@ -1,5 +1,5 @@
-
 import { Grid3x3, Link2, List, Search, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { FileListViewMode, FileTypeFilter } from "fastschema";
+
+const SEARCH_DELAY_MS = 300;
 
 interface FileToolbarProps {
   search: string;
@@ -39,21 +41,31 @@ export function FileToolbar({
   sort,
   onSortChange,
 }: FileToolbarProps) {
+  const [searchText, setSearchText] = useState(search);
+
+  // One request for a search, not one for each key.
+  useEffect(() => {
+    if (searchText === search) return;
+    const timer = setTimeout(() => onSearchChange(searchText), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [onSearchChange, search, searchText]);
+
   return (
-    <div className="flex flex-col items-center gap-4 p-0 md:flex-row">
-      <div className="w-full md:flex-1">
+    <div className="flex flex-col gap-4 p-0 xl:flex-row xl:items-center">
+      <div className="w-full xl:min-w-48 xl:flex-1">
         <div className="relative">
           <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             placeholder="Search for media..."
             name="search_media"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label="Search files"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             className="pl-9"
           />
         </div>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-4 md:w-auto md:flex-nowrap">
+      <div className="flex w-full flex-wrap items-center gap-4 xl:w-auto">
         <ToggleGroup
           type="single"
           value={fileTypeFilter}
@@ -67,7 +79,7 @@ export function FileToolbar({
           <ToggleGroupItem
             value="all"
             aria-label="All files"
-            className="flex-1 md:flex-none"
+            className="data-[state=on]:bg-background flex-1 md:flex-none"
             size="sm"
           >
             All
@@ -75,14 +87,15 @@ export function FileToolbar({
           <ToggleGroupItem
             value="image"
             aria-label="Images"
-            className="flex-1 md:flex-none"
+            className="data-[state=on]:bg-background flex-1 md:flex-none"
+            size="sm"
           >
             Images
           </ToggleGroupItem>
           <ToggleGroupItem
             value="video"
             aria-label="Videos"
-            className="flex-1 md:flex-none"
+            className="data-[state=on]:bg-background flex-1 md:flex-none"
             size="sm"
           >
             Videos
@@ -90,7 +103,7 @@ export function FileToolbar({
           <ToggleGroupItem
             value="audio"
             aria-label="Audio"
-            className="flex-1 md:flex-none"
+            className="data-[state=on]:bg-background flex-1 md:flex-none"
             size="sm"
           >
             Audio
@@ -98,7 +111,7 @@ export function FileToolbar({
           <ToggleGroupItem
             value="document"
             aria-label="Documents"
-            className="flex-1 md:flex-none"
+            className="data-[state=on]:bg-background flex-1 md:flex-none"
             size="sm"
           >
             Docs
@@ -109,6 +122,8 @@ export function FileToolbar({
             variant={viewMode === "grid" ? "default" : "ghost"}
             size="icon-sm"
             className="size-8"
+            aria-label="Grid view"
+            aria-pressed={viewMode === "grid"}
             onClick={() => onViewModeChange("grid")}
           >
             <Grid3x3 className="size-4" />
@@ -117,6 +132,8 @@ export function FileToolbar({
             variant={viewMode === "list" ? "default" : "ghost"}
             size="icon-sm"
             className="size-8"
+            aria-label="List view"
+            aria-pressed={viewMode === "list"}
             onClick={() => onViewModeChange("list")}
           >
             <List className="size-4" />
@@ -127,7 +144,10 @@ export function FileToolbar({
             value={sort}
             onValueChange={onSortChange}
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger
+              className="w-[140px]"
+              aria-label="Sort by"
+            >
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>

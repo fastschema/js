@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { FsFile } from "fastschema";
 
 import {
+  describeUploadErrors,
   formatFileSize,
   getFileIcon,
   getFileTypeCategory,
@@ -73,5 +74,29 @@ describe("isImageFile", () => {
 
   test("is false for non-image files", () => {
     expect(isImageFile(fileOfType("video/mp4"))).toBe(false);
+  });
+});
+
+describe("describeUploadErrors", () => {
+  const refused = (name: string, error?: string) =>
+    ({ name, error }) as Parameters<typeof describeUploadErrors>[0][number];
+
+  test("names each file with the reason of the server", () => {
+    expect(
+      describeUploadErrors([
+        refused("a.svg", "Files of this type are not allowed"),
+        refused("b.txt"),
+      ]),
+    ).toBe(
+      "a.svg: Files of this type are not allowed\nb.txt: The upload failed",
+    );
+  });
+
+  test("shortens a long list", () => {
+    const text = describeUploadErrors(
+      Array.from({ length: 7 }, (_, i) => refused(`${i}.svg`, "no")),
+    );
+    expect(text.split("\n")).toHaveLength(6);
+    expect(text).toContain("and 2 more");
   });
 });
