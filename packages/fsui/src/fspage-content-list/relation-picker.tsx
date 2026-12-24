@@ -156,7 +156,7 @@ export const RelationPicker = forwardRef<
           // Manage mode: two-panel UI with attach/detach. Side by side there is
           // not enough room on a phone, so the panels stack until md.
           <div className="flex h-full flex-col text-sm md:flex-row">
-            <div className="h-full w-full md:w-1/2">
+            <div className="h-full w-full min-w-0 md:w-1/2">
               <RelationPickerList
                 ref={connectedRecordsRef}
                 schemaName={props.relationField.relation.schema}
@@ -178,7 +178,7 @@ export const RelationPicker = forwardRef<
                 }
               />
             </div>
-            <div className="h-full w-full border-t md:w-1/2 md:border-t-0 md:border-l">
+            <div className="h-full w-full min-w-0 border-t md:w-1/2 md:border-t-0 md:border-l">
               <RelationPickerList
                 ref={availableRecordsRef}
                 schemaName={props.relationField.relation.schema}

@@ -142,22 +142,15 @@ export const RelationPickerList = forwardRef<
     const firstHeaderGroup = table.getHeaderGroups()[0];
     const firstHeaderCol = firstHeaderGroup?.headers[0];
     return (
-      // The table below is laid out at the sum of its column widths, which is
-      // wider than the panel on a narrow screen. Without this scroll container
-      // the dialog clips it instead of letting the user reach it.
       <div
         data-slot="table-container"
-        className="h-full min-w-0 overflow-x-auto"
+        className="flex h-full min-h-0 min-w-0 flex-col"
       >
         <div
           data-slot="table"
           role="table"
-          className="flex h-full min-h-0 w-full flex-1 flex-col"
-          style={{
-            ...columnSizeVars,
-            width: table.getTotalSize(),
-            minWidth: "100%",
-          }}
+          className="flex min-h-0 flex-1 flex-col"
+          style={columnSizeVars}
         >
           <div
             data-slot="table-header"
@@ -202,23 +195,28 @@ export const RelationPickerList = forwardRef<
               </div>
             </div>
           </div>
+          {/* The columns are wider than the panel on a narrow screen. Only the
+              rows scroll, so the buttons around them stay in reach. */}
           <div
             className={cn(
-              "flex min-h-0 flex-1 flex-col",
+              "min-h-0 flex-1 overflow-auto",
               query.isFetching ? "pointer-events-none opacity-50" : "",
             )}
           >
-            <div className="flex flex-1 flex-col overflow-y-auto p-0">
+            <div
+              className="min-w-full"
+              style={{ width: table.getTotalSize() }}
+            >
               <FsTableBody table={table} />
             </div>
           </div>
-          <div className="bg-sidebar flex items-end justify-between border-t px-3 py-2">
-            {actions}
-            <FsTablePagination
-              table={table}
-              minimal
-            />
-          </div>
+        </div>
+        <div className="bg-sidebar flex items-end justify-between border-t px-3 py-2">
+          {actions}
+          <FsTablePagination
+            table={table}
+            minimal
+          />
         </div>
       </div>
     );

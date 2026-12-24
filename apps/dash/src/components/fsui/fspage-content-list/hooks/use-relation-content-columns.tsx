@@ -67,7 +67,7 @@ export const useRelationContentColumns = ({
       enableHiding: false,
       enableResizing: false,
       accessorKey: primaryField,
-      size: 110,
+      size: 125,
       header: ({ column }) => <FsTableColumnHeader column={column} />,
       cell: ({ row, getValue }) => {
         const id = row.original[definition.primary_field ?? "id"];
@@ -96,7 +96,7 @@ export const useRelationContentColumns = ({
       enableHiding: true,
       enableResizing: false,
       accessorKey: labelField,
-      size: 230,
+      size: 215,
       header: ({ column }) => <FsTableColumnHeader column={column} />,
       cell: ({ row, getValue }) => {
         const id = row.original[definition.primary_field ?? "id"];
