@@ -118,7 +118,9 @@ describe("session", () => {
       const tabs = [1, 2].map(
         () => new FastSchema("http://api.local", { authStore: store }),
       );
-      await Promise.all(tabs.map((tab) => tab.request().get("/content/post/1")));
+      await Promise.all(
+        tabs.map((tab) => tab.request().get("/content/post/1")),
+      );
       expect(calls("/auth/token/refresh")).toHaveLength(1);
     });
   });
@@ -226,6 +228,52 @@ describe("session", () => {
         status: 429,
         retryAfter: 30,
       });
+    });
+  });
+
+  describe("a forgotten password", () => {
+    const passwords = {
+      password: "new-pass",
+      password_confirmation: "new-pass",
+    };
+    const code = { session_id: "s1", otp: "123456" };
+    const recovery = { activation: "sent", session_id: "s1", expires_in: 300 };
+
+    it.each([
+      [
+        "asks for a mail",
+        "/auth/local/recover",
+        (fs: FastSchema) => fs.auth().recover("jane@example.com"),
+        { email: "jane@example.com" },
+      ],
+      [
+        "checks a link",
+        "/auth/local/recover/check",
+        (fs: FastSchema) => fs.auth().recoverCheck("t1"),
+        { token: "t1" },
+      ],
+      [
+        "checks a one-time password",
+        "/auth/local/recover/check",
+        (fs: FastSchema) => fs.auth().recoverCheck(code),
+        code,
+      ],
+      [
+        "replaces the password with a verified session",
+        "/auth/local/recover/reset",
+        (fs: FastSchema) =>
+          fs.auth().resetPassword({ session_id: "s1", ...passwords }),
+        { session_id: "s1", ...passwords },
+      ],
+    ])("%s", async (_, path, send, body) => {
+      const calls = serve({ [path]: () => json(recovery) });
+      const fs = new FastSchema("http://api.local", {
+        authStore: new SharedStore(),
+      });
+      await expect(send(fs)).resolves.toEqual(recovery);
+      const [[, init]] = calls(path);
+      expect(init.method).toBe("POST");
+      expect(JSON.parse(String(init.body))).toEqual(body);
     });
   });
 });

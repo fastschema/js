@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `auth().recoverCheck()` and `auth().resetPassword()` accept the session of a
+  one-time password, for servers that send codes instead of links.
+
+### Fixed
+
+- `auth().recover()` and `auth().recoverCheck()` have the type of the answer of
+  the server, which is an object and not a boolean.
+
 ## 1.10.0
 
 ### Added

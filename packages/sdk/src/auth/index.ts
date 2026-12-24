@@ -9,6 +9,8 @@ import type { AuthStore } from "./store";
 import type {
   ChangePasswordData,
   LoginData,
+  PasswordRecovery,
+  PasswordRecoveryCode,
   ResetPasswordData,
   SetupData,
   UserActivationStatus,
@@ -176,8 +178,7 @@ export class Auth {
         skipAuthRefresh: true,
       });
     } catch (error) {
-      const status =
-        error instanceof FsRequestError ? error.status : undefined;
+      const status = error instanceof FsRequestError ? error.status : undefined;
 
       // The server answers 503 when the same refresh token was used a moment
       // ago. The tokens of that other request arrive shortly.
@@ -244,14 +245,19 @@ export class Auth {
     return this.request.post(`/auth/local/activate/send`, { data: { token } });
   }
 
-  // Recover password
-  async recover(email: string): Promise<boolean> {
+  // Send a mail with a link or a one-time password to replace the password
+  async recover(email: string): Promise<PasswordRecovery> {
     return this.request.post(`/auth/local/recover`, { data: { email } });
   }
 
-  // Recovery token check
-  async recoverCheck(token: string): Promise<boolean> {
-    return this.request.post(`/auth/local/recover/check`, { data: { token } });
+  // Check the token of the link, or the one-time password. A verified one-time
+  // password allows to call resetPassword() with its session.
+  async recoverCheck(
+    data: string | PasswordRecoveryCode,
+  ): Promise<PasswordRecovery> {
+    return this.request.post(`/auth/local/recover/check`, {
+      data: typeof data === "string" ? { token: data } : data,
+    });
   }
 
   // Reset password
