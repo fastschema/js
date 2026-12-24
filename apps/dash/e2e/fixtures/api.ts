@@ -60,14 +60,22 @@ export const createAdminApi = async () => {
     return (await res.json()).data as T;
   };
 
+  // Other specs expect the first page of the lists to show the seed records.
+  const created: string[] = [];
+  const create = async (schema: string, path: string, data: unknown) => {
+    const record = await call('POST', path, data);
+    created.push(`${schema}/${record.id}`);
+    return record;
+  };
+
   return {
     call,
     api,
     headers,
     createRole: (name: string, permissions: TestPermission[]) =>
-      call('POST', '/role', { name, permissions }),
+      create('role', '/role', { name, permissions }),
     createUser: (username: string, roleIds: string[]) =>
-      call('POST', '/content/user', {
+      create('user', '/content/user', {
         username,
         email: `${username}@example.com`,
         password: TEST_PASSWORD,
@@ -75,7 +83,16 @@ export const createAdminApi = async () => {
         active: true,
         roles: roleIds.map((id) => ({ id })),
       }),
-    dispose: () => api.dispose(),
+    dispose: async () => {
+      for (const path of created.reverse()) {
+        // The server keeps a role that still has permissions.
+        if (path.startsWith('role/')) {
+          await call('PUT', `/${path}`, { permissions: [] });
+        }
+        await call('DELETE', `/content/${path}`);
+      }
+      await api.dispose();
+    },
   };
 };
 

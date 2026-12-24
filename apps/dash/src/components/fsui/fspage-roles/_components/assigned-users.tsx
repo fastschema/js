@@ -237,7 +237,11 @@ export const AssignedRoleUsers = () => {
                 No users assigned to this role.
               </div>
             ) : (
-              <ScrollArea className="max-h-[300px]">
+              <ScrollArea
+                // Otherwise the content grows with a long name and pushes the
+                // button out of the card.
+                className="max-h-[300px] [&>[data-slot=scroll-area-viewport]>div]:block!"
+              >
                 <div className="divide-border divide-y">
                   {users.map((user) => (
                     <UserItem
