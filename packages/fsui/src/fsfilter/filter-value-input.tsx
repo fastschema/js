@@ -40,6 +40,13 @@ export interface FilterValueInputProps {
   isCustomField?: boolean;
 }
 
+/** A filter from the URL has its dates as strings. */
+const toDate = (value: unknown): Date | undefined => {
+  if (!value) return undefined;
+  const date = new Date(value as string | Date);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
 function renderBetweenInput(
   category: FieldTypeCategory,
   fieldDef: PartialFieldDefinition,
@@ -65,7 +72,7 @@ function renderBetweenInput(
     case "datetime": {
       return (
         <DateRangePicker
-          value={rangeValue as [Date | undefined, Date | undefined]}
+          value={[toDate(rangeValue[0]), toDate(rangeValue[1])]}
           onChange={(v) => onChange?.(v as FilterValue)}
           disabled={disabled}
           className={className}
@@ -191,13 +198,7 @@ function renderSingleInput(
     case "datetime": {
       return (
         <DateTimePicker
-          value={
-            value instanceof Date
-              ? value
-              : value
-                ? new Date(value as string)
-                : undefined
-          }
+          value={toDate(value)}
           onChange={(v) => onChange?.(v)}
           disabled={disabled}
           className={className}
