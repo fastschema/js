@@ -13,7 +13,7 @@ import type React from "react";
 // cookie keeps the expanded default.
 const readSidebarOpen = (): boolean => {
   if (typeof document === "undefined") return true;
-  const match = document.cookie.match(/(?:^|;\s*)sidebar_state=([^;]+)/);
+  const match = /(?:^|;\s*)sidebar_state=([^;]+)/.exec(document.cookie);
   return match ? match[1] !== "false" : true;
 };
 
