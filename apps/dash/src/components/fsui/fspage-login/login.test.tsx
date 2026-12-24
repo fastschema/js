@@ -1,0 +1,82 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { FsRequestError } from "fastschema";
+import {
+  FastSchemaContext,
+  type FastSchemaContextType,
+} from "fastschema/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { setGlobalLinkComponent } from "../fscommon";
+
+import { LoginPage } from "./login";
+
+const login = vi.fn();
+const context = {
+  fastschema: {
+    state: () => ({}),
+    brand: () => ({ name: "FastSchema", logo: "" }),
+    auth: () => ({ login }),
+    request: () => ({
+      baseApiUrl: () => "/api",
+      get: () => Promise.resolve({ providers: [], local: true, otp: false }),
+    }),
+  },
+  setAuthUser: () => undefined,
+} as unknown as FastSchemaContextType;
+
+const show = async (cli?: string) => {
+  render(
+    <FastSchemaContext.Provider value={context}>
+      <LoginPage cli={cli} />
+    </FastSchemaContext.Provider>,
+  );
+  await screen.findByLabelText("Email or username");
+};
+
+beforeEach(() => {
+  setGlobalLinkComponent(({ children, href }) => <a href={href}>{children}</a>);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+test("a CLI login says what the user approves", async () => {
+  expect.hasAssertions();
+  await show("https://example.com/carrier");
+  expect(screen.getByText("Sign in to the FastSchema CLI")).toBeDefined();
+  expect(
+    screen.getByText(/only if you started this login in your terminal/),
+  ).toBeDefined();
+});
+
+test("too many attempts show how long to wait", async () => {
+  expect.hasAssertions();
+  login.mockRejectedValue(new FsRequestError("Too many attempts", 429, 2));
+  await show();
+  vi.useFakeTimers();
+  const fill = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fill("Email or username", "jane");
+  fill("Password", "secret-1");
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  const button = () => screen.getAllByRole<HTMLButtonElement>("button").at(-1)!;
+  expect(button().textContent).toContain("Try again in 2 s");
+  expect(button().disabled).toBe(true);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(button().textContent).toContain("Try again in 1 s");
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(button().textContent).toContain("Login");
+  expect(button().disabled).toBe(false);
+});

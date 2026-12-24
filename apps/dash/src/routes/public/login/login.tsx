@@ -23,6 +23,12 @@ export const LoginPage = () => {
           window.location.assign(`${DASH_BASE_PATH}/`);
           return;
         }
+        if (error.message.includes("cli carrier")) {
+          toast.error(
+            "This login link has expired. Start the login in your terminal again.",
+          );
+          return;
+        }
         toast.error(
           error.message.includes("invalid")
             ? "Invalid login details"

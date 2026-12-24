@@ -12,6 +12,10 @@ import type {
 
 export * from "./base";
 
+// The header is a number of seconds or a date. Only the number is used here.
+const parseRetryAfter = (value: string | null): number | undefined =>
+  value && /^\d+$/.test(value) ? Number(value) : undefined;
+
 export class FsRequest implements IRequest {
   private _baseApiUrl: string;
   private _refreshInFlight?: Promise<boolean>;
@@ -220,7 +224,11 @@ export class FsRequest implements IRequest {
         msg = `${msg} (Failed to read error details: ${err})`;
       }
 
-      throw new FsRequestError(msg, response.status);
+      throw new FsRequestError(
+        msg,
+        response.status,
+        parseRetryAfter(response.headers.get("Retry-After")),
+      );
     }
 
     const result: RequestResult<TResult> = await response.json();

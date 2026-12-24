@@ -121,9 +121,13 @@ export const LoginPage = ({
         >
           <Card>
             <CardHeader className="text-center">
-              <CardTitle className="text-xl">Welcome back</CardTitle>
+              <CardTitle className="text-xl">
+                {cli ? `Sign in to the ${brand.name} CLI` : "Welcome back"}
+              </CardTitle>
               <CardDescription>
-                Log in to your account to continue
+                {cli
+                  ? "This gives a program on your computer access to your account. Continue only if you started this login in your terminal."
+                  : "Log in to your account to continue"}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">

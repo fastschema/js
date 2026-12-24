@@ -1,3 +1,4 @@
+import { FsRequestError } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 
 import {
@@ -14,6 +15,7 @@ import { SubmitForm, SubmitButton } from "@/components/fsui/fsform/fsform";
 import { loginFormSchema, type LoginFormValues } from "./schema";
 import { cliLoginLocal } from "./cli-login-client";
 import { loadDashboard } from "./load-dashboard";
+import { useCountdown } from "./use-countdown";
 
 export interface LoginLocalFormProps {
   cliCarrier?: string;
@@ -37,6 +39,7 @@ export function LoginLocalForm({
 }: LoginLocalFormProps) {
   const Link = getGlobalLinkComponent();
   const { fastschema, setAuthUser } = useFastSchema();
+  const [waitSeconds, setWaitSeconds] = useCountdown();
 
   const onSubmit = async ({ value }: { value: LoginFormValues }) => {
     try {
@@ -63,6 +66,9 @@ export function LoginLocalForm({
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error("Login error:", error);
+      if (error instanceof FsRequestError && error.status === 429) {
+        setWaitSeconds(error.retryAfter ?? 0);
+      }
       onLoginError?.(error as Error);
     }
   };
@@ -84,7 +90,9 @@ export function LoginLocalForm({
                 field.state.meta.isTouched && !field.state.meta.isValid;
               return (
                 <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Email or username
+                  </FieldLabel>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -141,8 +149,12 @@ export function LoginLocalForm({
             children={([canSubmit, isSubmitting]) => (
               <Field>
                 <SubmitButton
-                  text="Login"
-                  disabled={!canSubmit || (isSubmitting as boolean)}
+                  text={
+                    waitSeconds > 0 ? `Try again in ${waitSeconds} s` : "Login"
+                  }
+                  disabled={
+                    !canSubmit || (isSubmitting as boolean) || waitSeconds > 0
+                  }
                   loadingText="Logging in..."
                   isSubmitting={isSubmitting as boolean}
                 />
