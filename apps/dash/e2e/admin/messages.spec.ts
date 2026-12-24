@@ -57,6 +57,11 @@ test.describe('Pages that cannot be shown', () => {
     const main = page.getByRole('main');
     await expect(main.getByText(`${name}@example.com`)).toBeVisible();
     await expect(main.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+
+    // A panel that may not be read is left out, it does not load forever.
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await expect(page.getByText('Quick actions')).toBeVisible();
+    await expect(page.getByText('Content by type')).toHaveCount(0);
     await context.close();
   });
 });

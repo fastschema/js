@@ -51,11 +51,14 @@ export const IndexPage = () => {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <DashboardRecentActivity className="lg:col-span-4" />
         <DashboardRecentContent className="lg:col-span-5" />
-        <DashboardContentByType
-          className="lg:col-span-3"
-          stats={stats}
-          loading={loading}
-        />
+        {/* Like the other panels, it is left out if it cannot be loaded. */}
+        {!error && (
+          <DashboardContentByType
+            className="lg:col-span-3"
+            stats={stats}
+            loading={loading}
+          />
+        )}
       </div>
     </div>
   );
