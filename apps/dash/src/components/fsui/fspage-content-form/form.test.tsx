@@ -299,6 +299,29 @@ describe("ContentForm on an existing record", () => {
     await open({ id: "a", title: "One", body: "<p>Text</p>" });
     expect(screen.getByRole("textbox", { name: "body" })).toBe(editor());
   });
+
+  test("keeps the seconds of a time that has them", async () => {
+    const start = new Date(2026, 0, 2, 23, 15, 42, 123);
+    await open({ id: "a", title: "One", starts: start.toISOString() });
+    const time = screen.getByLabelText("starts, time") as HTMLInputElement;
+    expect(time.value).toBe("23:15:42");
+    expect(screen.getByText(/^Your time zone: /)).toBeTruthy();
+    fireEvent.change(time, { target: { value: "10:20:42" } });
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1].starts).toBe(
+      new Date(2026, 0, 2, 10, 20, 42, 0).toISOString(),
+    );
+  });
+
+  test("shows no seconds when the time has none", async () => {
+    const start = new Date(2026, 0, 2, 23, 15);
+    await open({ id: "a", title: "One", starts: start.toISOString() });
+    expect(screen.getByLabelText("starts, time")).toHaveProperty(
+      "value",
+      "23:15",
+    );
+  });
 });
 
 describe("ContentForm on a new record", () => {
