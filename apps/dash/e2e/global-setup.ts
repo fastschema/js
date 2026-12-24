@@ -1,8 +1,12 @@
 import { chromium, type FullConfig } from '@playwright/test';
 
+import { ensureTestData } from './fixtures/test-data';
+
 const AUTH_FILE = 'e2e/.auth/user.json';
 
 async function globalSetup(config: FullConfig) {
+  await ensureTestData();
+
   const { baseURL } = config.projects[0].use;
   const browser = await chromium.launch();
   const context = await browser.newContext();
@@ -18,7 +22,9 @@ async function globalSetup(config: FullConfig) {
   await page.getByRole('button', { name: 'Login', exact: true }).click();
 
   // Wait for redirect away from login
-  await page.waitForURL(/(?!.*\/login)/, { timeout: 15000 });
+  await page.waitForURL((url) => !url.pathname.includes('/login'), {
+    timeout: 15000,
+  });
 
   // Wait for any async operations to complete (token storage)
   await page.waitForLoadState('networkidle');
