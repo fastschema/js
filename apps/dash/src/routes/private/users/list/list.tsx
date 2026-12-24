@@ -6,7 +6,6 @@ import {
   MoreHorizontalIcon,
 } from "lucide-react";
 
-import { PopConfirm } from "@/components/fsui/fscommon/pop-confirm";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentList as FsContentListPage,
@@ -29,6 +28,7 @@ import {
   useFilterSearchParam,
   usePaginationSearchParams,
 } from "@/hooks/use-list-search-params";
+import { formatRelationCount } from "@/lib/relation-count";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { User } from "fastschema";
@@ -187,7 +187,7 @@ export const UsersListPage = () => {
             header: ({ column }) => <FsTableColumnHeader column={column} />,
             cell: ({ getValue }) => {
               const roles = getValue<object[]>();
-              return <Badge>{roles?.length ?? 0}</Badge>;
+              return <Badge>{formatRelationCount(roles)}</Badge>;
             },
           },
           {
@@ -197,7 +197,9 @@ export const UsersListPage = () => {
             accessorKey: "created_at",
             size: 120,
             header: ({ column }) => <FsTableColumnHeader column={column} />,
-            cell: ({ getValue }) => <TimestampCell value={getValue<string>()} />,
+            cell: ({ getValue }) => (
+              <TimestampCell value={getValue<string>()} />
+            ),
           },
           {
             enableSorting: false,
@@ -234,14 +236,6 @@ export const UsersListPage = () => {
                           Edit
                         </Link>
                       </DropdownMenuItem>
-                      <PopConfirm modal>
-                        <DropdownMenuItem
-                          className="cursor-pointer"
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </PopConfirm>
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
