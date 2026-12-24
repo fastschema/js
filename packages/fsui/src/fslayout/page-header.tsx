@@ -1,4 +1,4 @@
-import { CircleAlert, LoaderIcon } from "lucide-react";
+import { CheckIcon, CircleAlert, LoaderIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -6,6 +6,11 @@ import { cn } from "@/lib/utils";
 import { usePageInfo } from "./store";
 
 import type { SaveState } from "./store";
+
+// The header is a size container: the sidebar takes width from it, so the
+// viewport does not say how much room there is. The text stays for screen
+// readers.
+const narrowLabel = "sr-only @2xl/page-header:not-sr-only";
 
 const SaveStateBadge = ({
   state,
@@ -21,10 +26,11 @@ const SaveStateBadge = ({
     return (
       <Badge
         variant="outline"
+        title="Saving"
         className="text-muted-foreground select-none"
       >
-        <LoaderIcon className="mr-1 inline-block size-3.5 animate-spin align-middle" />
-        Saving
+        <LoaderIcon className="inline-block size-3.5 animate-spin align-middle" />
+        <span className={narrowLabel}>Saving</span>
       </Badge>
     );
   }
@@ -35,10 +41,11 @@ const SaveStateBadge = ({
     return (
       <Badge
         variant="outline"
+        title="Unsaved changes"
         className="border-warning/40 bg-warning/15 text-warning-foreground dark:text-warning select-none"
       >
-        <CircleAlert className="mr-1 inline-block size-3.5 align-middle" />
-        Unsaved changes
+        <CircleAlert className="inline-block size-3.5 align-middle" />
+        <span className={narrowLabel}>Unsaved changes</span>
       </Badge>
     );
   }
@@ -47,9 +54,11 @@ const SaveStateBadge = ({
     return (
       <Badge
         variant="outline"
+        title="Saved"
         className="text-muted-foreground select-none"
       >
-        Saved
+        <CheckIcon className="inline-block size-3.5 align-middle" />
+        <span className={narrowLabel}>Saved</span>
       </Badge>
     );
   }
@@ -80,29 +89,31 @@ export const PageHeader = ({ isCondensed }: { isCondensed?: boolean }) => {
         // A tinted band separates the title from the white content area without
         // a heavy rule; the border only has to hint at the edge. The fill is
         // opaque: a translucent, blurred bar reads as depth in a flat design.
-        "bg-surface-header border-border/50 sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b px-6",
+        "bg-surface-header border-border/50 @container/page-header sticky top-0 z-30 shrink-0 border-b",
         "transition-[height] duration-150 motion-reduce:transition-none",
         isCondensed ? "h-12" : "h-18",
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <h1
-          title={title}
-          className={cn(
-            "truncate font-semibold tracking-tight",
-            isCondensed ? "text-sm" : "text-xl",
-          )}
-        >
-          {title}
-        </h1>
-        {showDetail && <div className="min-w-0">{detail}</div>}
-      </div>
-      <div className="flex shrink-0 items-center gap-2 text-sm">
-        <SaveStateBadge
-          state={saveState}
-          hasUnsavedChanges={hasUnsavedChanges}
-        />
-        {actions}
+      <div className="flex h-full items-center gap-2 px-6 @2xl/page-header:gap-3">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+          <h1
+            title={title}
+            className={cn(
+              "truncate font-semibold tracking-tight",
+              isCondensed ? "text-sm" : "text-xl",
+            )}
+          >
+            {title}
+          </h1>
+          {showDetail && <div className="min-w-0">{detail}</div>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5 text-sm @2xl/page-header:gap-2">
+          <SaveStateBadge
+            state={saveState}
+            hasUnsavedChanges={hasUnsavedChanges}
+          />
+          {actions}
+        </div>
       </div>
     </header>
   );
