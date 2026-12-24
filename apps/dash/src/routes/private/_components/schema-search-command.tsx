@@ -75,6 +75,11 @@ export const SchemaSearchCommand = ({
     }
   }, [open]);
 
+  // cmdk always says "expanded", because its list is always open.
+  useEffect(() => {
+    inputRef.current?.setAttribute("aria-expanded", String(open));
+  }, [open, iconMode]);
+
   // Close the dropdown when clicking outside the combobox.
   useEffect(() => {
     if (!open) {
@@ -141,12 +146,17 @@ export const SchemaSearchCommand = ({
   return (
     <CommandPrimitive
       ref={containerRef}
+      label="Search schemas"
       // mx-2 matches the logo button's horizontal padding so the input's left
       // edge lines up with the logo content (header p-2 + button p-2).
       className={cn("relative", iconMode ? "flex justify-center" : "mx-2")}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           setOpen(false);
+        } else if (!open && ["ArrowDown", "Enter"].includes(event.key)) {
+          // The list is hidden. Show it first, do not pick from it.
+          event.preventDefault();
+          setOpen(true);
         }
       }}
     >
@@ -164,8 +174,11 @@ export const SchemaSearchCommand = ({
         inputRow
       )}
 
-      {open ? (
+      {/* The input refers to the list by its id, so a closed list is hidden and
+          not removed. */}
+      {open || !iconMode ? (
         <div
+          hidden={!open}
           className={cn(
             "bg-popover text-popover-foreground absolute z-50 overflow-hidden rounded-md border shadow-md",
             iconMode
@@ -174,7 +187,7 @@ export const SchemaSearchCommand = ({
           )}
         >
           {iconMode ? <div className="p-1">{inputRow}</div> : null}
-          <CommandList className="[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+          <CommandList className="[&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
             <CommandEmpty>No schemas found.</CommandEmpty>
             <CommandGroup>{leaves.map(renderItem)}</CommandGroup>
           </CommandList>
