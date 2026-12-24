@@ -32,14 +32,16 @@ export function FsTablePagination<TData>({
     <div className="flex flex-wrap items-center justify-between gap-1">
       {!minimal && (
         <div className="text-muted-foreground min-w-24 flex-1 text-sm">
-          {table.getFilteredSelectedRowModel().rows.length} /
-          {table.getFilteredRowModel().rows.length} row(s)
+          {table.getFilteredSelectedRowModel().rows.length} of{" "}
+          {table.getFilteredRowModel().rows.length} selected
         </div>
       )}
       <div className="flex items-center gap-2">
         {!minimal && (
           <Fragment>
-            <p className="text-sm font-medium">Rows per page</p>
+            <p className="text-sm font-medium whitespace-nowrap">
+              Rows per page
+            </p>
             <Select
               value={`${table.getState().pagination.pageSize}`}
               onValueChange={(value) => {
