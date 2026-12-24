@@ -183,7 +183,7 @@ export function FilterRow({
         onChange={handleOperatorChange}
         options={operatorOptions}
         disabled={disabled || !condition.fieldPath}
-        className="order-1 w-full @xl:order-none @xl:w-[150px]"
+        className="order-1 w-full @xl:order-none @xl:w-[175px]"
       />
 
       {/* Value input, on a line of its own where the row is narrow */}

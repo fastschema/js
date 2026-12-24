@@ -36,7 +36,7 @@ export function FsTablePagination<TData>({
           {table.getFilteredRowModel().rows.length} selected
         </div>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         {!minimal && (
           <Fragment>
             <p className="text-sm font-medium whitespace-nowrap">
