@@ -131,4 +131,13 @@ describe("FsFilter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryByText(/Jan 2, 2026/)).toBeNull();
   });
+
+  test("the calendar opens at the date and reaches later years", () => {
+    open({ published_at: { $gt: "2031-05-15T12:00:00.000Z" } });
+    fireEvent.click(screen.getByRole("button", { name: /May 15, 2031/ }));
+    expect(screen.getByRole("dialog", { name: "Select date" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "May 2031" })).toBeTruthy();
+    const next = screen.getByRole("button", { name: /next month/i });
+    expect(next.getAttribute("aria-disabled")).not.toBe("true");
+  });
 });

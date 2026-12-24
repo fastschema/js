@@ -362,4 +362,13 @@ describe("ContentForm on a new record", () => {
     expect(screen.queryByText("No fields in this zone")).toBeNull();
     expect(document.querySelector("[class*='grid-cols']")).toBeNull();
   });
+
+  test("the calendar opens at the date and reaches later years", async () => {
+    await open({ id: "1", title: "One", starts: "2031-05-15T12:00:00Z" });
+    fireEvent.click(document.querySelector("#starts") as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Select date" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "May 2031" })).toBeTruthy();
+    const next = screen.getByRole("button", { name: /next month/i });
+    expect(next.getAttribute("aria-disabled")).not.toBe("true");
+  });
 });

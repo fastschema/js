@@ -1,7 +1,11 @@
 import { CalendarIcon, ChevronDownIcon, X } from "lucide-react";
 import * as React from "react";
 
-import { formatDate, formatDateTime } from "@/components/fsui/fscommon";
+import {
+  calendarMonths,
+  formatDate,
+  formatDateTime,
+} from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -120,12 +124,14 @@ export function DateTimePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Select date"
         className="w-auto overflow-hidden p-0"
         align="start"
       >
         <Calendar
           mode="single"
           selected={selectedDate}
+          {...calendarMonths(selectedDate)}
           onSelect={handleDateSelect}
           captionLayout="dropdown"
         />
@@ -205,12 +211,14 @@ export function DatePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Select date"
         className="w-auto overflow-hidden p-0"
         align="start"
       >
         <Calendar
           mode="single"
           selected={value}
+          {...calendarMonths(value)}
           captionLayout="dropdown"
           onSelect={(date) => {
             onChange?.(date);

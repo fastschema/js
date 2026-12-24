@@ -23,6 +23,20 @@ const parse = (value: DateValue): Date | null => {
 const format = (value: DateValue, options: Intl.DateTimeFormatOptions) =>
   parse(value)?.toLocaleString(locale, options) ?? "";
 
+/**
+ * Props for a calendar: it opens at the selected date. By itself it opens at
+ * the current month and ends with the current year.
+ */
+export const calendarMonths = (selected?: Date) => {
+  const start = new Date(1900, 0);
+  const end = new Date(new Date().getFullYear() + 50, 11);
+  return {
+    defaultMonth: selected,
+    startMonth: selected && selected < start ? selected : start,
+    endMonth: selected && selected > end ? selected : end,
+  };
+};
+
 /** "Apr 5, 2026" */
 export const formatDate = (value: DateValue): string =>
   format(value, { dateStyle: "medium" });

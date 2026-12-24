@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
-import { formatDate } from "@/components/fsui/fscommon";
+import { calendarMonths, formatDate } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -133,12 +133,14 @@ export const FieldTime = ({
               </Button>
             </PopoverTrigger>
             <PopoverContent
+              aria-label="Select date"
               className="w-auto overflow-hidden p-0"
               align="start"
             >
               <Calendar
                 mode="single"
                 selected={value}
+                {...calendarMonths(value)}
                 onSelect={handleDateSelect}
                 captionLayout="dropdown"
                 autoFocus
