@@ -28,7 +28,7 @@ export const ShortcutKey = ({
         <kbd
           key={shortcut.symbol}
           className={cn(
-            "inline-block min-w-2.5 text-center align-baseline font-sans text-xs font-medium text-[rgb(156,157,160)] capitalize",
+            "text-muted-foreground inline-block min-w-2.5 text-center align-baseline font-sans text-xs font-medium capitalize",
 
             className,
           )}
