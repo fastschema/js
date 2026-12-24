@@ -73,7 +73,7 @@ export const useRelationContentColumns = ({
         return (
           <Link
             className="flex overflow-hidden"
-            href={`/schemas/content/edit/${definition.name}?id=${id}`}
+            href={`/content/${definition.name}/edit?id=${id}`}
             title={row.original[primaryField] as string}
             target="_blank"
           >
@@ -102,7 +102,7 @@ export const useRelationContentColumns = ({
         return (
           <Link
             className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
-            href={`/schemas/content/edit/${definition.name}?id=${id}`}
+            href={`/content/${definition.name}/edit?id=${id}`}
             title={row.original[primaryField] as string}
             target="_blank"
           >
