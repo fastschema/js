@@ -22,6 +22,18 @@ import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform"
 import type { FieldRelation, fieldDefinitionSchema } from "fastschema";
 import type { ReactNode, SVGProps } from "react";
 
+/** How to speak of the records of a schema. */
+type Words = { one: string; many: string; table: string };
+
+const wordsFor = (schema: string | undefined, unnamed: Words): Words =>
+  schema
+    ? {
+        one: schema,
+        many: `${schema} records`,
+        table: `The ${schema} table`,
+      }
+    : unnamed;
+
 type RelationTypeOption = {
   key: string;
   type: FieldRelation["type"];
@@ -29,15 +41,9 @@ type RelationTypeOption = {
   code: string;
   icon: (props: SVGProps<SVGSVGElement>) => ReactNode;
   /** `self` is the schema in the editor, `other` the related one. */
-  title: (self: string, other?: string) => string;
-  detail: (self: string, other?: string) => string;
+  title: (self: Words, other: Words) => string;
+  detail: (self: Words, other: Words) => string;
 };
-
-const one = (schema?: string) => schema || "related record";
-const many = (schema?: string) =>
-  schema ? `${schema} records` : "related records";
-const table = (schema?: string) =>
-  schema ? `The ${schema} table` : "The related table";
 
 const relationTypes: RelationTypeOption[] = [
   {
@@ -46,9 +52,9 @@ const relationTypes: RelationTypeOption[] = [
     owner: false,
     code: "O2M",
     icon: IconRelationO2MNonOwner,
-    title: (self, other) => `Each ${self} has one ${one(other)}`,
+    title: (self, other) => `Each ${self.one} has one ${other.one}`,
     detail: (self, other) =>
-      `Many ${many(self)} can share a ${one(other)}. ${table(self)} stores the link.`,
+      `Many ${self.many} can share a ${other.one}. ${self.table} stores the link.`,
   },
   {
     key: "o2m_owner",
@@ -56,9 +62,9 @@ const relationTypes: RelationTypeOption[] = [
     owner: true,
     code: "O2M owner",
     icon: IconRelationO2MOwner,
-    title: (self, other) => `Each ${self} has many ${many(other)}`,
+    title: (self, other) => `Each ${self.one} has many ${other.many}`,
     detail: (self, other) =>
-      `Each ${one(other)} belongs to one ${self}. ${table(other)} stores the link.`,
+      `Each ${other.one} belongs to one ${self.one}. ${other.table} stores the link.`,
   },
   {
     key: "m2m",
@@ -66,7 +72,7 @@ const relationTypes: RelationTypeOption[] = [
     code: "M2M",
     icon: IconRelationM2M,
     title: (self, other) =>
-      `Each ${self} has many ${many(other)}, and the other way round`,
+      `Each ${self.one} has many ${other.many}, and the other way round`,
     detail: () => "An extra table stores the links.",
   },
   {
@@ -75,9 +81,9 @@ const relationTypes: RelationTypeOption[] = [
     owner: true,
     code: "O2O owner",
     icon: IconRelationO2OOwner,
-    title: (self, other) => `Each ${self} has one ${one(other)} of its own`,
+    title: (self, other) => `Each ${self.one} has one ${other.one} of its own`,
     detail: (self, other) =>
-      `No two ${many(self)} share a ${one(other)}. ${table(other)} stores the link.`,
+      `No two ${self.many} share a ${other.one}. ${other.table} stores the link.`,
   },
   {
     key: "o2o_non_owner",
@@ -85,9 +91,9 @@ const relationTypes: RelationTypeOption[] = [
     owner: false,
     code: "O2O",
     icon: IconRelationO2ONonOwner,
-    title: (self, other) => `Each ${self} belongs to one ${one(other)}`,
+    title: (self, other) => `Each ${self.one} belongs to one ${other.one}`,
     detail: (self, other) =>
-      `No two ${many(self)} share a ${one(other)}. ${table(self)} stores the link.`,
+      `No two ${self.many} share a ${other.one}. ${self.table} stores the link.`,
   },
 ];
 
@@ -104,8 +110,18 @@ export const RelationTypeSelector = ({
   form: UseFormReturnOnChangeType<typeof fieldDefinitionSchema>;
 }) => {
   const schemaForm = useSchemaEditForm();
-  const self = useStore(schemaForm.store, (s) => s.values.name) || "record";
-  const other = useStore(form.store, (s) => s.values.relation?.schema);
+  const name = useStore(schemaForm.store, (s) => s.values.name);
+  const target = useStore(form.store, (s) => s.values.relation?.schema);
+  const self = wordsFor(name, {
+    one: "record",
+    many: "records",
+    table: "The table of this schema",
+  });
+  const other = wordsFor(target, {
+    one: "related record",
+    many: "related records",
+    table: "The related table",
+  });
 
   return (
     <form.Field
@@ -138,7 +154,7 @@ export const RelationTypeSelector = ({
                   {relationTypes.map((option) => (
                     <label
                       key={option.key}
-                      className="border-input hover:bg-accent has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2"
+                      className="border-input hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2"
                     >
                       <RadioGroupItem
                         value={option.key}

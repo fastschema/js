@@ -116,8 +116,10 @@ export const SchemaEditPage = ({
 
   const onSubmit = async ({
     value: rawDefinition,
+    formApi,
   }: {
     value: SchemaDefinition;
+    formApi: { reset: (values: SchemaDefinition) => void };
   }) => {
     const definition = cleanupSchemaSettings(structuredClone(rawDefinition));
     const name = saved.current.name;
@@ -135,7 +137,7 @@ export const SchemaEditPage = ({
       // Go on from the stored definition. The field names are the server's names
       // now, so the next save does not send the same renames again.
       saved.current = prepareDefinition(schema.definition());
-      form.reset(saved.current);
+      formApi.reset(saved.current);
       onSaved?.({ definition, schema });
     } catch (error) {
       logger.error("Failed to save schema", error);
