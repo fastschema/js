@@ -1,4 +1,5 @@
 import { Time } from "@/components/fsui/fscommon";
+import { useReturnFocus } from "@/components/fsui/fscommon/use-return-focus";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +53,7 @@ export const ActivityDiffDialog = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
+  const returnFocus = useReturnFocus(open);
   const changes = parseChanges(row?.changes);
   const entries = Object.entries(changes);
 
@@ -60,7 +62,10 @@ export const ActivityDiffDialog = ({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="max-w-2xl"
+        onCloseAutoFocus={returnFocus}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {row && <ActionBadge action={row.action} />}
