@@ -35,9 +35,14 @@ export const ContentEditPage = () => {
   const updatedAt = record?.updated_at as string | undefined;
   const navigate = useNavigate();
   const router = useRouter();
-  const recordLabel = record?.[schemaDefinition?.label_field ?? "id"] as
-    | string
-    | undefined;
+  const labelField = schemaDefinition?.label_field ?? "id";
+  const recordLabel = record?.[labelField] as string | undefined;
+  const recordName = String(
+    toPlainText(
+      recordLabel,
+      schemaDefinition?.fields.find(({ name }) => name === labelField)?.type,
+    ) || shortenIfUuid(String(recordId)),
+  );
 
   useSetPageInfo(
     // Memoized: the page info carries the action cluster, and rebuilding it on
@@ -49,9 +54,7 @@ export const ContentEditPage = () => {
           { title: schemaLabel, href: "/content/" + schemaName },
           {
             // The name of the record, or its id the way the list shows it.
-            title: String(
-              toPlainText(recordLabel) || shortenIfUuid(String(recordId)),
-            ),
+            title: recordName,
             href: `/content/${schemaName}/edit?id=${recordId}`,
           },
         ],
@@ -92,6 +95,7 @@ export const ContentEditPage = () => {
         schemaName,
         recordId,
         recordLabel,
+        recordName,
         createdAt,
         updatedAt,
         navigate,

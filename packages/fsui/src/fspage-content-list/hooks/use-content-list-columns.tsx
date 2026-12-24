@@ -132,7 +132,7 @@ const buildColumns = <T extends Entity>({
             : value;
       return (
         <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-          {toPlainText(display) as ReactNode}
+          {toPlainText(display, fieldDef.type) as ReactNode}
         </span>
       );
     };
@@ -152,9 +152,9 @@ const buildColumns = <T extends Entity>({
           <Link
             className="text-primary inline-block max-w-full min-w-0 overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
             href={editLink}
-            title={`Edit ${toPlainText(getValue())}`}
+            title={`Edit ${toPlainText(getValue(), fieldDef.type)}`}
           >
-            {toPlainText(getValue()) as ReactNode}
+            {toPlainText(getValue(), fieldDef.type) as ReactNode}
           </Link>
         );
       };

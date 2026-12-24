@@ -241,4 +241,14 @@ describe("ContentList table", () => {
     render(list());
     expect(screen.getByRole("region", { name: "Table" }).tabIndex).toBe(0);
   });
+
+  test("shows a tag in a short text as it was typed", () => {
+    mocks.query.mockReturnValue(
+      page({ items: [{ id: "1", name: "<b>bold</b> & more" }], total: 1 }),
+    );
+    render(list());
+    expect(
+      screen.getByRole("link", { name: "<b>bold</b> & more" }),
+    ).toBeTruthy();
+  });
 });
