@@ -4,7 +4,6 @@ import {
   buildEdges,
   computeBoundingBox,
   findConnectedComponents,
-  getFieldIndexInSchema,
   translateNodes,
   updateEdgesForMovedNode,
 } from "./graph-utils";
@@ -30,16 +29,18 @@ const relField = (name: string, target: string, opts: RelationOpts = {}) => ({
 const schema = (name: string, fields: unknown[] = []): SchemaDefinition =>
   ({ name, fields }) as unknown as SchemaDefinition;
 
-const node = (id: string, x: number, y: number, fieldCount = 0): Node<SchemaNodeData> =>
+const node = (
+  id: string,
+  x: number,
+  y: number,
+  fieldCount = 0,
+): Node<SchemaNodeData> =>
   ({
     id,
     type: "schemaNode",
     position: { x, y },
     data: {
       schema: schema(id, Array.from({ length: fieldCount })),
-      schemas: [],
-      hoveredField: null,
-      hoveredRelation: null,
     },
   }) as unknown as Node<SchemaNodeData>;
 
@@ -50,10 +51,9 @@ describe("findConnectedComponents", () => {
       schema("b"),
     ]);
     expect(components).toHaveLength(0);
-    expect(orphans.map((s) => s.name).sort((a, b) => a.localeCompare(b))).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(
+      orphans.map((s) => s.name).sort((a, b) => a.localeCompare(b)),
+    ).toEqual(["a", "b"]);
   });
 
   test("groups transitively related schemas into one component", () => {
@@ -162,7 +162,10 @@ describe("buildEdges", () => {
 describe("updateEdgesForMovedNode", () => {
   test("recomputes handles after a node moves to the other side", () => {
     const a = schema("a", [relField("b_ref", "b")]);
-    const initial = buildEdges([a, schema("b")], [node("a", 0, 0), node("b", 400, 0)]);
+    const initial = buildEdges(
+      [a, schema("b")],
+      [node("a", 0, 0), node("b", 400, 0)],
+    );
     const moved = updateEdgesForMovedNode(
       [node("a", 800, 0), node("b", 400, 0)],
       initial,
@@ -172,13 +175,88 @@ describe("updateEdgesForMovedNode", () => {
   });
 });
 
-describe("getFieldIndexInSchema", () => {
-  test("returns the index of a named field", () => {
-    const s = schema("a", [{ name: "x" }, { name: "y" }]);
-    expect(getFieldIndexInSchema(s, "y")).toBe(1);
+describe("special relations", () => {
+  const relation = (
+    target: string,
+    field: string,
+    type: string,
+    owner?: boolean,
+  ) => ({
+    schema: target,
+    field,
+    type,
+    owner,
   });
 
-  test("returns -1 when the field is absent", () => {
-    expect(getFieldIndexInSchema(schema("a", [{ name: "x" }]), "z")).toBe(-1);
+  test("a relation to itself has one line that stays on the right side", () => {
+    const page = schema("page", [
+      {
+        name: "parent",
+        type: "relation",
+        relation: relation("page", "children", "o2m"),
+      },
+      {
+        name: "children",
+        type: "relation",
+        relation: relation("page", "parent", "o2m", true),
+      },
+    ]);
+    const nodes = [node("page", 0, 0, 2)];
+    const edges = buildEdges([page], nodes);
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({
+      type: "selfRelation",
+      sourceHandle: "parent-right",
+      targetHandle: "children-right",
+      label: "n:1",
+    });
+    // Nothing moved, so the same array comes back.
+    expect(updateEdgesForMovedNode(nodes, edges)).toBe(edges);
+  });
+
+  test("a file field is a relation to the schema file", () => {
+    const post = schema("post", [
+      {
+        name: "cover",
+        type: "file",
+        relation: relation("file", "post_cover", "o2m"),
+      },
+    ]);
+    const file = schema("file", [
+      {
+        name: "post_cover",
+        type: "relation",
+        relation: relation("post", "cover", "o2m", true),
+      },
+    ]);
+    const nodes = [node("post", 400, 0), node("file", 0, 0)];
+    expect(findConnectedComponents([post, file]).orphans).toEqual([]);
+    expect(buildEdges([file, post], nodes)).toMatchObject([
+      {
+        source: "file",
+        target: "post",
+        targetHandle: "cover-left",
+        label: "1:n",
+      },
+    ]);
+  });
+
+  test("arrows point to the side with many records", () => {
+    const [edge] = buildEdges(
+      [
+        schema("tag", [
+          {
+            name: "posts",
+            type: "relation",
+            relation: relation("post", "tags", "m2m", true),
+          },
+        ]),
+        schema("post"),
+      ],
+      [node("tag", 0, 0), node("post", 400, 0)],
+    );
+    expect(edge.label).toBe("n:n");
+    expect(edge.markerStart).toBeDefined();
+    expect(edge.markerEnd).toBeDefined();
   });
 });

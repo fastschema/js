@@ -1,13 +1,13 @@
-import { toPng, toSvg } from "html-to-image";
-import { Download, FileCode, ImageIcon, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useRef } from "react";
+import { Download, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactFlow, {
   Background,
   BackgroundVariant,
   ConnectionMode,
   Controls,
-  Panel,
   ReactFlowProvider,
+  useNodesInitialized,
+  useReactFlow,
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { toast } from "sonner";
@@ -21,222 +21,188 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-import { useDiagram } from "./hooks/use-diagram";
-import { useHoverHighlight } from "./hooks/use-hover-highlight";
+import { EditLinkContext } from "./diagram-link-context";
+import { exportDiagram } from "./export-image";
+import { getRelationEnds, useDiagram } from "./hooks/use-diagram";
+import { RelationHoverContext } from "./hover-context";
 import { SchemaNode } from "./schema-node";
+import { SelfRelationEdge } from "./self-relation-edge";
 
-import type { DiagramPanelProps } from "./types";
-import type React from "react";
-import type { NodeTypes } from "reactflow";
+import type { DiagramPanelProps, RelationEnds, SchemaNodeData } from "./types";
+import type { FocusEvent } from "react";
+import type { EdgeTypes, Node, NodeTypes } from "reactflow";
 
-const nodeTypes: NodeTypes = {
-  schemaNode: SchemaNode,
-};
+const nodeTypes: NodeTypes = { schemaNode: SchemaNode };
+const edgeTypes: EdgeTypes = { selfRelation: SelfRelationEdge };
+const FIT_VIEW = { padding: 0.08, maxZoom: 1 };
+const READABLE_ZOOM = 0.25;
 
-/**
- * Empty state component when no schemas are provided
- */
-function EmptyState() {
-  return (
-    <div className="bg-muted/30 flex flex-1 items-center justify-center">
-      <div className="text-muted-foreground text-center">
-        <div className="bg-muted mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-          <svg
-            className="h-8 w-8"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
-            />
-          </svg>
-        </div>
-        <h3 className="mb-1 font-medium">No Schema Yet</h3>
-        <p className="max-w-[250px] text-sm">
-          Add schemas to visualize your data model as an ER diagram
-        </p>
-      </div>
-    </div>
-  );
-}
+// The library has fixed light colors for the controls.
+const CONTROLS_CLASS =
+  "flex overflow-hidden rounded-md border shadow-xs! [&>button]:bg-background! [&>button]:border-0! [&>button]:text-foreground! [&>button:hover]:bg-accent! [&>button]:size-8! [&_svg]:fill-current!";
 
-/**
- * Inner diagram panel component (requires ReactFlowProvider)
- */
-const DiagramPanelInner: React.FC<DiagramPanelProps> = ({
+const DiagramPanelInner = ({
   schemas,
-  readOnly = false,
   className,
-  onSchemaAdd,
-  onEditSchema,
-  onAddField,
-  onEditField,
-  onDeleteField,
-}) => {
-  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+  actions,
+}: DiagramPanelProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [relation, setRelation] = useState<RelationEnds | null>(null);
+  const hover = useMemo(() => ({ relation, setRelation }), [relation]);
+  const { nodes, edges, onNodesChange, resetLayout } = useDiagram(
+    schemas,
+    relation,
+  );
+  const { fitView, getNodes, getZoom } = useReactFlow();
+  const isReady = useNodesInitialized();
+  const shownIds = nodes.map(({ id }) => id).join(",");
 
-  const {
-    hoveredField,
-    hoveredRelation,
-    handleFieldHover,
-    handleEdgeMouseEnter,
-    handleEdgeMouseLeave,
-  } = useHoverHighlight();
+  useEffect(() => {
+    if (!isReady) return;
+    fitView(FIT_VIEW);
+    if (getZoom() >= READABLE_ZOOM) return;
+    // On a phone the complete diagram is too small to read. Start with the
+    // schema that has the most relations.
+    const relations = ({ data }: Node<SchemaNodeData>) =>
+      data.schema.fields.filter((field) => field.relation).length;
+    const [first] = getNodes().sort((a, b) => relations(b) - relations(a));
+    fitView({ ...FIT_VIEW, nodes: [first] });
+  }, [fitView, getNodes, getZoom, isReady, shownIds]);
 
-  const { nodes, edges, onNodesChange, onEdgesChange, resetLayout } =
-    useDiagram({
-      schemas,
-      readOnly,
-      hoveredField,
-      hoveredRelation,
-      onEditSchema,
-      onAddField,
-      onEditField,
-      onDeleteField,
-      onFieldHover: handleFieldHover,
-    });
+  const handleReset = () => {
+    resetLayout();
+    // The nodes get their positions with the next frame.
+    requestAnimationFrame(() => fitView({ ...FIT_VIEW, duration: 200 }));
+  };
 
-  const handleExportImage = useCallback(async (format: "png" | "svg") => {
-    const element = document.querySelector(".react-flow") as HTMLElement;
-    if (!element) {
-      toast.error("Could not find diagram to export");
-      return;
-    }
-
+  const handleExport = async (format: "png" | "svg") => {
+    const container = containerRef.current;
+    if (!container) return;
     try {
-      const dataUrl =
-        format === "png"
-          ? await toPng(element, {
-              backgroundColor: "var(--background)",
-              quality: 1,
-              pixelRatio: 2,
-            })
-          : await toSvg(element, {
-              backgroundColor: "var(--background)",
-            });
-
       const link = document.createElement("a");
+      link.href = await exportDiagram(container, getNodes(), format);
       link.download = `schema-diagram.${format}`;
-      link.href = dataUrl;
       link.click();
-      toast.success(`Diagram exported as ${format.toUpperCase()}`);
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error("Export failed:", error);
-      toast.error("Failed to export diagram");
+    } catch {
+      toast.error("The diagram could not be exported");
     }
-  }, []);
+  };
 
-  if (schemas.length === 0) {
-    return <EmptyState />;
-  }
+  // The browser scrolls to a focused element, but the diagram moves with a
+  // transform. Undo the scroll and move the diagram instead.
+  const handleFocus = ({ target }: FocusEvent<HTMLElement>) => {
+    const id = target.closest(".react-flow__node")?.getAttribute("data-id");
+    const pane = containerRef.current?.querySelector(".react-flow");
+    if (!id || !pane || !target.matches(":focus-visible")) return;
+    const wasScrolled = pane.scrollLeft !== 0 || pane.scrollTop !== 0;
+    pane.scrollTo(0, 0);
+    const inner = target.getBoundingClientRect();
+    const outer = pane.getBoundingClientRect();
+    const isVisible =
+      inner.left >= outer.left &&
+      inner.right <= outer.right &&
+      inner.top >= outer.top &&
+      inner.bottom <= outer.bottom;
+    if (wasScrolled || !isVisible) {
+      fitView({ ...FIT_VIEW, nodes: [{ id }], duration: 200 });
+    }
+  };
 
   return (
-    <div
-      ref={reactFlowWrapper}
-      className={cn("relative flex-1", className)}
-    >
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onEdgeMouseEnter={handleEdgeMouseEnter}
-        onEdgeMouseLeave={handleEdgeMouseLeave}
-        nodeTypes={nodeTypes}
-        connectionMode={ConnectionMode.Loose}
-        fitView
-        fitViewOptions={{ padding: 0.2, minZoom: 0.4 }}
-        minZoom={0.1}
-        maxZoom={5}
-        defaultEdgeOptions={{
-          type: "smoothstep",
-          style: { stroke: "hsl(var(--relation-line))" },
-        }}
-      >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1}
-          color="hsl(var(--border))"
-        />
-        <Controls showInteractive={false} />
-
-        <Panel
-          position="top-right"
-          className="flex gap-2"
-        >
-          {!readOnly && onSchemaAdd && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={onSchemaAdd}
-              className="bg-primary"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Create Schema
-            </Button>
-          )}
+    <RelationHoverContext.Provider value={hover}>
+      <div className={cn("flex flex-col gap-3", className)}>
+        <div className="flex flex-wrap justify-end gap-2">
+          {actions}
           <Button
             variant="outline"
             size="sm"
-            onClick={resetLayout}
             className="bg-background"
+            onClick={handleReset}
           >
-            <RotateCcw className="mr-2 h-4 w-4" />
-            Reset Layout
+            <RotateCcw />
+            Reset layout
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-background"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <Download />
                 Export
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleExportImage("png")}>
-                <ImageIcon className="mr-2 h-4 w-4" />
+              <DropdownMenuItem onSelect={() => handleExport("png")}>
                 Export as PNG
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExportImage("svg")}>
-                <FileCode className="mr-2 h-4 w-4" />
+              <DropdownMenuItem onSelect={() => handleExport("svg")}>
                 Export as SVG
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </Panel>
-      </ReactFlow>
-    </div>
+        </div>
+        <div
+          ref={containerRef}
+          role="region"
+          aria-label="Schema diagram"
+          className="min-h-0 flex-1 overflow-hidden rounded-md border [&_[class*=attribution]]:bg-transparent!"
+          onFocus={handleFocus}
+        >
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgeMouseEnter={(_, edge) => setRelation(getRelationEnds(edge))}
+            onEdgeMouseLeave={() => setRelation(null)}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            connectionMode={ConnectionMode.Loose}
+            // Nothing can be added or deleted here.
+            nodesConnectable={false}
+            edgesFocusable={false}
+            deleteKeyCode={null}
+            minZoom={0.1}
+            maxZoom={2}
+          >
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={20}
+              size={1}
+              color="var(--relation-line)"
+              className="opacity-40"
+            />
+            <Controls
+              showInteractive={false}
+              fitViewOptions={FIT_VIEW}
+              className={CONTROLS_CLASS}
+            />
+          </ReactFlow>
+        </div>
+      </div>
+    </RelationHoverContext.Provider>
   );
 };
 
-/**
- * Schema Diagram Panel component
- *
- * Displays an ER diagram visualization of schema definitions using ReactFlow.
- * Supports interactive editing of schemas and fields when not in read-only mode.
- *
- * @example
- * ```tsx
- * <DiagramPanel
- *   schemas={schemas}
- *   onSchemaEdit={(schema) => console.log('Edit schema', schema)}
- *   onFieldAdd={(schemaName) => console.log('Add field to', schemaName)}
- * />
- * ```
- */
-export const DiagramPanel: React.FC<DiagramPanelProps> = (props) => {
+/** Schemas and their relations as an entity relationship diagram, read-only. */
+export const DiagramPanel = (props: DiagramPanelProps) => {
+  if (props.schemas.length === 0) {
+    return (
+      <div className="text-muted-foreground rounded-md border border-dashed p-10 text-center text-sm">
+        <p className="text-foreground mb-1 font-medium">No schemas</p>
+        <p>Create a schema to see it here.</p>
+      </div>
+    );
+  }
   return (
-    <ReactFlowProvider>
-      <DiagramPanelInner {...props} />
-    </ReactFlowProvider>
+    <EditLinkContext.Provider value={props.createEditLink}>
+      <ReactFlowProvider>
+        <DiagramPanelInner
+          {...props}
+          // As high as the window allows below the page header.
+          className={cn("h-[calc(100svh-12rem)] min-h-96", props.className)}
+        />
+      </ReactFlowProvider>
+    </EditLinkContext.Provider>
   );
 };
