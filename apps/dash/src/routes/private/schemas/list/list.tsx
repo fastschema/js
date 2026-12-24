@@ -31,7 +31,7 @@ export const SchemasPage = () => {
   const { appConfig } = fastschema.state();
   const schemaCount = appConfig?.schemas.length ?? 0;
   useSetPageInfo({
-    title: "Schemas Settings",
+    title: "Schemas",
     metaItems: (
       <PageHeaderMeta>
         <span>
@@ -43,13 +43,11 @@ export const SchemasPage = () => {
     actions: (
       <Button
         size="sm"
-        variant="outline"
-        className="cursor-pointer border-dashed"
         asChild
       >
         <Link to={schemaCreateRoute.to}>
           <CirclePlus className="h-4 w-4" />
-          Create Schema
+          Create
         </Link>
       </Button>
     ),

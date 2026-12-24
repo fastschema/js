@@ -62,7 +62,7 @@ test.describe('Edge Cases', () => {
       });
       await new SchemaPage(page).navigate();
       await expect(
-        page.getByRole('link', { name: 'Create Schema' }),
+        page.getByRole('link', { name: 'Create', exact: true }),
       ).toBeVisible();
     });
   });

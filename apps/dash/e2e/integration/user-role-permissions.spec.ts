@@ -5,7 +5,7 @@ test.describe('User Role Permissions Integration', () => {
   for (const [path, heading] of [
     ['users', 'Users'],
     ['roles', 'Roles'],
-    ['schemas', 'Schemas Settings'],
+    ['schemas', 'Schemas'],
   ]) {
     test(`admin can access ${path} page`, async ({
       authenticatedPage: page,

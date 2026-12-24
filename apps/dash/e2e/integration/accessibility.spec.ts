@@ -45,7 +45,7 @@ test.describe('Accessibility', () => {
       authenticatedPage: page,
     }) => {
       await new SchemaPage(page).navigate();
-      const create = page.getByRole('link', { name: 'Create Schema' });
+      const create = page.getByRole('link', { name: 'Create', exact: true });
       await create.waitFor();
       const isFocused = () =>
         create.evaluate((el) => el === document.activeElement);
@@ -110,7 +110,7 @@ test.describe('Accessibility', () => {
       authenticatedPage: page,
     }) => {
       await new SchemaPage(page).navigate();
-      const create = page.getByRole('link', { name: 'Create Schema' });
+      const create = page.getByRole('link', { name: 'Create', exact: true });
       await create.waitFor();
       const shadow = () => create.evaluate((el) => getComputedStyle(el).boxShadow);
       const before = await shadow();
