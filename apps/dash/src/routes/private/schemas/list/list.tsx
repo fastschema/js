@@ -34,7 +34,7 @@ export const SchemasPage = () => {
         >
           <Link to="/schemas/diagram">
             <Workflow />
-            Diagram
+            <span className="sr-only sm:not-sr-only">Diagram</span>
           </Link>
         </Button>
         <Button
