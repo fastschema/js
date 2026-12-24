@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { ChromePicker } from "react-color";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -7,10 +6,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
+
+const ChromePicker = lazy(() =>
+  import("react-color").then((module) => ({ default: module.ChromePicker })),
+);
 
 export type FieldColorPickerProps = BaseFieldProps;
 
@@ -61,14 +65,16 @@ export const FieldColorPicker = ({
             />
           </PopoverTrigger>
           <PopoverContent className="w-[230px] p-0">
-            <ChromePicker
-              className="color-picker-chrome"
-              color={selectedColor}
-              onChange={(color) => {
-                const hexCode = `${color.hex}${decimalToHex(color.rgb.a ?? 1)}`;
-                setSelectedColor(hexCode);
-              }}
-            />
+            <Suspense fallback={<Skeleton className="h-[241px] w-full" />}>
+              <ChromePicker
+                className="color-picker-chrome"
+                color={selectedColor}
+                onChange={(color) => {
+                  const hexCode = `${color.hex}${decimalToHex(color.rgb.a ?? 1)}`;
+                  setSelectedColor(hexCode);
+                }}
+              />
+            </Suspense>
           </PopoverContent>
         </Popover>
       </div>
