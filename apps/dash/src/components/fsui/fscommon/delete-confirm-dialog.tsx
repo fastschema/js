@@ -13,6 +13,8 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { useReturnFocus } from "./use-return-focus";
+
 export interface DeleteConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,7 +27,7 @@ export interface DeleteConfirmDialogProps {
 
 /**
  * The only barrier in front of an irreversible delete. Cancel takes the initial
- * focus so a stray Enter on open dismisses rather than destroys.
+ * focus (a Radix default) so a stray Enter on open dismisses rather than destroys.
  */
 export const DeleteConfirmDialog = ({
   open,
@@ -36,12 +38,14 @@ export const DeleteConfirmDialog = ({
   isPending,
   onConfirm,
 }: DeleteConfirmDialogProps) => {
+  const returnFocus = useReturnFocus(open);
+
   return (
     <AlertDialog
       open={open}
       onOpenChange={onOpenChange}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={returnFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -49,12 +53,7 @@ export const DeleteConfirmDialog = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel
-            autoFocus
-            disabled={isPending}
-          >
-            Cancel
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             disabled={isPending}
             className={cn(buttonVariants({ variant: "destructive" }))}
