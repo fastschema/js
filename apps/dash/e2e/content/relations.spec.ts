@@ -47,12 +47,12 @@ test.describe('Content Relations', () => {
     page
       .getByRole('group')
       .filter({ hasText: /^Category/ })
-      .filter({ has: page.getByRole('button', { name: /relations$/ }) })
+      .filter({ has: page.getByRole('button', { name: /^(Select|Manage) Category$/ }) })
       .last();
 
   const openPicker = async (action: 'Select' | 'Manage') => {
     await categoryField()
-      .getByRole('button', { name: `${action} relations` })
+      .getByRole('button', { name: `${action} Category` })
       .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('link').first()).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Content Relations', () => {
   test('should display relation field in form', async () => {
     await contentPage.navigateToCreate('post');
     await expect(
-      categoryField().getByRole('button', { name: 'Select relations' }),
+      categoryField().getByRole('button', { name: 'Select Category' }),
     ).toBeVisible();
   });
 
@@ -98,7 +98,7 @@ test.describe('Content Relations', () => {
 
   test('should select multiple relations for many-to-many', async () => {
     await contentPage.navigateToCreate('user');
-    await page.getByRole('button', { name: 'Select relations' }).first().click();
+    await page.getByRole('button', { name: 'Select Roles' }).click();
     const dialog = page.getByRole('dialog');
     await rows(dialog).first().click();
     await rows(dialog).nth(1).click();

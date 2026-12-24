@@ -125,7 +125,7 @@ test.describe('Content CRUD Operations', () => {
     test('should display column headers', async ({ authenticatedPage: page }) => {
       for (const name of ['Name', 'Description', 'Image', 'Created At']) {
         await expect(
-          page.getByRole('main').getByRole('button', { name, exact: true }),
+          page.getByRole('columnheader', { name, exact: true }),
         ).toBeVisible();
       }
     });
