@@ -176,4 +176,16 @@ describe("ContentForm on an existing record", () => {
     await settle();
     expect(screen.getByDisplayValue(/"a": 2/)).toBeTruthy();
   });
+
+  test("clears a number and accepts a new one", async () => {
+    await open({ id: "a", title: "One", ratio: 0.1 });
+    type("ratio", "");
+    expect(input("ratio").value).toBe("");
+    type("ratio", "1.05");
+    expect(input("ratio").value).toBe("1.05");
+    type("ratio", "");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", ratio: null });
+  });
 });

@@ -16,6 +16,14 @@ import type { FieldDefinition, FieldType, SchemaDefinition } from "../types";
 export * from "./utils";
 export * from "./value";
 
+/** An empty number input is a missing value, not a value of a wrong type. */
+const numberError =
+  (messages: NonNullable<SchemaGeneratorOptions["messages"]>) =>
+  (issue: { input?: unknown }) =>
+    issue.input === null || issue.input === undefined
+      ? (messages.required ?? "This field is required")
+      : (messages.invalidType ?? "Must be a number");
+
 export function createBaseFieldZodSchema(
   field: FieldDefinition,
   options: SchemaGeneratorOptions,
@@ -61,7 +69,7 @@ export function createBaseFieldZodSchema(
     case "uint32":
     case "uint64": {
       const intSchema = z.number({
-        error: messages.invalidType ?? "Must be a number",
+        error: numberError(messages),
       });
 
       return applyIntegerConstraints(type, intSchema);
@@ -70,7 +78,7 @@ export function createBaseFieldZodSchema(
     case "float32":
     case "float64": {
       return z.number({
-        error: messages.invalidType ?? "Must be a number",
+        error: numberError(messages),
       });
     }
 

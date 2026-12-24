@@ -58,13 +58,14 @@ function getNumberConstraints(type: FieldType): {
 export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
-  const value = fieldApi.state.value as number | undefined;
+  const value = fieldApi.state.value as number | null | undefined;
   const constraints = getNumberConstraints(fieldDef.type);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     if (val === "") {
-      fieldApi.handleChange(undefined);
+      // Not undefined: TanStack Form replaces that with the loaded value.
+      fieldApi.handleChange(null);
       return;
     }
 
