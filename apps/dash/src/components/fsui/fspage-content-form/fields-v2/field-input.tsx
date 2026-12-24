@@ -13,6 +13,7 @@ export const FieldInput = ({ fieldDef, fieldApi }: FieldInputProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
+  const isOptionalUuid = fieldDef.type === "uuid" && fieldDef.optional;
 
   return (
     <FieldWrapper
@@ -28,7 +29,12 @@ export const FieldInput = ({ fieldDef, fieldApi }: FieldInputProps) => {
         type="text"
         value={value}
         onBlur={fieldApi.handleBlur}
-        onChange={(e) => fieldApi.handleChange(e.target.value)}
+        onChange={(e) =>
+          // An empty text is not a UUID, but an optional one may be missing.
+          fieldApi.handleChange(
+            e.target.value === "" && isOptionalUuid ? null : e.target.value,
+          )
+        }
         aria-invalid={isInvalid}
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         maxLength={fieldDef.size}

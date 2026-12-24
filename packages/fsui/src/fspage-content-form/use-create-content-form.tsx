@@ -3,6 +3,7 @@ import { dequal } from "dequal";
 import {
   createDefaultFormValues,
   createRootZodSchema,
+  hasUnsafeNumber,
   type PKType,
   type SchemaDefinition,
   type SchemaGeneratorOptions,
@@ -50,22 +51,11 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   const withRelations = !isEditing;
   const fieldMap = new Map(schemaDef.fields.map((f) => [f.name, f]));
   const label = titleCase(schemaDef.name);
-  const _zodSchema =
-    zodSchema ||
-    createRootZodSchema(schemaDef, {
-      withRelations,
-      ...generatorOptions,
-      isEditing,
-    });
-  const defaultValues = createDefaultFormValues<typeof _zodSchema>(
-    schemaDef,
-    initialData,
-    {
-      withRelations,
-      ...generatorOptions,
-      isEditing,
-    },
-  );
+  const defaultValues = createDefaultFormValues<T>(schemaDef, initialData, {
+    withRelations,
+    ...generatorOptions,
+    isEditing,
+  });
 
   const { view, zones } = dataOnly
     ? { view: contentViews[0] as ViewType, zones: {} }
@@ -93,6 +83,26 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   // its default values: with older ones it would put the old values back.
   const loadedValues = useRef(defaultValues);
 
+  // A number that JavaScript already rounded cannot be edited, so it must not be
+  // checked either: the user could do nothing about the error.
+  const _zodSchema =
+    zodSchema ||
+    createRootZodSchema(
+      {
+        ...schemaDef,
+        fields: schemaDef.fields.filter(
+          ({ name, type }) =>
+            type.startsWith("float") ||
+            !hasUnsafeNumber(loadedValues.current[name as never]),
+        ),
+      },
+      {
+        withRelations,
+        ...generatorOptions,
+        isEditing,
+      },
+    );
+
   const handleSubmit = useCallback(
     async (data: z.infer<T>): Promise<z.infer<T> | undefined> => {
       if (onSubmit) {
@@ -117,7 +127,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
 
   const form = useForm({
     defaultValues: loadedValues.current,
-    validators: { onChange: _zodSchema },
+    validators: { onChange: _zodSchema as never },
     onSubmit: async ({ value, formApi }) => {
       const result = await handleSubmit(value as z.infer<T>);
       // A saved form is a clean form: rebase the baseline and reset before

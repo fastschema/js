@@ -1,13 +1,23 @@
 import { isUserProvidedPrimaryOnCreate } from "../helpers";
 
+import { InvalidJson, parseJsonInput } from "./json";
 import {
   defaultSchemaGeneratorOptions,
   getDefaultValueForType,
   type SchemaGeneratorOptions,
 } from "./utils";
 
-import type { SchemaDefinition } from "../types";
+import type { FieldDefinition, SchemaDefinition } from "../types";
 import type * as z from "zod";
+
+/** The default of a JSON field is written as text in the schema editor. */
+const defaultOf = (field: FieldDefinition): unknown => {
+  if (field.type !== "json" || typeof field.default !== "string") {
+    return field.default;
+  }
+  const value = parseJsonInput(field.default);
+  return value instanceof InvalidJson ? field.default : value;
+};
 
 export function createDefaultFormValues<T extends z.ZodObject = z.ZodObject>(
   schemaDef: SchemaDefinition,
@@ -48,7 +58,7 @@ export function createDefaultFormValues<T extends z.ZodObject = z.ZodObject>(
     // out, so for an existing record a missing value means null, not "unset".
     defaults[field.name] =
       initialData?.[field.name] ??
-      (options.isEditing ? undefined : field.default) ??
+      (options.isEditing ? undefined : defaultOf(field)) ??
       getDefaultValueForType(field);
   }
 

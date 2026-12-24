@@ -1,3 +1,6 @@
+import { isUnsafeNumber } from "fastschema";
+import { useState } from "react";
+
 import { Input } from "@/components/ui/input";
 
 import { FieldWrapper } from "./field-wrapper";
@@ -60,6 +63,8 @@ export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = fieldApi.state.value as number | null | undefined;
   const constraints = getNumberConstraints(fieldDef.type);
+  const isFloat = fieldDef.type === "float32" || fieldDef.type === "float64";
+  const [isLocked] = useState(() => !isFloat && isUnsafeNumber(value));
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -69,15 +74,30 @@ export const FieldNumber = ({ fieldDef, fieldApi }: FieldNumberProps) => {
       return;
     }
 
-    const numVal =
-      fieldDef.type === "float32" || fieldDef.type === "float64"
-        ? Number.parseFloat(val)
-        : Number.parseInt(val, 10);
+    const numVal = isFloat ? Number.parseFloat(val) : Number.parseInt(val, 10);
 
     if (!Number.isNaN(numVal)) {
       fieldApi.handleChange(numVal);
     }
   };
+
+  if (isLocked) {
+    return (
+      <FieldWrapper
+        fieldDef={fieldDef}
+        fieldApi={fieldApi}
+        description="Read-only: this number is too large to be shown exactly. Saving the record does not change it."
+      >
+        <Input
+          id={fieldDef.name}
+          name={fieldDef.name}
+          type="text"
+          value={`about ${value}`}
+          readOnly
+        />
+      </FieldWrapper>
+    );
+  }
 
   return (
     <FieldWrapper

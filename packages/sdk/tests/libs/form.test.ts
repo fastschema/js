@@ -6,6 +6,8 @@ import {
   createDefaultFormValues,
   createFieldZodSchema,
   createRootZodSchema,
+  hasUnsafeNumber,
+  parseJsonInput,
   validateFormData,
 } from "src";
 
@@ -84,6 +86,54 @@ describe("createFieldZodSchema", () => {
   });
 });
 
+describe("JSON input", () => {
+  const schema = createFieldZodSchema({
+    type: "json",
+    name: "meta",
+    label: "Meta",
+    optional: true,
+  });
+
+  it.each(['"text"', "[1, 2]", '{"a": null}', "false", "0", "", " "])(
+    "accepts %j",
+    (text) => {
+      expect(schema.safeParse(parseJsonInput(text)).success).toBe(true);
+    },
+  );
+
+  it.each([
+    ["{", "Invalid JSON format"],
+    ["text", "Invalid JSON format"],
+    ['{"a": 9007199254740993}', "Numbers above 9007199254740991"],
+  ])("rejects %j", (text, message) => {
+    const { error } = schema.safeParse(parseJsonInput(text));
+    expect(JSON.stringify(error?.issues)).toContain(message);
+  });
+
+  it("accepts a value that is a string", () => {
+    expect(schema.safeParse("not JSON by itself").success).toBe(true);
+  });
+
+  it("finds a number that JavaScript has rounded", () => {
+    expect(hasUnsafeNumber({ a: [{ b: 9007199254740993 }] })).toBe(true);
+    expect(hasUnsafeNumber({ a: [1, 1.5, "9007199254740993", null] })).toBe(
+      false,
+    );
+  });
+
+  it("uses the default of the schema as a value, not as text", () => {
+    const values = createDefaultFormValues({
+      name: "post",
+      namespace: "posts",
+      label_field: "meta",
+      fields: [
+        { type: "json", name: "meta", label: "Meta", default: '{"a": 1}' },
+      ],
+    });
+    expect(values.meta).toEqual({ a: 1 });
+  });
+});
+
 describe("createRootZodSchema + validateFormData", () => {
   const schemaDef: SchemaDefinition = {
     name: "post",
@@ -130,9 +180,27 @@ describe("createDefaultFormValues and falsy values", () => {
     fields: [
       { type: "uuid", name: "id", label: "ID", immutable: true },
       { type: "int", name: "views", label: "Views", optional: true },
-      { type: "int", name: "count", label: "Count", optional: true, default: 5 },
-      { type: "bool", name: "flag", label: "Flag", optional: true, default: true },
-      { type: "string", name: "note", label: "Note", optional: true, default: "x" },
+      {
+        type: "int",
+        name: "count",
+        label: "Count",
+        optional: true,
+        default: 5,
+      },
+      {
+        type: "bool",
+        name: "flag",
+        label: "Flag",
+        optional: true,
+        default: true,
+      },
+      {
+        type: "string",
+        name: "note",
+        label: "Note",
+        optional: true,
+        default: "x",
+      },
       { type: "json", name: "meta", label: "Meta", optional: true },
     ],
   } as unknown as SchemaDefinition;

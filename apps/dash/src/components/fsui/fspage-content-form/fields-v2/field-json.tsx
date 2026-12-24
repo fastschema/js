@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { hasUnsafeNumber, InvalidJson, parseJsonInput } from "fastschema";
+import { useState } from "react";
 
 import { Textarea } from "@/components/ui/textarea";
 
@@ -8,6 +9,12 @@ import type { BaseFieldProps } from "../types";
 
 export type FieldJsonProps = BaseFieldProps;
 
+const toText = (value: unknown): string => {
+  if (value === null || value === undefined) return "";
+  if (value instanceof InvalidJson) return value.text;
+  return JSON.stringify(value, null, 2);
+};
+
 /**
  * FieldJson - JSON field with validation
  */
@@ -15,53 +22,31 @@ export const FieldJson = ({ fieldDef, fieldApi }: FieldJsonProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
 
-  // Store raw text for display
-  const [textValue, setTextValue] = useState<string>(() => {
-    const val = fieldApi.state.value;
-    if (val === null || val === undefined) return "";
-    if (typeof val === "string") return val;
-    return JSON.stringify(val, null, 2);
-  });
-
-  const [jsonError, setJsonError] = useState<string | null>(null);
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const val = e.target.value;
-      setTextValue(val);
-
-      if (val.trim() === "") {
-        setJsonError(null);
-        fieldApi.handleChange(null);
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(val);
-        setJsonError(null);
-        fieldApi.handleChange(parsed);
-      } catch {
-        setJsonError("Invalid JSON format");
-        // Still update field to trigger validation
-        fieldApi.handleChange(val);
-      }
-    },
-    [fieldApi],
-  );
+  // The text as it was typed. Formatting the value again would move the cursor.
+  const [text, setText] = useState(() => toText(fieldApi.state.value));
+  const [isLocked] = useState(() => hasUnsafeNumber(fieldApi.state.value));
 
   return (
     <FieldWrapper
       fieldDef={fieldDef}
       fieldApi={fieldApi}
-      description={jsonError ?? "Enter valid JSON"}
+      description={
+        isLocked
+          ? "Read-only: this value has a number that is too large to be shown exactly. Saving the record does not change it."
+          : "Enter valid JSON"
+      }
     >
       <Textarea
         id={fieldDef.name}
         name={fieldDef.name}
-        value={textValue}
+        value={text}
+        readOnly={isLocked}
         onBlur={fieldApi.handleBlur}
-        onChange={handleChange}
-        aria-invalid={isInvalid || !!jsonError}
+        onChange={(e) => {
+          setText(e.target.value);
+          fieldApi.handleChange(parseJsonInput(e.target.value));
+        }}
+        aria-invalid={isInvalid}
         placeholder='{"key": "value"}'
         rows={6}
         className="font-mono text-sm"

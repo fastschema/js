@@ -5,6 +5,7 @@ import {
   isUserProvidedPrimaryOnCreate,
 } from "../helpers";
 
+import { InvalidJson } from "./json";
 import {
   applyIntegerConstraints,
   defaultSchemaGeneratorOptions,
@@ -13,6 +14,7 @@ import {
 
 import type { FieldDefinition, FieldType, SchemaDefinition } from "../types";
 
+export * from "./json";
 export * from "./utils";
 export * from "./value";
 
@@ -95,21 +97,11 @@ export function createBaseFieldZodSchema(
     }
 
     case "json": {
-      return z.any().refine(
-        (val) => {
-          if (val === undefined || val === null) return true;
-          try {
-            if (typeof val === "object") return true;
-            if (typeof val === "string") {
-              JSON.parse(val);
-            }
-            return true;
-          } catch {
-            return false;
-          }
-        },
-        { message: messages.invalidJson ?? "Invalid JSON format" },
-      );
+      return z.any().superRefine((value, ctx) => {
+        if (value instanceof InvalidJson) {
+          ctx.addIssue({ code: "custom", message: value.message });
+        }
+      });
     }
 
     case "bytes": {

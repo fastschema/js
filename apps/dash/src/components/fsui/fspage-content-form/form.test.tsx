@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { initializeFieldRenderers } from "./fields-v2/init";
@@ -37,6 +43,14 @@ const schemaDef = {
     field("text", "body"),
     field("float64", "ratio"),
     field("json", "meta"),
+    field("int64", "big"),
+    field("uuid", "ref"),
+    field("enum", "status", {
+      enums: [
+        { value: "draft", label: "Draft" },
+        { value: "live", label: "Live" },
+      ],
+    }),
   ],
 } as unknown as SchemaDefinition;
 
@@ -72,6 +86,7 @@ beforeAll(() => {
   Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
   document.elementFromPoint ??= () => null;
+  Element.prototype.scrollIntoView ??= () => {};
 });
 
 beforeEach(() => {
@@ -79,21 +94,22 @@ beforeEach(() => {
 });
 
 describe("ContentForm on an existing record", () => {
-  test.each(["line one\nline two & more", "<h2>Title</h2>", "<ul><li>a</li></ul>"])(
-    "does not rewrite the text %j when it is opened",
-    async (body) => {
-      await open({ id: "a", title: "One", body });
-      expect(handle()?.isDirty).toBe(false);
-      // A click into the editor is not an edit either.
-      act(() => editor().focus());
-      await settle();
-      expect(handle()?.isDirty).toBe(false);
-      type("title", "Two");
-      submit();
-      await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-      expect(save.mock.calls[0][1].body ?? body).toBe(body);
-    },
-  );
+  test.each([
+    "line one\nline two & more",
+    "<h2>Title</h2>",
+    "<ul><li>a</li></ul>",
+  ])("does not rewrite the text %j when it is opened", async (body) => {
+    await open({ id: "a", title: "One", body });
+    expect(handle()?.isDirty).toBe(false);
+    // A click into the editor is not an edit either.
+    act(() => editor().focus());
+    await settle();
+    expect(handle()?.isDirty).toBe(false);
+    type("title", "Two");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1].body ?? body).toBe(body);
+  });
 
   test("keeps the line breaks of plain text when it is edited", async () => {
     await open({ id: "a", title: "One", body: "one\ntwo\n\nthree" });
@@ -187,5 +203,64 @@ describe("ContentForm on an existing record", () => {
     submit();
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0][1]).toEqual({ id: "a", ratio: null });
+  });
+
+  test("locks a number that is too large and still saves the rest", async () => {
+    await open({
+      id: "a",
+      title: "One",
+      big: Number("9007199254740993"),
+      meta: { list: [Number("9007199254740993")] },
+    });
+    expect(input("big").readOnly).toBe(true);
+    expect(input("meta").readOnly).toBe(true);
+    expect(screen.getAllByText(/too large to be shown exactly/)).toHaveLength(
+      2,
+    );
+    type("title", "Two");
+    expect(handle()?.canSubmit).toBe(true);
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", title: "Two" });
+  });
+
+  test("does not save JSON text that is not valid", async () => {
+    await open({ id: "a", title: "One", meta: { a: 1 } });
+    fireEvent.change(input("meta"), { target: { value: "{" } });
+    submit();
+    await settle();
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByText("Invalid JSON format")).toBeTruthy();
+    expect(input("meta").value).toBe("{");
+  });
+
+  test("shows and saves a JSON value that is a string", async () => {
+    await open({ id: "a", title: "One", meta: "text" });
+    expect(input("meta").value).toBe('"text"');
+    fireEvent.change(input("meta"), { target: { value: '"other"' } });
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", meta: "other" });
+  });
+
+  test("saves an emptied UUID as no value", async () => {
+    await open({ id: "a", ref: "6f1d3c1e-8a0b-4c56-9d0e-0a4a5f2b7c11" });
+    type("ref", "");
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", ref: null });
+  });
+
+  test("clears an optional choice", async () => {
+    await open({ id: "a", title: "One", status: "draft" });
+    fireEvent.keyDown(document.getElementById("status") as HTMLElement, {
+      key: "Enter",
+    });
+    fireEvent.keyDown(screen.getByRole("option", { name: "None" }), {
+      key: "Enter",
+    });
+    submit();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toEqual({ id: "a", status: null });
   });
 });
