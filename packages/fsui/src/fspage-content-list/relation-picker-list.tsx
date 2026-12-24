@@ -170,7 +170,6 @@ export const RelationPickerList = forwardRef<
                   schema={schema?.definition()}
                   value={filter}
                   onChange={(f) => setFilter(f || {})}
-                  storageKey={`content_${schemaName}`}
                   iconOnly
                 />
               </div>

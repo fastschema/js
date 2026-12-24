@@ -173,8 +173,6 @@ export const ContentList = <T extends Entity>({
               schema={definition}
               value={filter}
               onChange={onFilterChange}
-              storageKey={`content_${schemaName}`}
-              persist="localStorage"
             />
           ),
         }}
