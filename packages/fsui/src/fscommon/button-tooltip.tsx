@@ -1,3 +1,9 @@
+import {
+  Children,
+  type ComponentProps,
+  isValidElement,
+  type ReactNode,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -6,13 +12,21 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import type { ComponentProps } from "react";
+const hasText = (node: ReactNode): boolean =>
+  Children.toArray(node).some(
+    (child) =>
+      typeof child === "string" ||
+      typeof child === "number" ||
+      (isValidElement<{ children?: ReactNode }>(child) &&
+        hasText(child.props.children)),
+  );
 
 export function ButtonTooltip({
   disabled,
   children,
   tooltip,
   disabledTooltip,
+  "aria-label": ariaLabel,
   ...props
 }: ComponentProps<typeof Button> & {
   tooltip: string;
@@ -24,9 +38,11 @@ export function ButtonTooltip({
         asChild
         className="cursor-not-allowed"
       >
-        <span tabIndex={0}>
+        {/* Only a disabled button needs the wrapper to be focusable. */}
+        <span tabIndex={disabled ? 0 : undefined}>
           <Button
             {...props}
+            aria-label={ariaLabel ?? (hasText(children) ? undefined : tooltip)}
             disabled={disabled}
             style={{
               pointerEvents: disabled ? "none" : "auto",
