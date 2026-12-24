@@ -31,7 +31,7 @@ export const AssignedRolePermissions = () => {
 
   return (
     <div className="flex h-full flex-col lg:col-span-5">
-      <Card className="bg-sidebar flex h-full max-h-screen flex-col lg:sticky lg:top-6">
+      <Card className="bg-sidebar flex h-full max-h-[calc(100svh-6rem)] flex-col lg:sticky lg:top-18">
         <div className="z-10 rounded-t-xl px-6">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Permissions</h2>
