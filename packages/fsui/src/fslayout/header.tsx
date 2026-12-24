@@ -35,7 +35,7 @@ export const ChromeBar = ({ appName }: { appName?: string }) => {
           />
           {(pageInfo?.breadcrumbs?.length ?? 0) > 0 && (
             <Breadcrumb>
-              <BreadcrumbList>
+              <BreadcrumbList className="flex-nowrap whitespace-nowrap">
                 {pageInfo?.breadcrumbs?.map((breadcrumb, index, array) => {
                   const isLast = index === array.length - 1;
                   return (
