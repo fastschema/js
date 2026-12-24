@@ -20,7 +20,7 @@ import {
 } from "@/components/fsui/fscommon";
 
 import { changedValues } from "./changed-values";
-import { createZones } from "./zone";
+import { createZones, fitView } from "./zone";
 
 import type { UseFormReturnOnChangeType } from "../fsform/fsform";
 import type z from "zod";
@@ -65,9 +65,9 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         const savedView = settings.views?.[activeView];
         const _view: ViewType =
           contentViews.find((v) => v.id === activeView) || contentViews[0];
-        return {
-          view: _view,
-          zones: createZones(
+        return fitView(
+          _view,
+          createZones(
             schemaDef,
             Object.keys(savedView || {}).length > 0
               ? savedView
@@ -75,7 +75,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
             _view,
             isEditing,
           ),
-        };
+        );
       })();
 
   // The values the server has, as far as this form knows. Discard returns to

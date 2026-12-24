@@ -346,4 +346,10 @@ describe("ContentForm on a new record", () => {
     ).toMatch(/title .*, slug /);
     expect(input("slug").getAttribute("aria-required")).toBe("true");
   });
+
+  test("leaves no room for a column without fields", () => {
+    render(<ContentForm schemaDefinition={required} />);
+    expect(screen.queryByText("No fields in this zone")).toBeNull();
+    expect(document.querySelector("[class*='grid-cols']")).toBeNull();
+  });
 });
