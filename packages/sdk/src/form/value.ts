@@ -44,9 +44,11 @@ export function createDefaultFormValues<T extends z.ZodObject = z.ZodObject>(
       continue;
     }
 
+    // The field default is for new records only. The server leaves null values
+    // out, so for an existing record a missing value means null, not "unset".
     defaults[field.name] =
-      initialData?.[field.name] ||
-      field.default ||
+      initialData?.[field.name] ??
+      (options.isEditing ? undefined : field.default) ??
       getDefaultValueForType(field);
   }
 

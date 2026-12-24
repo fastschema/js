@@ -111,3 +111,53 @@ describe("createRootZodSchema + validateFormData", () => {
     expect(defaults).not.toBeNull();
   });
 });
+
+describe("createDefaultFormValues and falsy values", () => {
+  const schemaDef = {
+    name: "post",
+    namespace: "posts",
+    fields: [
+      { type: "uuid", name: "id", label: "ID", immutable: true },
+      { type: "int", name: "views", label: "Views", optional: true },
+      { type: "int", name: "count", label: "Count", optional: true, default: 5 },
+      { type: "bool", name: "flag", label: "Flag", optional: true, default: true },
+      { type: "string", name: "note", label: "Note", optional: true, default: "x" },
+      { type: "json", name: "meta", label: "Meta", optional: true },
+    ],
+  } as unknown as SchemaDefinition;
+  const falsy = { id: "a", views: 0, count: 0, flag: false, note: "", meta: 0 };
+
+  it("keeps the stored falsy values of an existing record", () => {
+    expect(
+      createDefaultFormValues(schemaDef, falsy, { isEditing: true }),
+    ).toEqual(falsy);
+  });
+
+  it("does not put the field default into an existing record", () => {
+    // The server leaves null values out of the response.
+    expect(
+      createDefaultFormValues(
+        schemaDef,
+        { id: "a", count: null },
+        { isEditing: true },
+      ),
+    ).toEqual({
+      id: "a",
+      views: null,
+      count: null,
+      flag: null,
+      note: null,
+      meta: null,
+    });
+  });
+
+  it("uses the field default on create, unless a value is given", () => {
+    expect(createDefaultFormValues(schemaDef, { flag: false })).toEqual({
+      views: null,
+      count: 5,
+      flag: false,
+      note: "x",
+      meta: null,
+    });
+  });
+});
