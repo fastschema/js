@@ -41,7 +41,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        // Several checkouts can run side by side, each with its own server.
+        target: process.env.DASH_API_TARGET ?? "http://localhost:8000",
         changeOrigin: true,
         ws: true,
       },
