@@ -7,7 +7,7 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { useMemo } from "react";
 
-import { AlertError, titleCase } from "@/components/fsui/fscommon";
+import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentForm,
@@ -27,7 +27,7 @@ export const ContentCreatePage = () => {
   const router = useRouter();
   const createContentRoute = getRouteApi(contentCreateRouteId);
   const data = createContentRoute.useLoaderData();
-  const schemaLabel = titleCase(data.schemaName);
+  const schemaLabel = slugToTitle(data.schemaName);
   const schemaDefinition = appConfig?.schemas.find(
     (s) => s.name === data.schemaName,
   );
@@ -82,7 +82,10 @@ export const ContentCreatePage = () => {
   };
 
   return (
-    <ContentForm schemaDefinition={schemaDefinition} onSuccess={onSuccess} />
+    <ContentForm
+      schemaDefinition={schemaDefinition}
+      onSuccess={onSuccess}
+    />
   );
 };
 

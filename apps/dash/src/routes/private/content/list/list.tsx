@@ -2,7 +2,10 @@ import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { CirclePlusIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
-import { getGlobalLinkComponent, titleCase } from "@/components/fsui/fscommon";
+import {
+  getGlobalLinkComponent,
+  slugToTitle,
+} from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentList as FsContentListPage,
@@ -27,7 +30,7 @@ export const ContentListPage = () => {
   const { schemaName } = loaderData;
   const Link = getGlobalLinkComponent();
 
-  const schemaLabel = titleCase(schemaName);
+  const schemaLabel = slugToTitle(schemaName);
   useSetPageInfo(
     useMemo(
       () => ({

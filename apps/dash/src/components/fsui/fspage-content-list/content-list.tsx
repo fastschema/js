@@ -11,7 +11,7 @@ import {
   AlertError,
   DeleteConfirmDialog,
   getGlobalLinkComponent,
-  titleCase,
+  slugToTitle,
 } from "@/components/fsui/fscommon";
 import { FsFilter } from "@/components/fsui/fsfilter";
 import { FsTable } from "@/components/fsui/fstable/fstable";
@@ -89,7 +89,7 @@ export const ContentList = <T extends Entity>({
     onDeleteRecord: enableDelete ? setRecordToDelete : undefined,
   });
   const schema = fastschema.schema(schemaName, { strict: true });
-  const label = titleCase(schemaName);
+  const label = slugToTitle(schemaName);
 
   const { result, isLoading, isFetching, error, reFetch } = useContentList<T>({
     ...initialPagination,
@@ -153,7 +153,9 @@ export const ContentList = <T extends Entity>({
   const definition = schema.definition();
   const primaryField = definition.primary_field ?? "id";
   const recordLabel = (record: T) =>
-    String(record[definition.label_field ?? primaryField] ?? record[primaryField]);
+    String(
+      record[definition.label_field ?? primaryField] ?? record[primaryField],
+    );
 
   const isFiltered = Boolean(filter);
   const emptyState = isFiltered ? (

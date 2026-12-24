@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import {
   AlertError,
   getGlobalLinkComponent,
-  titleCase,
+  slugToTitle,
 } from "@/components/fsui/fscommon";
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export const ContentEditError = ({ error }: ErrorComponentProps) => {
   const { schemaName } = getRouteApi(contentEditRouteId).useParams();
   const router = useRouter();
   const Link = getGlobalLinkComponent();
-  const schemaLabel = titleCase(schemaName);
+  const schemaLabel = slugToTitle(schemaName);
   const isMissing = (error as Error & { status?: number }).status === 404;
 
   useSetPageInfo(

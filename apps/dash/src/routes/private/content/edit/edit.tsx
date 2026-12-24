@@ -7,13 +7,14 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { useMemo } from "react";
 
-import { AlertError, titleCase } from "@/components/fsui/fscommon";
+import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentDeleteAction,
   ContentForm as FsContentEditPage,
   ContentFormActions,
 } from "@/components/fsui/fspage-content-form";
+import { toPlainText } from "@/components/fsui/fspage-content-list/utils";
 import { shortenIfUuid } from "@/lib/utils";
 
 const contentEditRouteId = "/privateRoute/content/$schemaName/edit" as const;
@@ -22,8 +23,10 @@ export const ContentEditPage = () => {
   const { appConfig } = fastschema.state();
   const editContentRoute = getRouteApi(contentEditRouteId);
   const { schemaName, record, error } = editContentRoute.useLoaderData();
-  const schemaLabel = titleCase(schemaName);
-  const schemaDefinition = appConfig?.schemas.find((s) => s.name === schemaName);
+  const schemaLabel = slugToTitle(schemaName);
+  const schemaDefinition = appConfig?.schemas.find(
+    (s) => s.name === schemaName,
+  );
   const recordId = record?.[schemaDefinition?.primary_field ?? "id"] as
     | string
     | number
@@ -45,8 +48,10 @@ export const ContentEditPage = () => {
         breadcrumbs: [
           { title: schemaLabel, href: "/content/" + schemaName },
           {
-            // Compacted the same way the list's primary-key column renders it.
-            title: `Edit ${schemaLabel} ${shortenIfUuid(String(recordId))}`,
+            // The name of the record, or its id the way the list shows it.
+            title: String(
+              toPlainText(recordLabel) || shortenIfUuid(String(recordId)),
+            ),
             href: `/content/${schemaName}/edit?id=${recordId}`,
           },
         ],

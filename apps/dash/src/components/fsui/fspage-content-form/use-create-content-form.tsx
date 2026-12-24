@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import {
   populateActiveFormViewSettings,
   schemaContentViews as contentViews,
-  titleCase,
+  slugToTitle,
   type ViewType,
 } from "@/components/fsui/fscommon";
 
@@ -50,7 +50,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   const isEditing = Boolean(pkValue);
   const withRelations = !isEditing;
   const fieldMap = new Map(schemaDef.fields.map((f) => [f.name, f]));
-  const label = titleCase(schemaDef.name);
+  const label = slugToTitle(schemaDef.name);
   const defaultValues = createDefaultFormValues<T>(schemaDef, initialData, {
     withRelations,
     ...generatorOptions,

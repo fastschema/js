@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 
-import { titleCase } from "@/components/fsui/fscommon";
+import { slugToTitle } from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -67,7 +67,7 @@ export const useSchemaColumns = ({ onDeleted }: { onDeleted: () => void }) => {
             search={{ schema: row.original.name }}
             title={`Edit schema ${row.original.name}`}
           >
-            {titleCase(schemaName)}
+            {slugToTitle(schemaName)}
           </Link>
         );
       },

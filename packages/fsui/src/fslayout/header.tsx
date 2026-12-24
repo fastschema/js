@@ -44,7 +44,12 @@ export const ChromeBar = ({ appName }: { appName?: string }) => {
                     >
                       <BreadcrumbItem className="hidden md:block">
                         {isLast ? (
-                          <BreadcrumbPage>{breadcrumb.title}</BreadcrumbPage>
+                          <BreadcrumbPage
+                            title={breadcrumb.title}
+                            className="block max-w-[40ch] truncate"
+                          >
+                            {breadcrumb.title}
+                          </BreadcrumbPage>
                         ) : (
                           <BreadcrumbLink
                             asChild

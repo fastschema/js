@@ -1,3 +1,4 @@
+import { createAdminApi, uniqueName } from '../fixtures/api';
 import { expect, test } from '../fixtures/auth.fixture';
 
 import type { Page } from '@playwright/test';
@@ -11,7 +12,13 @@ test.describe('Names and tab titles', () => {
     ),
   );
 
-  for (const name of ['Files', 'Users', 'Roles & Permissions', 'Activity']) {
+  for (const name of [
+    'Files',
+    'Schemas',
+    'Users',
+    'Roles & Permissions',
+    'Activity',
+  ]) {
     test(`${name} has one name everywhere`, async ({
       authenticatedPage: page,
     }) => {
@@ -37,6 +44,35 @@ test.describe('Names and tab titles', () => {
     const name = await user.innerText();
     await user.click();
     await expect(page).toHaveTitle(`${name} - Users - Acme`);
+  });
+
+  test('the tab of a record starts with its label, not its id', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto('/dash/content/product');
+    const record = page
+      .getByRole('main')
+      .getByRole('link', { name: /^Product \d+$/ })
+      .first();
+    const name = await record.innerText();
+    await record.click();
+    await expect(page).toHaveTitle(`${name} - Product - Acme`);
+  });
+
+  test('a schema name with an underscore reads like in the menu', async ({
+    authenticatedPage: page,
+  }) => {
+    const admin = await createAdminApi();
+    const schema = await admin.createSchema([{ type: 'string', name: 'title' }], {
+      name: `extra_${uniqueName('s')}`,
+    });
+    try {
+      await page.goto(`/dash/content/${schema}`);
+      await expect(h1(page)).toHaveText(/^Extra S/);
+      await expect(page).toHaveTitle(/^Extra S\w+ - Acme$/);
+    } finally {
+      await admin.dispose();
+    }
   });
 
   test('the dashboard names and counts like the other pages', async ({
