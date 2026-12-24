@@ -37,9 +37,11 @@ export default defineConfig({
       : []),
   ],
   resolve: {
-    alias: {
-      "@": resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: resolve(__dirname, "./src") },
+      // The colour picker asks for both packages. They hold the same functions.
+      { find: /^lodash-es\/(.*)$/, replacement: "lodash/$1" },
+    ],
   },
   server: {
     proxy: {
