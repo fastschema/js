@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { controlProps, labelId } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -46,6 +47,10 @@ export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
           value={value}
           onChange={(content: string) => fieldApi.handleChange(content)}
           uploader={uploader}
+          contentProps={{
+            ...controlProps({ fieldDef, fieldApi }),
+            "aria-labelledby": labelId(fieldDef.name),
+          }}
         />
       </Suspense>
     </FieldWrapper>

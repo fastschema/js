@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useSchemaDefinition } from "./context";
 import { ContentField } from "./fields-v2";
 
+import { ViewFullWidth, ViewTwoColumn } from "../fscommon";
 import type { SchemaViewType } from "../fscommon";
 import type {
   FieldDefinition,
@@ -86,6 +87,25 @@ export const getZoneItems = (
   return [];
 };
 
+/**
+ * An empty zone would take its column from the fields, so without one the form
+ * uses a layout with fewer columns.
+ */
+export const fitView = (
+  view: SchemaViewType<Record<string, string>>,
+  zones: Record<string, ReactNode>,
+) => {
+  const nodes = Object.values(zones);
+  if (nodes.length === Object.keys(view.zones).length) return { view, zones };
+  if (nodes.length === 2) {
+    return {
+      view: ViewTwoColumn as SchemaViewType,
+      zones: { left: nodes[0], right: nodes[1] },
+    };
+  }
+  return { view: ViewFullWidth as SchemaViewType, zones: { main: nodes[0] ?? <ZoneRenderer zoneItems={[]} /> } };
+};
+
 export const createZones = (
   schemaDef: SchemaDefinition,
   viewConfig: Record<string, ZoneFieldSettings[]>,
@@ -97,7 +117,14 @@ export const createZones = (
     let index = 0;
     for (const zoneId in view.zones) {
       if (Object.prototype.hasOwnProperty.call(view.zones, zoneId)) {
-        const zoneItems = getZoneItems(schemaDef, viewConfig, zoneId, isEditing);
+        const hidden = schemaDef.settings?.form?.hidden_fields ?? [];
+        const zoneItems = getZoneItems(
+          schemaDef,
+          viewConfig,
+          zoneId,
+          isEditing,
+        ).filter((item) => !hidden.includes(item.field));
+        if (zoneItems.length === 0) continue;
         // Zones are plain regions of the page, not cards. Every zone after the
         // first is separated by a rule: vertical once the columns sit side by
         // side, horizontal once they stack. `h-full` makes the grid row's height

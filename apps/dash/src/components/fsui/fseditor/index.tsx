@@ -9,6 +9,7 @@ import { useTiptapEditor } from "./minimal-tiptap/hooks/use-tiptap-editor";
 import { Toolbar } from "./toolbar";
 import { CodeBlockBubbleMenu } from "./toolbar/code-block-bubble-menu";
 
+import type { UseMinimalTiptapEditorProps } from "./minimal-tiptap/hooks/use-minimal-tiptap";
 import type { Editor as TiptapEditor } from "@tiptap/react";
 
 export interface EditorProps {
@@ -19,6 +20,8 @@ export interface EditorProps {
   // Real upload handler for inline images; when omitted the editor falls back
   // to an in-memory placeholder, so production callers should provide it.
   uploader?: (file: File) => Promise<string>;
+  /** Attributes of the element that holds the text, such as its label. */
+  contentProps?: UseMinimalTiptapEditorProps["contentProps"];
 }
 
 export const EditorContainer = ({
@@ -59,10 +62,12 @@ export const Editor = ({
   className,
   editorContentClassName,
   uploader,
+  contentProps,
 }: EditorProps) => {
   const editor = useEditor({
     value,
     uploader,
+    contentProps,
     onUpdate: (v) => {
       onChange?.(v as string);
     },

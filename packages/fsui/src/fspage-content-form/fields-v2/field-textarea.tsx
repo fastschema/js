@@ -1,5 +1,6 @@
 import { Textarea } from "@/components/ui/textarea";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps, RendererOptions } from "../types";
@@ -16,8 +17,6 @@ export const FieldTextarea = ({
   fieldApi,
   rendererOptions,
 }: FieldTextareaProps) => {
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
   const rows = (rendererOptions?.rows as number | undefined) ?? 4;
 
@@ -27,12 +26,11 @@ export const FieldTextarea = ({
       fieldApi={fieldApi}
     >
       <Textarea
-        id={fieldDef.name}
+        {...controlProps({ fieldDef, fieldApi })}
         name={fieldDef.name}
         value={value}
         onBlur={fieldApi.handleBlur}
         onChange={(e) => fieldApi.handleChange(e.target.value)}
-        aria-invalid={isInvalid}
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         rows={rows}
       />

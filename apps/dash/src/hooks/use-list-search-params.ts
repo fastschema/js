@@ -1,4 +1,10 @@
-import { parseAsInteger, parseAsJson, useQueryState, useQueryStates } from "nuqs";
+import {
+  parseAsInteger,
+  parseAsJson,
+  parseAsString,
+  useQueryState,
+  useQueryStates,
+} from "nuqs";
 
 import type { Filter } from "fastschema";
 
@@ -42,4 +48,12 @@ export function useFilterSearchParam() {
       undefined as unknown as Filter,
     ),
   );
+}
+
+/**
+ * URL-synced `sort` param in the format of the API: `field`, or `-field` for
+ * descending.
+ */
+export function useSortSearchParam() {
+  return useQueryState("sort", parseAsString);
 }

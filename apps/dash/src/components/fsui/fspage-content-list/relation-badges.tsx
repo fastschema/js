@@ -7,33 +7,34 @@ import {
 
 import type { ReactNode } from "react";
 
-const VISIBLE_LIMIT = 3;
-
 export interface RelationBadgesProps {
   /** Already rendered badges or thumbnails, in display order. */
   items: ReactNode[];
+  /** How many of them the cell shows before "+2". */
+  limit: number;
 }
 
 /**
- * Caps how many related items a cell renders. An uncapped list lets a record
- * with fifty tags blow out the row height of the whole table.
+ * Shows the first related items on one line, so all rows have the same height.
+ * The other ones open on a click.
  */
-export const RelationBadges = ({ items }: RelationBadgesProps) => {
+export const RelationBadges = ({ items, limit }: RelationBadgesProps) => {
   if (items.length === 0) {
     return null;
   }
 
-  const visible = items.slice(0, VISIBLE_LIMIT);
-  const overflow = items.slice(VISIBLE_LIMIT);
+  const visible = items.slice(0, limit);
+  const overflow = items.slice(limit);
 
   return (
-    <div className="flex max-w-full flex-wrap items-center gap-1">
+    <div className="flex max-w-full min-w-0 items-center gap-1">
       {visible}
       {overflow.length > 0 && (
         <Popover>
           <PopoverTrigger asChild>
             <button
               type="button"
+              className="shrink-0"
               aria-label={`Show ${overflow.length} more`}
               onClick={(event) => event.stopPropagation()}
             >
@@ -41,7 +42,7 @@ export const RelationBadges = ({ items }: RelationBadgesProps) => {
                 variant="outline"
                 className="cursor-pointer"
               >
-                +{overflow.length} more
+                +{overflow.length}
               </Badge>
             </button>
           </PopoverTrigger>

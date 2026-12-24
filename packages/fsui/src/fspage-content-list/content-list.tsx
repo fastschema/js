@@ -3,8 +3,8 @@ import {
   useFastSchema,
   type RelationPickerProps,
 } from "fastschema/react";
-import { CirclePlusIcon, Trash2Icon } from "lucide-react";
-import { Fragment, useState } from "react";
+import { CirclePlusIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +40,17 @@ export type ContentListProps<T extends Entity> = Omit<
   onFilterChange?: (
     filter: Parameters<typeof useContentList>[0]["filter"],
   ) => void;
-  onPaginationChange?: (page: number, limit: number) => void;
+  onPaginationChange?: (
+    page: number,
+    limit: number,
+    options?: { replace?: boolean },
+  ) => void;
+  /**
+   * Sort order in the format of the API: `field` or `-field`. Without
+   * `onSortChange` the list keeps the order itself.
+   */
+  sort?: string;
+  onSortChange?: (sort: string | undefined) => void;
   createColumns?: (schema?: Schema) => ColumnDef<T>[];
   /**
    * Row and bulk delete. Off for the Users and Roles pages: they carry their own
@@ -58,11 +68,15 @@ export const ContentList = <T extends Entity>({
   createEditLink,
   onFilterChange,
   onPaginationChange,
+  sort,
+  onSortChange,
   createColumns,
   enableDelete = true,
 }: ContentListProps<T>) => {
   const Link = getGlobalLinkComponent();
   const { fastschema } = useFastSchema();
+  const [ownSort, setOwnSort] = useState<string>();
+  const activeSort = onSortChange ? sort : ownSort;
   const [recordToDelete, setRecordToDelete] = useState<T | null>(null);
   const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{
     rows: T[];
@@ -81,7 +95,23 @@ export const ContentList = <T extends Entity>({
     ...initialPagination,
     schemaName,
     filter,
+    sort: activeSort,
   });
+
+  // The page is empty but the list is not: its last records were deleted, or the
+  // address has a page number that is too high.
+  const isPastEnd =
+    onPaginationChange !== undefined &&
+    !isFetching &&
+    result?.items?.length === 0 &&
+    result.total > 0;
+  const lastPage = result?.last_page ?? 1;
+  useEffect(() => {
+    if (isPastEnd) {
+      onPaginationChange(lastPage, initialPagination.limit, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPastEnd, lastPage]);
 
   useContentListMeta(schemaName, result?.total);
 
@@ -91,7 +121,33 @@ export const ContentList = <T extends Entity>({
   });
 
   if (error || !schema) {
-    return <AlertError error={schemaError(schemaName, error)} />;
+    return (
+      <div className="space-y-3">
+        <AlertError error={schemaError(schemaName, error)} />
+        {schema && (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isFetching}
+              onClick={reFetch}
+            >
+              <RotateCwIcon className={isFetching ? "animate-spin" : ""} />
+              Try again
+            </Button>
+            {filter && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onFilterChange?.(undefined)}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
   }
 
   const definition = schema.definition();
@@ -141,7 +197,7 @@ export const ContentList = <T extends Entity>({
       <FsTable
         columns={columns}
         data={result?.items ?? []}
-        isLoading={isLoading}
+        isLoading={isLoading || isPastEnd}
         isFetching={isFetching}
         emptyState={emptyState}
         bulkActions={
@@ -166,6 +222,16 @@ export const ContentList = <T extends Entity>({
           totalPages: result?.last_page || 1,
           onChange: onPaginationChange,
         }}
+        sorting={{
+          sort: activeSort,
+          onChange:
+            onSortChange ??
+            ((next) => {
+              setOwnSort(next);
+              onPaginationChange?.(1, initialPagination.limit);
+            }),
+        }}
+        selectionKey={JSON.stringify([initialPagination, filter, activeSort])}
         getRowId={(originalRow) => originalRow[primaryField] as PKType}
         actions={{
           left: (
@@ -173,8 +239,6 @@ export const ContentList = <T extends Entity>({
               schema={definition}
               value={filter}
               onChange={onFilterChange}
-              storageKey={`content_${schemaName}`}
-              persist="localStorage"
             />
           ),
         }}

@@ -2,6 +2,8 @@ import * as z from "zod";
 
 export const FIELD_NAME_REGEX = /^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
 export const FIELD_NAME_REGEX_OPTIONAL = /^$|^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
+/** The server's rule. A schema name may have characters a field name may not have. */
+export const SCHEMA_NAME_REGEX = /^[\p{L}\p{N}_][\p{L}\p{N}_ -]*$/u;
 
 export const primaryFieldTypes = [
   "uuid",
@@ -60,15 +62,20 @@ export const REFERENCE_OPTIONS = [
 ] as const;
 
 export const fieldRelationSchema = z.object({
-  schema: z.string().min(1, "Relation schema is required"),
+  schema: z
+    .string("Relation schema is required")
+    .min(1, "Relation schema is required"),
   field: z
-    .string()
+    .string("Relation field is required")
     .min(1, "Relation field is required")
     .regex(
       FIELD_NAME_REGEX,
       "Relation field must start with a letter or underscore, using only letters, numbers, or underscores.",
     ),
-  type: z.enum([RELATION_TYPE_O2O, RELATION_TYPE_O2M, RELATION_TYPE_M2M]),
+  type: z.enum(
+    [RELATION_TYPE_O2O, RELATION_TYPE_O2M, RELATION_TYPE_M2M],
+    "Choose a relation type",
+  ),
   owner: z.boolean().optional(),
   source_column: z
     .string()
@@ -180,7 +187,7 @@ export const fieldDefinitionSchema = z
     if (field.type === "relation" && !field.relation?.type) {
       ctx.addIssue({
         code: "custom",
-        message: "Relation fields must have a relation type",
+        message: "Choose a relation type",
         path: ["relation", "type"],
       });
     }
@@ -205,14 +212,14 @@ export const schemaDefinitionSchema = z
     name: z
       .string()
       .regex(
-        FIELD_NAME_REGEX,
-        "Schema name is required and must start with a letter or underscore, using only letters, numbers, or underscores.",
+        SCHEMA_NAME_REGEX,
+        "Schema name is required and must start with a letter, number or underscore, using only letters, numbers, spaces, hyphens, or underscores.",
       ),
     namespace: z
       .string()
       .regex(
-        FIELD_NAME_REGEX,
-        "Namespace is required and must start with a letter or underscore, using only letters, numbers, or underscores.",
+        SCHEMA_NAME_REGEX,
+        "Namespace is required and must start with a letter, number or underscore, using only letters, numbers, spaces, hyphens, or underscores.",
       ),
     primary_field: z
       .string()

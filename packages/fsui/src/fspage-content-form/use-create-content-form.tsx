@@ -3,6 +3,7 @@ import { dequal } from "dequal";
 import {
   createDefaultFormValues,
   createRootZodSchema,
+  hasUnsafeNumber,
   type PKType,
   type SchemaDefinition,
   type SchemaGeneratorOptions,
@@ -18,7 +19,8 @@ import {
   type ViewType,
 } from "@/components/fsui/fscommon";
 
-import { createZones } from "./zone";
+import { changedValues } from "./changed-values";
+import { createZones, fitView } from "./zone";
 
 import type { UseFormReturnOnChangeType } from "../fsform/fsform";
 import type z from "zod";
@@ -43,27 +45,17 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   ...generatorOptions
 }: UseCreateContentFormProps<T>) => {
   const { fastschema } = useFastSchema();
-  const pkValue = initialData?.[schemaDef.primary_field || "id"] as PKType;
+  const primaryField = schemaDef.primary_field || "id";
+  const pkValue = initialData?.[primaryField] as PKType;
   const isEditing = Boolean(pkValue);
   const withRelations = !isEditing;
   const fieldMap = new Map(schemaDef.fields.map((f) => [f.name, f]));
   const label = titleCase(schemaDef.name);
-  const _zodSchema =
-    zodSchema ||
-    createRootZodSchema(schemaDef, {
-      withRelations,
-      ...generatorOptions,
-      isEditing,
-    });
-  const defaultValues = createDefaultFormValues<typeof _zodSchema>(
-    schemaDef,
-    initialData,
-    {
-      withRelations,
-      ...generatorOptions,
-      isEditing,
-    },
-  );
+  const defaultValues = createDefaultFormValues<T>(schemaDef, initialData, {
+    withRelations,
+    ...generatorOptions,
+    isEditing,
+  });
 
   const { view, zones } = dataOnly
     ? { view: contentViews[0] as ViewType, zones: {} }
@@ -73,9 +65,9 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         const savedView = settings.views?.[activeView];
         const _view: ViewType =
           contentViews.find((v) => v.id === activeView) || contentViews[0];
-        return {
-          view: _view,
-          zones: createZones(
+        return fitView(
+          _view,
+          createZones(
             schemaDef,
             Object.keys(savedView || {}).length > 0
               ? savedView
@@ -83,8 +75,33 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
             _view,
             isEditing,
           ),
-        };
+        );
       })();
+
+  // The values the server has, as far as this form knows. Discard returns to
+  // them, an update sends what differs from them, and TanStack Form needs them as
+  // its default values: with older ones it would put the old values back.
+  const loadedValues = useRef(defaultValues);
+
+  // A number that JavaScript already rounded cannot be edited, so it must not be
+  // checked either: the user could do nothing about the error.
+  const _zodSchema =
+    zodSchema ||
+    createRootZodSchema(
+      {
+        ...schemaDef,
+        fields: schemaDef.fields.filter(
+          ({ name, type }) =>
+            type.startsWith("float") ||
+            !hasUnsafeNumber(loadedValues.current[name as never]),
+        ),
+      },
+      {
+        withRelations,
+        ...generatorOptions,
+        isEditing,
+      },
+    );
 
   const handleSubmit = useCallback(
     async (data: z.infer<T>): Promise<z.infer<T> | undefined> => {
@@ -93,8 +110,11 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         return undefined;
       }
 
+      const payload = isEditing
+        ? changedValues(data, loadedValues.current, primaryField)
+        : data;
       try {
-        const result = await fastschema.saveSchemaContent(schemaDef, data);
+        const result = await fastschema.saveSchemaContent(schemaDef, payload);
         toast.success(`${label} saved successfully`);
         return result as z.infer<T>;
       } catch (error) {
@@ -102,16 +122,14 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         throw error;
       }
     },
-    [fastschema, schemaDef, label, onSubmit],
+    [fastschema, schemaDef, label, onSubmit, isEditing, primaryField],
   );
 
-  // Discard must restore the values the server sent, not the values a later
-  // render recomputed, so the snapshot is taken once.
-  const loadedValues = useRef(defaultValues);
-
   const form = useForm({
-    defaultValues,
-    validators: { onChange: _zodSchema },
+    defaultValues: loadedValues.current,
+    validators: { onChange: _zodSchema as never },
+    // A submit with errors marks the fields and moves the focus to the first.
+    canSubmitWhenInvalid: true,
     onSubmit: async ({ value, formApi }) => {
       const result = await handleSubmit(value as z.infer<T>);
       // A saved form is a clean form: rebase the baseline and reset before
@@ -126,28 +144,32 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
       }
     },
   }) as unknown as UseFormReturnOnChangeType<T>;
+  // The JSON, rich text and color fields copy their value when they mount, so a
+  // reset also has to mount the fields again. The page uses this as their key.
+  const [resetCount, setResetCount] = useState(0);
   const reset = useCallback(() => {
     form.reset(loadedValues.current as never);
+    setResetCount((count) => count + 1);
   }, [form]);
 
   const values = useStore(form.store, (state) => state.values);
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const canSubmit = useStore(form.store, (state) => state.canSubmit);
 
-  // The editor, JSON, relation and time fields reshape their loaded value in
-  // their own mount effects. Those run before this parent effect, so rebase the
-  // baseline once here, onto the settled values, otherwise an untouched form is
-  // born dirty. Submit rebases again to the saved value, so this stays a one-off.
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    loadedValues.current = form.store.state.values;
-    setSettled(true);
-  }, [form]);
+  // Not `state.isDirty`: that flips the moment any field calls handleChange,
+  // also when the value ends up as it was loaded.
+  const isDirty = !dequal(values, loadedValues.current);
 
-  // Not `state.isDirty`: that flips the moment any field calls handleChange while
-  // mounting, which is not the user changing anything. Compare against the loaded
-  // baseline, and stay pristine until it settles.
-  const isDirty = settled && !dequal(values, loadedValues.current);
+  // The page may load the record again, for example after a save. Show it, unless
+  // that would throw away an edit.
+  const initialDataRef = useRef(initialData);
+  useEffect(() => {
+    if (dequal(initialDataRef.current, initialData)) return;
+    initialDataRef.current = initialData;
+    if (isDirty || dequal(defaultValues, loadedValues.current)) return;
+    loadedValues.current = defaultValues;
+    reset();
+  });
 
   return {
     form,
@@ -156,6 +178,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     isSubmitting,
     canSubmit,
     reset,
+    resetCount,
     pkValue,
     label,
     view,

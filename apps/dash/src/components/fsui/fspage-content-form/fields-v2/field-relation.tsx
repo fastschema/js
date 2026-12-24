@@ -18,6 +18,7 @@ import { RelationPicker } from "@/components/fsui/fspage-content-list";
 import { AlertError } from "../../fscommon";
 import { useContentEditContext, useContentEditPKValue } from "../context";
 
+import { buttonControlProps, SAVED_AT_ONCE } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -43,6 +44,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const backRef = fastschema.getBackRefField(schemaDefinition.name, fieldDef);
+  const description = isEditMode ? SAVED_AT_ONCE : undefined;
+  const control = buttonControlProps({ fieldDef, fieldApi }, description);
   const { primaryCol, labelCol } = fastschema.relationInfo(fieldDef);
   const [selectedEntities, setSelectedEntities] = useState<Entity[]>([]);
   const relationPickerRef = useRef<RelationPickerRef>(null);
@@ -89,7 +92,6 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
     async (entity: Entity) => {
       if (isEditMode) {
         await relationPickerRef.current?.updateRelation("$clear", [entity]);
-        query.reFetch();
         return;
       }
 
@@ -99,7 +101,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
       commitValue(newEntities);
       setSelectedEntities(newEntities);
     },
-    [isEditMode, selectedEntities, commitValue, primaryCol, query],
+    [isEditMode, selectedEntities, commitValue, primaryCol],
   );
 
   if (!backRef) {
@@ -124,6 +126,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
       fieldDef={fieldDef}
       fieldApi={fieldApi}
       hideLabel
+      description={description}
     >
       <div className={fieldLabelClassNames}>
         {fieldDef.label}
@@ -152,12 +155,12 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
                   <Badge
                     key={String(key)}
                     variant="secondary"
-                    className="max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="max-w-full gap-1"
                   >
-                    {String(label)}
+                    <span className="truncate">{String(label)}</span>
                     <button
                       type="button"
-                      className="hover:bg-muted-foreground/20 -mr-1 rounded-full p-0.5"
+                      className="hover:bg-muted-foreground/20 -mr-1 shrink-0 rounded-full p-0.5"
                       onClick={() => handleRemoveItem(item)}
                       aria-label={`Detach ${label}`}
                     >
@@ -172,12 +175,12 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
                   <Badge
                     key={e[primaryCol] as PKType}
                     variant="secondary"
-                    className="max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="max-w-full gap-1"
                   >
-                    {String(label)}
+                    <span className="truncate">{String(label)}</span>
                     <button
                       type="button"
-                      className="hover:bg-muted-foreground/20 -mr-1 rounded-full p-0.5"
+                      className="hover:bg-muted-foreground/20 -mr-1 shrink-0 rounded-full p-0.5"
                       onClick={() => handleRemoveItem(e)}
                       aria-label={`Remove ${label}`}
                     >
@@ -198,12 +201,15 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               schemaName={schemaDefinition.name}
               pkValue={pkValue}
               relationField={fieldDef}
+              connectedRecords={displayItems}
+              onSuccess={() => query.reFetch()}
               onClose={() => query.reFetch()}
               availableRecordsFilter={{ [backRef.name]: { $neq: pkValue } }}
               connectedRecordsFilter={{ [backRef.name]: { $eq: pkValue } }}
               trigger={
                 <InputGroupButton
-                  aria-label="Manage relations"
+                  {...control}
+                  aria-label={`Manage ${fieldDef.label}`}
                   title="Manage relations"
                   size="icon-xs"
                 >
@@ -221,7 +227,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               multiple={isMany}
               trigger={
                 <InputGroupButton
-                  aria-label="Select relations"
+                  {...control}
+                  aria-label={`Select ${fieldDef.label}`}
                   title="Select relations"
                   size="icon-xs"
                 >

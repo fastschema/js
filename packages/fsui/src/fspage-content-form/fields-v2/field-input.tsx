@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -10,26 +11,30 @@ export type FieldInputProps = BaseFieldProps;
  * FieldInput - Default text input field
  */
 export const FieldInput = ({ fieldDef, fieldApi }: FieldInputProps) => {
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
+  const isOptionalUuid = fieldDef.type === "uuid" && fieldDef.optional;
+
+  const description =
+    fieldDef.type === "uuid" ? "UUID format required" : undefined;
 
   return (
     <FieldWrapper
       fieldDef={fieldDef}
       fieldApi={fieldApi}
-      description={
-        fieldDef.type === "uuid" ? "UUID format required" : undefined
-      }
+      description={description}
     >
       <Input
-        id={fieldDef.name}
+        {...controlProps({ fieldDef, fieldApi }, description)}
         name={fieldDef.name}
         type="text"
         value={value}
         onBlur={fieldApi.handleBlur}
-        onChange={(e) => fieldApi.handleChange(e.target.value)}
-        aria-invalid={isInvalid}
+        onChange={(e) =>
+          // An empty text is not a UUID, but an optional one may be missing.
+          fieldApi.handleChange(
+            e.target.value === "" && isOptionalUuid ? null : e.target.value,
+          )
+        }
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         maxLength={fieldDef.size}
         autoComplete="on"

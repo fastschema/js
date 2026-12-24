@@ -1,4 +1,6 @@
-import { FormErrors } from "../fsform/error";
+import { useStore } from "@tanstack/react-form";
+
+import { FormErrors, invalidFields } from "../fsform/error";
 
 import { ContentEditContext } from "./context";
 import { useContentFormDirty } from "./use-content-form-dirty";
@@ -18,11 +20,11 @@ export interface ContentFormProps {
 }
 
 // A rejected submit leaves the offending control focused, so the user lands on
-// the message rather than hunting for it.
-const focusFirstInvalidControl = (form: HTMLFormElement) => {
-  const control = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-  control?.focus();
-};
+// the message rather than hunting for it. Every control has its field as id.
+const focusFirst = (form: HTMLFormElement, fields: Map<string, string>) =>
+  Array.from(form.querySelectorAll<HTMLElement>("[id]"))
+    .find((element) => fields.has(element.id))
+    ?.focus();
 
 export const ContentForm = ({
   schemaDefinition: schemaDef,
@@ -37,6 +39,7 @@ export const ContentForm = ({
     isSubmitting,
     canSubmit,
     reset,
+    resetCount,
     pkValue,
     getField,
     view,
@@ -50,11 +53,15 @@ export const ContentForm = ({
     onSuccess,
   });
 
+  const hasSubmitted = useStore(
+    form.store,
+    (state) => state.submissionAttempts > 0,
+  );
+
   useSyncContentFormHandle({
     isDirty,
     isSubmitting,
     canSubmit,
-    hasErrors: formErrors.length > 0,
     reset,
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
@@ -76,19 +83,33 @@ export const ContentForm = ({
           const formElement = event.currentTarget;
           await form.handleSubmit();
           if (!form.state.isValid) {
-            focusFirstInvalidControl(formElement);
+            focusFirst(formElement, invalidFields(form.state.errors));
           }
         }}
       >
-        {formErrors.length > 0 && (
+        {/* On create, required fields are empty until the user gets to them. */}
+        {formErrors.length > 0 && (hasSubmitted || Boolean(pkValue)) && (
           <div className="mb-4">
-            <FormErrors errors={formErrors} />
+            <FormErrors
+              errors={formErrors}
+              getLabel={(name) => getField(name)?.label}
+              onSelect={(name) => {
+                form.setFieldMeta(name, (meta) => ({
+                  ...meta,
+                  isTouched: true,
+                }));
+                document.getElementById(name)?.focus();
+              }}
+            />
           </div>
         )}
         {/* The layout view owns its own grid classes, so the column divider is
             stretched to the page height from the outside: a short form would
             otherwise leave the rule hanging halfway down. */}
-        <div className="flex flex-1 flex-col [&>div]:flex-1">
+        <div
+          key={resetCount}
+          className="flex flex-1 flex-col [&>div]:flex-1"
+        >
           {view.render({ zones })}
         </div>
       </form>

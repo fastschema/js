@@ -6,6 +6,8 @@ import {
   createDefaultFormValues,
   createFieldZodSchema,
   createRootZodSchema,
+  hasUnsafeNumber,
+  parseJsonInput,
   validateFormData,
 } from "src";
 
@@ -61,6 +63,17 @@ describe("createFieldZodSchema", () => {
     expect(schema.safeParse(200).success).toBe(false); // out of int8 range
   });
 
+  it("asks for a required number that was cleared", () => {
+    const schema = createFieldZodSchema({
+      ...optionalIntField,
+      optional: false,
+    });
+    expect(schema.safeParse(null).error?.issues[0].message).toBe(
+      "This field is required",
+    );
+    expect(schema.safeParse("x").error?.issues[0].message).toBe("Invalid type");
+  });
+
   it("wraps multiple non-file fields in an array", () => {
     const schema = createFieldZodSchema({
       type: "string",
@@ -70,6 +83,54 @@ describe("createFieldZodSchema", () => {
     });
     expect(schema.safeParse(["a", "b"]).success).toBe(true);
     expect(schema.safeParse("a").success).toBe(false);
+  });
+});
+
+describe("JSON input", () => {
+  const schema = createFieldZodSchema({
+    type: "json",
+    name: "meta",
+    label: "Meta",
+    optional: true,
+  });
+
+  it.each(['"text"', "[1, 2]", '{"a": null}', "false", "0", "", " "])(
+    "accepts %j",
+    (text) => {
+      expect(schema.safeParse(parseJsonInput(text)).success).toBe(true);
+    },
+  );
+
+  it.each([
+    ["{", "Invalid JSON format"],
+    ["text", "Invalid JSON format"],
+    ['{"a": 9007199254740993}', "Numbers above 9007199254740991"],
+  ])("rejects %j", (text, message) => {
+    const { error } = schema.safeParse(parseJsonInput(text));
+    expect(JSON.stringify(error?.issues)).toContain(message);
+  });
+
+  it("accepts a value that is a string", () => {
+    expect(schema.safeParse("not JSON by itself").success).toBe(true);
+  });
+
+  it("finds a number that JavaScript has rounded", () => {
+    expect(hasUnsafeNumber({ a: [{ b: 9007199254740993 }] })).toBe(true);
+    expect(hasUnsafeNumber({ a: [1, 1.5, "9007199254740993", null] })).toBe(
+      false,
+    );
+  });
+
+  it("uses the default of the schema as a value, not as text", () => {
+    const values = createDefaultFormValues({
+      name: "post",
+      namespace: "posts",
+      label_field: "meta",
+      fields: [
+        { type: "json", name: "meta", label: "Meta", default: '{"a": 1}' },
+      ],
+    });
+    expect(values.meta).toEqual({ a: 1 });
   });
 });
 
@@ -109,5 +170,73 @@ describe("createRootZodSchema + validateFormData", () => {
     const defaults = createDefaultFormValues(schemaDef);
     expect(defaults).toBeTypeOf("object");
     expect(defaults).not.toBeNull();
+  });
+});
+
+describe("createDefaultFormValues and falsy values", () => {
+  const schemaDef = {
+    name: "post",
+    namespace: "posts",
+    fields: [
+      { type: "uuid", name: "id", label: "ID", immutable: true },
+      { type: "int", name: "views", label: "Views", optional: true },
+      {
+        type: "int",
+        name: "count",
+        label: "Count",
+        optional: true,
+        default: 5,
+      },
+      {
+        type: "bool",
+        name: "flag",
+        label: "Flag",
+        optional: true,
+        default: true,
+      },
+      {
+        type: "string",
+        name: "note",
+        label: "Note",
+        optional: true,
+        default: "x",
+      },
+      { type: "json", name: "meta", label: "Meta", optional: true },
+    ],
+  } as unknown as SchemaDefinition;
+  const falsy = { id: "a", views: 0, count: 0, flag: false, note: "", meta: 0 };
+
+  it("keeps the stored falsy values of an existing record", () => {
+    expect(
+      createDefaultFormValues(schemaDef, falsy, { isEditing: true }),
+    ).toEqual(falsy);
+  });
+
+  it("does not put the field default into an existing record", () => {
+    // The server leaves null values out of the response.
+    expect(
+      createDefaultFormValues(
+        schemaDef,
+        { id: "a", count: null },
+        { isEditing: true },
+      ),
+    ).toEqual({
+      id: "a",
+      views: null,
+      count: null,
+      flag: null,
+      note: null,
+      meta: null,
+    });
+  });
+
+  it("uses the field default on create, unless a value is given", () => {
+    expect(createDefaultFormValues(schemaDef, { flag: false })).toEqual({
+      views: null,
+      count: 5,
+      flag: false,
+      note: "x",
+      meta: null,
+    });
   });
 });

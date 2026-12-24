@@ -1,5 +1,7 @@
 "use no memo";
 
+import { useEffect } from "react";
+
 import { cn } from "@/lib/utils";
 
 import { FsTableWrapper } from "./common";
@@ -17,6 +19,11 @@ export interface FsTableProps<TData, TValue>
   /** A background refetch. Rows stay live; only the progress bar reacts. */
   isFetching?: boolean;
   emptyState?: ReactNode;
+  /**
+   * Names the rows on screen, such as the page and the filter. The selection is
+   * cleared when it changes, so an action never includes rows out of sight.
+   */
+  selectionKey?: string;
   /** Filled with the rows currently ticked, plus a way to drop the selection. */
   bulkActions?: (context: {
     rows: TData[];
@@ -33,6 +40,7 @@ export function FsTable<TData, TValue>({
   isLoading,
   isFetching,
   emptyState,
+  selectionKey,
   bulkActions,
   actions,
   ...props
@@ -40,6 +48,11 @@ export function FsTable<TData, TValue>({
   const { table, columnSizeVars } = useFsTable<TData, TValue>(props);
   const selectedRows = table.getSelectedRowModel().rows;
   const clearSelection = () => table.resetRowSelection();
+
+  useEffect(() => {
+    table.resetRowSelection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionKey]);
 
   return (
     <div className={cn("max-w-full space-y-3", className)}>

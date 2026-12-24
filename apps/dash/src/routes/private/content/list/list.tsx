@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import {
   useFilterSearchParam,
   usePaginationSearchParams,
+  useSortSearchParam,
 } from "@/hooks/use-list-search-params";
 
 const listContentRouteId = "/privateRoute/content/$schemaName" as const;
@@ -22,6 +23,7 @@ export const ContentListPage = () => {
   const navigate = listContentRoute.useNavigate();
   const [pagination, setPagination] = usePaginationSearchParams();
   const [filter, setFilter] = useFilterSearchParam();
+  const [sort, setSort] = useSortSearchParam();
   const { schemaName } = loaderData;
   const Link = getGlobalLinkComponent();
 
@@ -66,8 +68,16 @@ export const ContentListPage = () => {
         setFilter(newFilter ?? null);
         setPagination({ page: 1, limit: pagination.limit });
       }}
-      onPaginationChange={(page, limit) => {
-        setPagination({ page, limit });
+      onPaginationChange={(page, limit, options) => {
+        setPagination(
+          { page, limit },
+          { history: options?.replace ? "replace" : "push" },
+        );
+      }}
+      sort={sort ?? undefined}
+      onSortChange={(newSort) => {
+        setSort(newSort ?? null);
+        setPagination({ page: 1, limit: pagination.limit });
       }}
     />
   );

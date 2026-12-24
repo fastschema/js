@@ -16,7 +16,10 @@ export const FsTableSkeleton = <TData,>({
   const columns = table.getVisibleLeafColumns();
 
   return (
-    <div data-slot="table-body">
+    <div
+      data-slot="table-body"
+      aria-hidden="true"
+    >
       {Array.from({ length: rows }, (_, rowIndex) => (
         <div
           key={rowIndex}

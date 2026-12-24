@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -52,14 +53,16 @@ export const FieldColorPicker = ({
     >
       <div className="flex items-center gap-2">
         <Input
-          id={fieldDef.name}
+          {...controlProps({ fieldDef, fieldApi })}
           value={selectedColor}
           onChange={(e) => setSelectedColor(e.target.value)}
           onBlur={fieldApi.handleBlur}
         />
         <Popover>
           <PopoverTrigger asChild>
-            <div
+            <button
+              type="button"
+              aria-label={`Pick a color for ${fieldDef.label}`}
               className="h-9 w-9 shrink-0 cursor-pointer rounded border-2"
               style={{ backgroundColor: selectedColor }}
             />

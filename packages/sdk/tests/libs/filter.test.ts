@@ -120,6 +120,43 @@ describe("Filter parse/validate round-trip", () => {
     expect(state.root.conditions.length).toBeGreaterThan(0);
   });
 
+  it("keeps every operator of a field", () => {
+    for (const filter of [
+      { age: { $gt: 10, $lt: 500 } },
+      { age: { $gte: 10, $lte: 500, $neq: 20 } },
+    ]) {
+      const built = buildContentListFilter(parseFilterToState(filter, fields));
+      const [conditions] = [built?.$and as Record<string, object>[]];
+      expect(Object.assign({}, ...conditions.map((c) => c.age))).toEqual(
+        filter.age,
+      );
+    }
+  });
+
+  it("keeps two operators of a field inside an OR group together", () => {
+    const filter = { $or: [{ age: { $gt: 1, $lt: 5 } }, { name: "a" }] };
+    expect(
+      buildContentListFilter(parseFilterToState(filter, fields)),
+    ).toEqual({
+      $or: [{ $and: [{ age: { $gt: 1 } }, { age: { $lt: 5 } }] }, { name: "a" }],
+    });
+  });
+
+  it("asks for a value, also for a field that is not in the list", () => {
+    const messages = (path: string, value?: unknown) =>
+      validateFilterState(
+        {
+          root: createFilterGroup("$and", [
+            createFilterCondition(path, "$gt", value),
+          ]),
+        },
+        fields,
+      ).map((error) => error.message);
+    expect(messages("age")).toEqual(["Please enter a value"]);
+    expect(messages("category.views")).toEqual(["Please enter a value"]);
+    expect(messages("category.views", 1)).toEqual([]);
+  });
+
   it("flags an incomplete condition during validation", () => {
     const state = {
       root: createFilterGroup("$and", [createFilterCondition("", "$eq", "")]),

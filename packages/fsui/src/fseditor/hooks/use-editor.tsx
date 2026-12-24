@@ -3,7 +3,8 @@ import {
   type Content,
   type Editor as TiptapEditor,
 } from "@tiptap/react";
-import { useCallback } from "react";
+import { dequal } from "dequal";
+import { useCallback, useRef } from "react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ import {
 } from "../minimal-tiptap/hooks/use-minimal-tiptap";
 import { useThrottle } from "../minimal-tiptap/hooks/use-throttle";
 import { getOutput, randomId } from "../minimal-tiptap/utils";
+import { toEditorContent } from "../plain-text";
 
 export const useEditor = ({
   value,
@@ -25,6 +27,7 @@ export const useEditor = ({
   onUpdate,
   onBlur,
   uploader,
+  contentProps,
   ...props
 }: UseMinimalTiptapEditorProps) => {
   const throttledSetValue = useThrottle(
@@ -32,18 +35,34 @@ export const useEditor = ({
     throttleDelay,
   );
 
+  // The editor normalizes what it loads, so its output differs from the stored
+  // value before anybody typed. Remember both: an update that leads back to the
+  // loaded document reports the stored value, not the normalized one.
+  const loaded = useRef<{ value?: Content; output?: object | string }>({});
+
   const handleUpdate = useCallback(
-    (editor: TiptapEditor) => throttledSetValue(getOutput(editor, output)),
+    (editor: TiptapEditor) => {
+      const current = getOutput(editor, output);
+      throttledSetValue(
+        dequal(current, loaded.current.output)
+          ? (loaded.current.value ?? "")
+          : current,
+      );
+    },
     [output, throttledSetValue],
   );
 
   const handleCreate = useCallback(
     (editor: TiptapEditor) => {
       if (value && editor.isEmpty) {
-        editor.commands.setContent(value);
+        editor.commands.setContent(
+          typeof value === "string" ? toEditorContent(value) : value,
+          { emitUpdate: false },
+        );
       }
+      loaded.current = { value, output: getOutput(editor, output) };
     },
-    [value],
+    [value, output],
   );
 
   const handleBlur = useCallback(
@@ -120,6 +139,11 @@ export const useEditor = ({
     return ext;
   });
 
+  const contentAttributes: Record<string, string> = {};
+  for (const [name, attribute] of Object.entries(contentProps ?? {})) {
+    if (attribute !== undefined) contentAttributes[name] = String(attribute);
+  }
+
   const editor = useTiptapEditor({
     immediatelyRender: false,
     extensions,
@@ -128,6 +152,9 @@ export const useEditor = ({
         autocomplete: "off",
         autocorrect: "off",
         autocapitalize: "off",
+        role: "textbox",
+        "aria-multiline": "true",
+        ...contentAttributes,
         class: cn("focus:outline-hidden", editorClassName),
       },
     },

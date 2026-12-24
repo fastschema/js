@@ -1,16 +1,16 @@
-import { FIELD_NAME_REGEX } from "fastschema";
+import { SCHEMA_NAME_REGEX } from "fastschema";
 import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { useSchemaEditForm } from "./context";
+import { useSavedDefinition, useSchemaEditForm } from "./context";
 
 const validateName = (value: string) =>
-  FIELD_NAME_REGEX.test(value)
+  SCHEMA_NAME_REGEX.test(value)
     ? null
-    : "Use letters, numbers or underscore; must start with a letter or underscore.";
+    : "Use letters, numbers, spaces, hyphens or underscores; must not start with a space or hyphen.";
 
 /**
  * GitHub-style in-place editor for a schema identifier. The pencil turns the
@@ -36,6 +36,7 @@ export const InlineFieldEditor = ({
   variant: "title" | "chip";
 }) => {
   const form = useSchemaEditForm();
+  const isNew = !useSavedDefinition().name;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +66,17 @@ export const InlineFieldEditor = ({
             return;
           }
           setEditing(false);
-          if (draft !== value) field.handleChange(draft);
+          if (draft === value) return;
+          field.handleChange(draft);
+          // The namespace names the table, so it follows only while the schema
+          // is new and nobody has chosen another one.
+          if (
+            fieldName === "name" &&
+            isNew &&
+            [undefined, "", value].includes(form.getFieldValue("namespace"))
+          ) {
+            form.setFieldValue("namespace", draft);
+          }
         };
 
         if (!editing) {
