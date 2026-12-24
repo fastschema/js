@@ -1,263 +1,166 @@
-import { GripVertical, Plus, Settings, Trash2 } from "lucide-react";
+import { KeyRound, Pencil } from "lucide-react";
 import { Fragment, memo } from "react";
 import { Handle, Position } from "reactflow";
 
+import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import {
-  getDisplayTypeName,
-  getFieldTypeColor,
-  getRelationLabel,
-} from "./constants";
+import { getCardinality, getFieldTypeColor, NODE_WIDTH } from "./constants";
+import { useEditLink } from "./diagram-link-context";
+import { isSameRelation, useRelationHover } from "./hover-context";
 
 import type { SchemaNodeData } from "./types";
 import type { FieldDefinition } from "fastschema";
-import type React from "react";
 import type { NodeProps } from "reactflow";
 
-/**
- * Check if a field is highlighted based on the current hover state
- */
-function isFieldHighlighted(
-  field: FieldDefinition,
-  schemaName: string,
-  hoveredRelation: SchemaNodeData["hoveredRelation"],
-): boolean {
-  if (!hoveredRelation) return false;
+const HANDLE_CLASS = "size-2! border-0! bg-transparent!";
 
-  // Check if this field is part of the hovered relation
-  if (
-    hoveredRelation.source === schemaName &&
-    hoveredRelation.sourceField === field.name
-  ) {
-    return true;
-  }
-  if (
-    hoveredRelation.target === schemaName &&
-    hoveredRelation.targetField === field.name
-  ) {
-    return true;
-  }
-  return false;
-}
+const RelationHandles = ({ name }: { name: string }) => (
+  <Fragment>
+    {[Position.Left, Position.Right].map((position) => (
+      <Fragment key={position}>
+        <Handle
+          type="source"
+          position={position}
+          id={`${name}-${position}`}
+          isConnectable={false}
+          className={HANDLE_CLASS}
+        />
+        <Handle
+          type="target"
+          position={position}
+          id={`${name}-${position}`}
+          isConnectable={false}
+          className={HANDLE_CLASS}
+        />
+      </Fragment>
+    ))}
+  </Fragment>
+);
 
-export const SchemaNode: React.FC<NodeProps<SchemaNodeData>> = memo(
-  ({ data, selected }) => {
-    const {
-      schema,
-      hoveredRelation,
-      readOnly,
-      onEditSchema,
-      onAddField,
-      onEditField,
-      onDeleteField,
-      onFieldHover,
-    } = data;
+const describeType = ({ type, relation, enums }: FieldDefinition): string => {
+  if (relation) return `${getCardinality(relation)} ${relation.schema}`;
+  if (type === "enum" && enums) return `enum (${enums.length})`;
+  return type;
+};
 
-    const handleFieldMouseEnter = (field: FieldDefinition) => {
-      onFieldHover?.(schema.name, field.name, field);
-    };
+const FieldRow = ({
+  schemaName,
+  field,
+}: {
+  schemaName: string;
+  field: FieldDefinition;
+}) => {
+  const hover = useRelationHover();
+  const ends = field.relation && {
+    source: schemaName,
+    sourceField: field.name,
+    target: field.relation.schema,
+    targetField: field.relation.field ?? "",
+  };
+  const highlighted = !!ends && isSameRelation(hover.relation, ends);
+  const type = describeType(field);
 
-    const handleFieldMouseLeave = () => {
-      onFieldHover?.(schema.name, null, null);
-    };
+  return (
+    <li
+      data-field={field.name}
+      data-highlighted={highlighted || undefined}
+      className={cn(
+        "relative flex h-7 items-center justify-between gap-3 px-3 text-xs",
+        highlighted && "bg-accent",
+      )}
+      onMouseEnter={() => ends && hover.setRelation(ends)}
+      onMouseLeave={() => hover.setRelation(null)}
+    >
+      {ends && <RelationHandles name={field.name} />}
+      <span
+        className="flex min-w-0 items-center gap-1 font-mono"
+        title={`${field.name}${field.optional ? ", optional" : ""}${field.unique ? ", unique" : ""}`}
+      >
+        <span className="truncate">{field.name}</span>
+        {field.optional && (
+          <span
+            aria-hidden="true"
+            className="text-muted-foreground"
+          >
+            ?
+          </span>
+        )}
+        {field.unique && (
+          <KeyRound
+            aria-label="unique"
+            className="text-muted-foreground size-3 shrink-0"
+          />
+        )}
+      </span>
+      <span
+        className={cn(
+          "max-w-1/2 shrink-0 truncate",
+          getFieldTypeColor(field.type),
+        )}
+        title={ends ? `${ends.target}.${ends.targetField}, ${type}` : undefined}
+      >
+        {type}
+      </span>
+    </li>
+  );
+};
+
+export const SchemaNode = memo(
+  ({ data: { schema }, selected }: NodeProps<SchemaNodeData>) => {
+    const Link = getGlobalLinkComponent();
+    const createEditLink = useEditLink();
 
     return (
       <div
+        style={{ width: NODE_WIDTH }}
         className={cn(
-          "schema-node transition-shadow duration-200",
-          selected && "ring-info ring-2 ring-offset-2",
+          "bg-card text-card-foreground overflow-hidden rounded-md border shadow-xs",
+          selected && "ring-ring ring-2",
         )}
       >
-        {/* Header */}
-        <div className="schema-node-header group">
-          <div className="flex items-center gap-2">
-            <GripVertical className="text-muted-foreground h-3 w-3 opacity-50" />
-            <span className="font-mono">{schema.name}</span>
-          </div>
-          {!readOnly && onEditSchema && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEditSchema(schema);
-              }}
+        <div className="bg-muted flex h-9 items-center gap-2 border-b pr-1 pl-3">
+          <span
+            className="min-w-0 truncate font-mono text-sm font-medium"
+            title={schema.name}
+          >
+            {schema.name}
+          </span>
+          {schema.is_system_schema && (
+            <Badge
+              variant="outline"
+              className="px-1.5 text-[10px]"
             >
-              <Settings className="h-3 w-3" />
-            </Button>
+              System
+            </Badge>
           )}
-        </div>
-
-        {/* Fields */}
-        <div className="py-1">
-          {schema.fields.map((field: FieldDefinition) => {
-            const highlighted = isFieldHighlighted(
-              field,
-              schema.name,
-              hoveredRelation,
-            );
-
-            return (
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-              <div
-                key={field.name}
-                className={cn(
-                  "schema-node-field group relative",
-                  highlighted && "bg-info/10",
-                  !readOnly && !field.is_system_field && "cursor-pointer",
-                  field.is_system_field && "opacity-60",
-                )}
-                onMouseEnter={() => handleFieldMouseEnter(field)}
-                onMouseLeave={handleFieldMouseLeave}
-                onClick={() =>
-                  !readOnly &&
-                  !field.is_system_field &&
-                  onEditField?.(schema.name, field)
-                }
-              >
-                {/* Left handles for relations */}
-                {field.type === "relation" && (
-                  <Fragment>
-                    <Handle
-                      type="source"
-                      position={Position.Left}
-                      id={`${field.name}-left`}
-                      className="!bg-info !border-background !h-2 !w-2 !border-2"
-                      style={{ top: "50%" }}
-                    />
-                    <Handle
-                      type="target"
-                      position={Position.Left}
-                      id={`${field.name}-left`}
-                      className="!bg-info !border-background !h-2 !w-2 !border-2"
-                      style={{ top: "50%" }}
-                    />
-                  </Fragment>
-                )}
-
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span
-                    className={cn(
-                      "schema-node-field-name truncate",
-                      highlighted && "text-info font-semibold",
-                    )}
-                  >
-                    {field.name}
-                  </span>
-                  {field.optional && (
-                    <span className="text-muted-foreground/60 text-[10px]">
-                      ?
-                    </span>
-                  )}
-                  {field.unique && (
-                    <span
-                      className="text-[10px] text-amber-500"
-                      title="Unique"
-                    >
-                      ⚡
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "schema-node-field-type",
-                      getFieldTypeColor(field.type),
-                    )}
-                  >
-                    {field.type === "relation" && field.relation ? (
-                      <span className="flex items-center gap-1">
-                        <span className="text-[10px] font-bold">
-                          {getRelationLabel(field.relation.type)}
-                        </span>
-                        <span>{field.relation.schema}</span>
-                      </span>
-                    ) : field.type === "enum" && field.enums ? (
-                      <span className="flex items-center gap-1">
-                        <span>enum</span>
-                        <span className="text-muted-foreground text-[10px]">
-                          ({field.enums.length})
-                        </span>
-                      </span>
-                    ) : (
-                      getDisplayTypeName(field.type)
-                    )}
-                  </span>
-
-                  {!readOnly && !field.is_system_field && onDeleteField && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteField(schema.name, field.name);
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  )}
-                </div>
-
-                {/* Right handles for relations */}
-                {field.type === "relation" && (
-                  <Fragment>
-                    <Handle
-                      type="source"
-                      position={Position.Right}
-                      id={`${field.name}-right`}
-                      className="!bg-info !border-background !h-2 !w-2 !border-2"
-                      style={{ top: "50%" }}
-                    />
-                    <Handle
-                      type="target"
-                      position={Position.Right}
-                      id={`${field.name}-right`}
-                      className="!bg-info !border-background !h-2 !w-2 !border-2"
-                      style={{ top: "50%" }}
-                    />
-                  </Fragment>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Add field button */}
-        {!readOnly && onAddField && (
-          <div className="border-schema-border border-t px-2 py-1.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-foreground h-7 w-full text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAddField(schema.name);
-              }}
+          <Button
+            asChild
+            variant="ghost"
+            size="icon-sm"
+            // Without "nodrag" a click could move the node.
+            className="nodrag ml-auto size-7"
+          >
+            <Link
+              href={createEditLink(schema.name)}
+              aria-label={`Edit schema ${schema.name}`}
+              title={`Edit schema ${schema.name}`}
             >
-              <Plus className="mr-1 h-3 w-3" />
-              Add Field
-            </Button>
-          </div>
-        )}
-
-        {/* General handles for node connections */}
-        <Handle
-          type="target"
-          position={Position.Left}
-          id="left"
-          className="!bg-schema-border !border-background !-left-1.5 !h-3 !w-3 !border-2 opacity-0"
-        />
-        <Handle
-          type="source"
-          position={Position.Right}
-          id="right"
-          className="!bg-schema-border !border-background !-right-1.5 !h-3 !w-3 !border-2 opacity-0"
-        />
+              <Pencil className="size-3.5" />
+            </Link>
+          </Button>
+        </div>
+        <ul className="py-1">
+          {schema.fields.map((field) => (
+            <FieldRow
+              key={field.name}
+              schemaName={schema.name}
+              field={field}
+            />
+          ))}
+        </ul>
       </div>
     );
   },

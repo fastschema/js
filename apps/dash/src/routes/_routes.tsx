@@ -16,6 +16,7 @@ import { rolesEditRoute } from "./private/roles/edit";
 import { rolesListRoute } from "./private/roles/list";
 import { schemasRoute } from "./private/schemas";
 import { schemaCreateRoute } from "./private/schemas/create";
+import { schemasDiagramRoute } from "./private/schemas/diagram";
 import { schemaEditRoute } from "./private/schemas/edit";
 import { schemasListRoute } from "./private/schemas/list";
 import { usersRoute } from "./private/users";
@@ -38,6 +39,7 @@ export const routeTree = rootRoute.addChildren([
       schemasListRoute,
       schemaCreateRoute,
       schemaEditRoute,
+      schemasDiagramRoute,
     ]),
     filesRoute.addChildren([filesListRoute]),
     rolesRoute.addChildren([rolesListRoute, rolesCreateRoute, rolesEditRoute]),

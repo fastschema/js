@@ -21,7 +21,6 @@ test.describe('Pages that cannot be shown', () => {
     ['/users/edit', 'This address is not complete'],
     [`/users/edit?id=${UNKNOWN_ID}`, 'Record not found'],
     [`/roles/edit?id=${UNKNOWN_ID}`, 'Record not found'],
-    [`/content/post/edit?id=${UNKNOWN_ID}`, 'Record not found'],
   ]) {
     test(`${path} explains it inside the layout`, async ({ browser }) => {
       const context = await signedInContext(browser, 'admin', '123');

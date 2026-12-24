@@ -1,7 +1,7 @@
 import { createLazyRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
-import { CirclePlus } from "lucide-react";
-import { useReducer } from "react";
+import { CirclePlus, Workflow } from "lucide-react";
+import { Fragment, useReducer } from "react";
 
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
@@ -41,15 +41,27 @@ export const SchemasPage = () => {
     ),
     breadcrumbs: [{ title: "Schemas", href: "/schemas" }],
     actions: (
-      <Button
-        size="sm"
-        asChild
-      >
-        <Link to={schemaCreateRoute.to}>
-          <CirclePlus className="h-4 w-4" />
-          Create
-        </Link>
-      </Button>
+      <Fragment>
+        <Button
+          size="sm"
+          variant="outline"
+          asChild
+        >
+          <Link to="/schemas/diagram">
+            <Workflow />
+            <span className="sr-only sm:not-sr-only">Diagram</span>
+          </Link>
+        </Button>
+        <Button
+          size="sm"
+          asChild
+        >
+          <Link to={schemaCreateRoute.to}>
+            <CirclePlus className="h-4 w-4" />
+            Create
+          </Link>
+        </Button>
+      </Fragment>
     ),
   });
 
