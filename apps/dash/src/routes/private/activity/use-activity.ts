@@ -1,6 +1,10 @@
 import { useFastSchema } from "fastschema/react";
 import { useCallback, useEffect, useState } from "react";
 
+import { buildActivityQuery } from "./activity-filters";
+
+import type { ActivityFilters } from "./activity-filters";
+
 // Mirror of the backend fs.Activity row (fastschema/fs/activity.go). The
 // changes/changed_keys payloads are JSON strings produced by the capture hooks.
 export interface ActivityRow {
@@ -28,38 +32,13 @@ export interface ActivityList {
   items: ActivityRow[];
 }
 
-export interface ActivityFilters {
-  schema?: string;
-  action?: string;
-  actor?: string;
-  from?: string;
-  to?: string;
-}
-
 export interface UseActivityResult {
   data: ActivityList | null;
   loading: boolean;
-  // True when the request fails (e.g. 403 for users without the permission).
-  error: boolean;
+  error?: Error;
   forbidden: boolean;
   reload: () => void;
 }
-
-const buildQuery = (
-  filters: ActivityFilters,
-  page: number,
-  limit: number,
-): string => {
-  const params = new URLSearchParams();
-  params.set("page", String(page));
-  params.set("limit", String(limit));
-  if (filters.schema) params.set("schema", filters.schema);
-  if (filters.action) params.set("action", filters.action);
-  if (filters.actor) params.set("actor", filters.actor);
-  if (filters.from) params.set("from", filters.from);
-  if (filters.to) params.set("to", filters.to);
-  return params.toString();
-};
 
 export const useActivity = (
   filters: ActivityFilters,
@@ -69,7 +48,7 @@ export const useActivity = (
   const { fastschema } = useFastSchema();
   const [data, setData] = useState<ActivityList | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<Error>();
   const [forbidden, setForbidden] = useState(false);
   const [nonce, setNonce] = useState(0);
 
@@ -78,10 +57,10 @@ export const useActivity = (
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setError(false);
+    setError(undefined);
     setForbidden(false);
 
-    const query = buildQuery(filters, page, limit);
+    const query = buildActivityQuery(filters, page, limit);
 
     fastschema
       .request()
@@ -91,7 +70,7 @@ export const useActivity = (
       })
       .catch((error_: unknown) => {
         if (!active) return;
-        setError(true);
+        setError(error_ instanceof Error ? error_ : new Error(String(error_)));
         // Surface permission errors distinctly so the page can explain them.
         const status = (error_ as { status?: number })?.status;
         const message = String((error_ as { message?: string })?.message ?? "");
