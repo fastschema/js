@@ -6,7 +6,6 @@ import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
-import { initializeFieldRenderers } from "@/components/fsui/fspage-content-form/fields-v2";
 import {
   notifySessionExpired,
   SessionExpiredDialog,
@@ -20,8 +19,6 @@ const fastschema = new FastSchema(appBaseUrl, {
   authUseXAuthTokenHeader: true,
   onAuthExpired: notifySessionExpired,
 });
-
-initializeFieldRenderers();
 
 export const router = createRouter({
   basepath: "/dash",
