@@ -1,5 +1,6 @@
 import { isRelationField, isUnsafeNumber } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useMemo } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,7 +18,13 @@ import { toPlainText } from "../utils";
 import { UuidCell } from "../uuid-cell";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import type { Entity, FieldDefinition, Schema } from "fastschema";
+import type {
+  Entity,
+  FastSchema,
+  FieldDefinition,
+  Schema,
+  SchemaDefinition,
+} from "fastschema";
 import type { ReactNode } from "react";
 
 /** One value in one column of the table, so the server can sort by it. */
@@ -25,25 +32,27 @@ const isSortableField = (field: FieldDefinition) =>
   !["relation", "file", "json", "bytes"].includes(field.type) &&
   !field.multiple;
 
-export const useContentListColumns = <T extends Entity>({
-  schemaName,
-  createEditLink,
-  createColumns,
-  onDeleteRecord,
-}: {
+interface ContentListColumnsOptions<T extends Entity> {
   schemaName: string;
   createEditLink?: (id: string | number) => string;
   createColumns?: (schema?: Schema) => ColumnDef<T>[];
   onDeleteRecord?: (record: T) => void;
-}) => {
-  const { fastschema } = useFastSchema();
-  const Link = getGlobalLinkComponent();
-  const schema = fastschema.schema(schemaName, { strict: true });
-  if (!schema) {
-    return [];
-  }
+}
 
-  const definition = schema.definition();
+const buildColumns = <T extends Entity>({
+  schema,
+  definition,
+  relationInfo,
+  Link,
+  createEditLink,
+  createColumns,
+  onDeleteRecord,
+}: Omit<ContentListColumnsOptions<T>, "schemaName"> & {
+  schema: Schema;
+  definition: SchemaDefinition;
+  relationInfo: FastSchema["relationInfo"];
+  Link: ReturnType<typeof getGlobalLinkComponent>;
+}): ColumnDef<T>[] => {
   const activeListViewSettings = populateActiveListViewSettings(definition);
 
   if (createColumns) {
@@ -200,7 +209,7 @@ export const useContentListColumns = <T extends Entity>({
     }
 
     if (isRelationField(fieldDef)) {
-      const relInfo = fastschema.relationInfo(fieldDef);
+      const relInfo = relationInfo(fieldDef);
       cellRender = ({ getValue }) => {
         const relationValue = getValue<Record<string, unknown>>();
         const relationValues = Array.isArray(relationValue)
@@ -279,4 +288,40 @@ export const useContentListColumns = <T extends Entity>({
   }
 
   return columns;
+};
+
+export const useContentListColumns = <T extends Entity>({
+  schemaName,
+  createEditLink,
+  createColumns,
+  onDeleteRecord,
+}: ContentListColumnsOptions<T>): ColumnDef<T>[] => {
+  const { fastschema } = useFastSchema();
+  const Link = getGlobalLinkComponent();
+  const definition = fastschema
+    .schema(schemaName, { strict: true })
+    ?.definition();
+
+  // New columns draw every cell again, and an open row menu loses its button.
+  return useMemo(() => {
+    const schema = fastschema.schema(schemaName, { strict: true });
+    if (!schema || !definition) return [];
+    return buildColumns({
+      schema,
+      definition,
+      relationInfo: (field) => fastschema.relationInfo(field),
+      Link,
+      createEditLink,
+      createColumns,
+      onDeleteRecord,
+    });
+  }, [
+    fastschema,
+    schemaName,
+    definition,
+    Link,
+    createEditLink,
+    createColumns,
+    onDeleteRecord,
+  ]);
 };

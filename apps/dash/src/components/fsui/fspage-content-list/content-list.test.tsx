@@ -32,14 +32,15 @@ const definition = {
   ],
 } as unknown as SchemaDefinition;
 
+// One object for all renders, like the real client.
+const client = {
+  schema: () => ({ definition: () => definition }),
+  relationInfo: () => ({ labelCol: "title", primaryCol: "id" }),
+};
+
 vi.mock("fastschema/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useFastSchema: () => ({
-    fastschema: {
-      schema: () => ({ definition: () => definition }),
-      relationInfo: () => ({ labelCol: "title", primaryCol: "id" }),
-    },
-  }),
+  useFastSchema: () => ({ fastschema: client }),
   useContentList: (props: unknown) => mocks.query(props),
 }));
 
@@ -222,5 +223,22 @@ describe("ContentList table", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
     expect(screen.getByText("Second")).toBeTruthy();
     expect(screen.getByText("Third")).toBeTruthy();
+  });
+
+  test("gives the focus back to the row menu after its dialog", async () => {
+    render(list());
+    const menu = screen.getAllByRole("button", { name: "Row actions" })[1];
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Delete/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(menu.isConnected).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+  });
+
+  test("an empty table can be scrolled with the keyboard", () => {
+    mocks.query.mockReturnValue(page({ items: [], total: 0 }));
+    render(list());
+    expect(screen.getByRole("region", { name: "Table" }).tabIndex).toBe(0);
   });
 });

@@ -1,6 +1,9 @@
 import { Check, Copy } from "lucide-react";
 
-import { getGlobalLinkComponent, shortenUuid } from "@/components/fsui/fscommon";
+import {
+  getGlobalLinkComponent,
+  shortenUuid,
+} from "@/components/fsui/fscommon";
 import { useCopyToClipboard } from "@/components/fsui/fscommon/use-copy-to-clipboard";
 
 import type { MouseEvent } from "react";
@@ -36,7 +39,7 @@ export const UuidCell = ({ value, href }: UuidCellProps) => {
         type="button"
         aria-label="Copy id"
         onClick={onCopy}
-        className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer opacity-0 transition-opacity group-hover/uuid:opacity-100"
+        className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer opacity-0 transition-opacity group-hover/uuid:opacity-100 focus-visible:opacity-100"
       >
         {isCopied ? (
           <Check className="size-3.5" />

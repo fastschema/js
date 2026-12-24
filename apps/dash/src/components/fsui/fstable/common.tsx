@@ -198,11 +198,14 @@ export const FsTableWrapper = <TData,>({
       )}
       <div
         data-slot="table-container"
+        // The keyboard scrolls by the links in the rows. Without rows, the box
+        // itself has to take the focus.
+        {...(isEmpty && { role: "region", "aria-label": "Table", tabIndex: 0 })}
         // Horizontal scroll only: the table grows to its natural height and the
         // page scrolls. While loading, the skeleton spans the visible width, so
         // the wide header must not be allowed to raise a scrollbar over it.
         className={cn(
-          "relative mb-px w-full",
+          "focus-visible:ring-ring relative mb-px w-full outline-none focus-visible:ring-2 focus-visible:ring-inset",
           isLoading ? "overflow-x-hidden" : "overflow-x-auto",
         )}
       >

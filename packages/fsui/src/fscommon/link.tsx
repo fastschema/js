@@ -22,20 +22,24 @@ export const setGlobalLinkComponent = (
   }
 };
 
+// One component for all calls: React draws a new one from the start.
+const DefaultLink: React.ComponentType<React.ComponentProps<"a">> = ({
+  children,
+  href,
+  ...linkProps
+}) => (
+  <a
+    href={href}
+    {...linkProps}
+  >
+    {children}
+  </a>
+);
+
 export const getGlobalLinkComponent = (): React.ComponentType<
   React.ComponentProps<"a">
 > => {
-  return (
-    window.LinkComponent ??
-    (({ children, href, ...linkProps }) => (
-      <a
-        href={href}
-        {...linkProps}
-      >
-        {children}
-      </a>
-    ))
-  );
+  return window.LinkComponent ?? DefaultLink;
 };
 
 export const setGlobalNavigateFunction = (
