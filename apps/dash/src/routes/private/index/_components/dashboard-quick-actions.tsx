@@ -41,8 +41,6 @@ const AddContentCombobox = ({ schemas }: { schemas: string[] }) => {
         <Button
           size="sm"
           variant="outline"
-          role="combobox"
-          aria-expanded={open}
         >
           <FilePlus2 />
           Add content

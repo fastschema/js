@@ -1,4 +1,3 @@
-
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -40,10 +39,14 @@ export function Pagination({
   const pages = getPageNumbers(currentPage, totalPages);
 
   return (
-    <div className="flex items-center justify-center gap-1">
+    <nav
+      aria-label="Pages"
+      className="flex items-center justify-center gap-1"
+    >
       <Button
         variant="ghost"
         size="icon-sm"
+        aria-label="Previous page"
         disabled={currentPage === 1}
         onClick={() => onPageChange(currentPage - 1)}
       >
@@ -55,6 +58,7 @@ export function Pagination({
           variant={currentPage === pageNum ? "default" : "ghost"}
           size="sm"
           className="min-w-8"
+          aria-current={currentPage === pageNum ? "page" : undefined}
           onClick={() => onPageChange(pageNum)}
         >
           {pageNum}
@@ -76,11 +80,12 @@ export function Pagination({
       <Button
         variant="ghost"
         size="icon-sm"
+        aria-label="Next page"
         disabled={currentPage === totalPages}
         onClick={() => onPageChange(currentPage + 1)}
       >
         <ChevronRight className="size-4" />
       </Button>
-    </div>
+    </nav>
   );
 }
