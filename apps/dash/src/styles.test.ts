@@ -105,3 +105,33 @@ test("keeps the label of a destructive button legible", () => {
     ).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+describe("toast messages in the light theme", () => {
+  const sonner = readFileSync(
+    resolve(__dirname, "../node_modules/sonner/dist/styles.css"),
+    "utf8",
+  );
+  const hsl = (source: string, name: string): Rgb => {
+    const match = new RegExp(
+      `--${name}: hsl\\((\\d+),? (\\d+)%,? (\\d+)%\\)`,
+    ).exec(source);
+    if (!match) throw new Error(`no colour ${name}`);
+    const [h, s, l] = [+match[1], +match[2] / 100, +match[3] / 100];
+    const channel = (n: number) => {
+      const k = (n + h / 30) % 12;
+      return decode(
+        l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)),
+      );
+    };
+    return [channel(0), channel(8), channel(4)];
+  };
+
+  test.each(["success", "info", "warning", "error"])(
+    "%s is legible on its background",
+    (kind) => {
+      const text = luminance(hsl(css, `${kind}-text`));
+      const back = luminance(hsl(sonner, `${kind}-bg`));
+      expect((back + 0.05) / (text + 0.05)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});
