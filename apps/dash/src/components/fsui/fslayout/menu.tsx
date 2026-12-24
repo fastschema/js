@@ -43,16 +43,27 @@ export interface MenuItemData {
   }[];
 }
 
+const toPathname = (url: string): string => {
+  const pathname = url.split(/[?#]/)[0];
+  try {
+    return decodeURI(pathname);
+  } catch {
+    return pathname;
+  }
+};
+
 export const isActiveSidebarMenuItem = (
   item: MenuItemData,
   currentPath: string,
 ): boolean => {
-  if (
-    item.url !== undefined &&
-    (item.url === currentPath ||
-      (item.url !== "/" && currentPath.startsWith(item.url)))
-  ) {
-    return true;
+  if (item.url !== undefined) {
+    const url = toPathname(item.url);
+    const path = toPathname(currentPath);
+    // Whole segments only: "/content/post" is not a parent of
+    // "/content/post_extra".
+    if (path === url || (url !== "/" && path.startsWith(`${url}/`))) {
+      return true;
+    }
   }
 
   if (item.items) {
@@ -163,18 +174,32 @@ export const NestedMenuItem = ({
     );
   }
 
+  const groupLabel = (
+    <Fragment>
+      <span>{item.title}</span>
+      <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+    </Fragment>
+  );
+
   return (
     <SidebarMenuSubItem>
-      <Collapsible defaultOpen={isActive}>
+      <Collapsible
+        defaultOpen={isActive}
+        className="group/collapsible"
+      >
         <CollapsibleTrigger asChild>
           <SidebarMenuSubButton
             asChild
             isActive={isActive}
+            className="w-full cursor-pointer"
           >
-            <Link href={item.url}>
-              <span>{item.title}</span>
-              <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-            </Link>
+            {/* A group without an address only opens and closes. A link
+                without an address cannot be reached with the keyboard. */}
+            {item.url === undefined ? (
+              <button type="button">{groupLabel}</button>
+            ) : (
+              <Link href={item.url}>{groupLabel}</Link>
+            )}
           </SidebarMenuSubButton>
         </CollapsibleTrigger>
         {/* Action menu is a sibling of the trigger: CollapsibleTrigger
