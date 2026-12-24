@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
+import { badgeVariants } from "@/components/ui/badge";
+
 type Rgb = [number, number, number];
 
 const css = readFileSync(resolve(__dirname, "styles.css"), "utf8");
@@ -79,6 +81,18 @@ describe.each(Object.entries(themes))("%s theme contrast", (_name, theme) => {
     }
   });
 });
+
+test.each(Object.entries(themes))(
+  "keeps the label of a success badge legible in the %s theme",
+  (_name, theme) => {
+    expect(badgeVariants({ variant: "success" })).toContain(
+      "bg-success text-success-foreground",
+    );
+    expect(
+      contrast(theme["success-foreground"], theme.success),
+    ).toBeGreaterThanOrEqual(4.5);
+  },
+);
 
 test("keeps the label of a destructive button legible", () => {
   const white: Rgb = [1, 1, 1];
