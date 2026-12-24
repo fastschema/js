@@ -98,6 +98,23 @@ describe("session", () => {
       expect(onAuthExpired).not.toHaveBeenCalled();
     });
 
+    it("is not repeated for an answer that arrives later", async () => {
+      const store = new SharedStore("old", "old-refresh");
+      const calls = serve({
+        "/content/post/1": (init) => {
+          store.access = fresh;
+          store.refresh = "fresh-refresh";
+          return content(init);
+        },
+        "/auth/token/refresh": () => json(undefined, 500),
+      });
+      const fs = new FastSchema("http://api.local", { authStore: store });
+      await expect(fs.request().get("/content/post/1")).resolves.toEqual({
+        id: 1,
+      });
+      expect(calls("/auth/token/refresh")).toHaveLength(0);
+    });
+
     it("sends one refresh for all tabs when the browser has locks", async () => {
       let queue: Promise<unknown> = Promise.resolve();
       vi.stubGlobal("navigator", {
