@@ -7,7 +7,7 @@ export const loginFormSchema = z.object({
   password: z
     .string()
     .min(1, { message: "Password is required" })
-    .min(3, { message: "Password is too short" }),
+    .pipe(z.string().min(3, { message: "Password is too short" })),
 });
 
 export type LoginFormValues = z.infer<typeof loginFormSchema>;
@@ -24,7 +24,9 @@ export const otpVerifySchema = z.object({
   otp: z
     .string()
     .min(1, { message: "OTP code is required" })
-    .min(6, { message: "OTP code must be at least 6 characters" }),
+    .pipe(
+      z.string().min(6, { message: "OTP code must be at least 6 characters" }),
+    ),
 });
 
 export type OtpVerifyValues = z.infer<typeof otpVerifySchema>;
