@@ -97,6 +97,12 @@ export function extractImports(content: string): string[] {
     imports.push(match[1]);
   }
 
+  // Match: import("...")
+  const dynamicImportRegex = /import\(\s*["']([^"']+)["']\s*\)/g;
+  while ((match = dynamicImportRegex.exec(content)) !== null) {
+    imports.push(match[1]);
+  }
+
   return imports;
 }
 

@@ -18,6 +18,14 @@ describe("extractImports", () => {
     expect(extractImports(code)).toEqual(["@/components/ui/button"]);
   });
 
+  test("collects specifiers of files that are loaded on demand", () => {
+    const code = `lazy(() =>\n  import("react-color").then((m) => m));\nawait import(\n  '@/components/fsui/fseditor'\n);`;
+    expect(extractImports(code)).toEqual([
+      "react-color",
+      "@/components/fsui/fseditor",
+    ]);
+  });
+
   test("returns an empty array when there are no imports", () => {
     expect(extractImports("const x = 1;")).toEqual([]);
   });
