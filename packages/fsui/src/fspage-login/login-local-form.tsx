@@ -13,6 +13,7 @@ import { SubmitForm, SubmitButton } from "@/components/fsui/fsform/fsform";
 
 import { loginFormSchema, type LoginFormValues } from "./schema";
 import { cliLoginLocal } from "./cli-login-client";
+import { loadDashboard } from "./load-dashboard";
 
 export interface LoginLocalFormProps {
   cliCarrier?: string;
@@ -56,8 +57,8 @@ export function LoginLocalForm({
       if (!res.token || !res.user) {
         throw new Error("Login failed");
       }
-      await fastschema.sync();
       setAuthUser(res.user);
+      await loadDashboard(fastschema);
       onLoginSuccess?.();
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -94,9 +95,7 @@ export function LoginLocalForm({
                     placeholder="email@domain.ltd"
                     autoComplete="off"
                   />
-                  {isInvalid && (
-                    <FieldError errors={field.state.meta.errors} />
-                  )}
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
               );
             }}
@@ -131,9 +130,7 @@ export function LoginLocalForm({
                     placeholder="••••••••"
                     autoComplete="off"
                   />
-                  {isInvalid && (
-                    <FieldError errors={field.state.meta.errors} />
-                  )}
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
               );
             }}

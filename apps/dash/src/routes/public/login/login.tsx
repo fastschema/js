@@ -1,7 +1,9 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { NoDashboardAccessError } from "@/components/fsui/fspage-login/load-dashboard";
 import { LoginPage as FsLoginPage } from "@/components/fsui/fspage-login/login";
+import { DASH_BASE_PATH, safeRedirect } from "@/lib/dash-path";
 
 export const LoginPage = () => {
   const loginLazyRoute = getRouteApi("/login");
@@ -11,16 +13,16 @@ export const LoginPage = () => {
   return (
     <FsLoginPage
       cli={search.cli}
-      onRendered={({ authUser }) => {
-        if (!authUser) {
-          toast.info("Please login to continue");
-        }
-      }}
       onLoginSuccess={() => {
         toast.success("Login successful");
-        navigate({ to: search.redirect || "/" });
+        navigate({ href: safeRedirect(search.redirect) });
       }}
       onLoginError={(error) => {
+        if (error instanceof NoDashboardAccessError) {
+          // Starting again shows the page that explains it.
+          window.location.assign(`${DASH_BASE_PATH}/`);
+          return;
+        }
         toast.error(
           error.message.includes("invalid")
             ? "Invalid login details"

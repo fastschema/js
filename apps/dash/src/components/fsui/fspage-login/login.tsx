@@ -8,10 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  FieldDescription,
-  FieldSeparator,
-} from "@/components/ui/field";
+import { FieldDescription, FieldSeparator } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import {
   BrandLogo,
@@ -19,6 +16,7 @@ import {
   getGlobalLinkComponent,
 } from "@/components/fsui/fscommon";
 
+import { loadDashboard } from "./load-dashboard";
 import { useAuthMethods } from "./use-auth-methods";
 import { LoginLocalForm } from "./login-local-form";
 import { LoginSocialButtons } from "./login-social-buttons";
@@ -68,17 +66,23 @@ export const LoginPage = ({
     if (!match) return;
     const code = decodeURIComponent(match[1]);
     // Drop the code from the URL so it is not left in history.
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
     fastschema
       .auth()
       .exchange(code)
       .then(async (authData) => {
         if (authData?.user) setAuthUser(authData.user);
-        await fastschema.sync();
+        await loadDashboard(fastschema);
         onLoginSuccess?.();
       })
       .catch((error: unknown) => {
-        onLoginError?.(error instanceof Error ? error : new Error(String(error)));
+        onLoginError?.(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       });
     // Run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
