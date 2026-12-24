@@ -34,9 +34,9 @@ export function useAuthMethods(): UseAuthMethodsResult {
           setMethods(data);
         }
       })
-      .catch((err: unknown) => {
+      .catch((error_: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err : new Error(String(err)));
+          setError(error_ instanceof Error ? error_ : new Error(String(error_)));
         }
       })
       .finally(() => {

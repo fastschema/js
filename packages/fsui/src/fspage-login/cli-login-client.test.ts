@@ -1,23 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { buildSocialUrl } from "./cli-login-client";
 
 describe("buildSocialUrl", () => {
   const base = "http://localhost:8000/api";
 
-  it("uses web mode when no carrier is supplied", () => {
+  test("uses web mode when no carrier is supplied", () => {
     expect(buildSocialUrl(base, "github")).toBe(
       "http://localhost:8000/api/auth/github/login?web=1",
     );
   });
 
-  it("forwards the carrier as cli mode when supplied", () => {
+  test("forwards the carrier as cli mode when supplied", () => {
     expect(buildSocialUrl(base, "google", "abc123")).toBe(
       "http://localhost:8000/api/auth/google/login?cli=abc123",
     );
   });
 
-  it("url-encodes the carrier", () => {
+  test("url-encodes the carrier", () => {
     const carrier = "a b+c/d=";
     const url = buildSocialUrl(base, "github", carrier);
     expect(url).toBe(
