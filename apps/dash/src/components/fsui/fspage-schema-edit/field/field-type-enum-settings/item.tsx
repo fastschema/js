@@ -134,6 +134,7 @@ export const SortableEnumItem = ({
 
                 form.setFieldValue("enums", nextEnums);
               }}
+              confirmLabel="Delete value"
               description="This action cannot be undone."
             >
               <Button

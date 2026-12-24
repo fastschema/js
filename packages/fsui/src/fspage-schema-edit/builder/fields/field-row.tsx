@@ -36,9 +36,8 @@ export const SchemaFieldRow = ({
   const nameRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
 
-  const otherNames = useStore(
-    form.store,
-    (s) => s.values.fields.filter((f) => f.name !== field.name).map((f) => f.name),
+  const otherNames = useStore(form.store, (s) =>
+    s.values.fields.filter((f) => f.name !== field.name).map((f) => f.name),
   );
 
   const start = (focus: "name" | "label") => {
@@ -162,7 +161,10 @@ export const SchemaFieldRow = ({
         isSystem && "opacity-70",
       )}
     >
-      <FieldIconChip field={field} muted={isSystem} />
+      <FieldIconChip
+        field={field}
+        muted={isSystem}
+      />
       <button
         type="button"
         disabled={isSystem}
@@ -194,6 +196,7 @@ export const SchemaFieldRow = ({
           </ButtonTooltip>
           <PopConfirm
             onConfirm={onRemove}
+            confirmLabel="Delete field"
             description="This action cannot be undone."
           >
             <ButtonTooltip

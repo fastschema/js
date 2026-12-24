@@ -17,7 +17,9 @@ test.describe('Schema Field Types', () => {
       .getByRole('tabpanel')
       .locator('div')
       .filter({ has: page.getByRole('button', { name: label, exact: true }) })
-      .filter({ has: page.getByRole('button', { name: 'Field settings' }) })
+      .filter({
+        has: page.getByRole('button', { name: `Settings of field ${label}` }),
+      })
       .last();
 
   const pickType = (type: string) =>
@@ -35,7 +37,9 @@ test.describe('Schema Field Types', () => {
   };
 
   const openSettings = async (label: string) => {
-    await row(label).getByRole('button', { name: 'Field settings' }).click();
+    await page
+      .getByRole('button', { name: `Settings of field ${label}` })
+      .click();
     return page.getByRole('dialog');
   };
 
@@ -60,8 +64,11 @@ test.describe('Schema Field Types', () => {
   }
 
   test('should add enum field with values', async () => {
-    await addField('Enum', 'state', 'State');
-    let dialog = await openSettings('State');
+    // An enum needs values, so the settings open before it is added.
+    await pickType('Enum');
+    let dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name', { exact: true }).fill('state');
+    await dialog.getByLabel('Label', { exact: true }).fill('State');
     await dialog.getByRole('button', { name: 'Add Enum Item' }).click();
     await dialog.getByPlaceholder('Value').fill('draft');
     await dialog.getByPlaceholder('Label', { exact: true }).fill('Draft');
@@ -78,10 +85,10 @@ test.describe('Schema Field Types', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name', { exact: true }).fill('author');
     await dialog.getByLabel('Label', { exact: true }).fill('Author');
-    await dialog.getByText('M2M', { exact: true }).click();
-    await dialog.getByLabel('Relation schema').click();
-    await page.getByRole('option', { name: /user/i }).first().click();
-    await dialog.getByLabel('Relation field').fill('posts');
+    await dialog.getByRole('combobox', { name: 'Relation schema' }).click();
+    await page.getByRole('option', { name: 'user', exact: true }).click();
+    await dialog.getByRole('radio', { name: /and the other way round/ }).click();
+    await dialog.getByLabel(/^Relation field/).fill('posts');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
     await expect(row('Author')).toContainText('Relation');
@@ -126,8 +133,8 @@ test.describe('Schema Field Types', () => {
 
   test('should remove field from schema', async () => {
     await addField('Short text', 'removable_field', 'Removable');
-    await row('Removable').getByRole('button', { name: 'Delete field' }).click();
-    await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Delete field Removable' }).click();
+    await page.getByRole('button', { name: 'Delete field', exact: true }).click();
     await expect(page.getByText('Removable')).toHaveCount(0);
   });
 

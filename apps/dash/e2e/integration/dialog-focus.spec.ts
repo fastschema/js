@@ -41,6 +41,34 @@ test.describe("Focus after a dialog closes", () => {
     });
   }
 
+  test("the discard question names both answers", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/dash/content/product/create");
+    const name = page.locator("#name");
+    await name.fill("Half typed");
+    const discard = page.getByRole("button", { name: "Discard", exact: true });
+    await discard.click();
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(name).toHaveValue("Half typed");
+    await discard.click();
+    await page.getByRole("button", { name: "Discard changes" }).click();
+    await expect(name).toHaveValue("");
+  });
+
+  test("returns to the menu of the row", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/dash/content/product");
+    const menu = page.getByRole("button", { name: "Row actions" }).nth(2);
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+  });
+
   test("stays in the confirmation of a field delete", async ({
     authenticatedPage: page,
   }) => {

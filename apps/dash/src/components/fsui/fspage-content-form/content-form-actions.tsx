@@ -36,6 +36,8 @@ export const ContentFormActions = ({
       <PopConfirm
         title="Discard your changes?"
         description="Every field returns to its last saved value."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
         onConfirm={() => handle?.reset()}
       >
         <Button

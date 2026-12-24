@@ -144,7 +144,10 @@ export const SchemaListViewControl = () => {
                 >
                   <Pencil />
                 </Button>
-                <PopConfirm onConfirm={() => deleteView(activeView ?? "")}>
+                <PopConfirm
+                  confirmLabel="Delete view"
+                  onConfirm={() => deleteView(activeView ?? "")}
+                >
                   <Button
                     variant="outline"
                     size="icon"
