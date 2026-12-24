@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.0
 
 ### Added
 
@@ -11,6 +11,8 @@
 
 - `auth().recover()` and `auth().recoverCheck()` have the type of the answer of
   the server, which is an object and not a boolean.
+- A request that fails after another tab has refreshed the tokens uses the new
+  ones, and does not refresh them again.
 
 ## 1.10.0
 
