@@ -39,6 +39,7 @@ export const UserEditPage = ({
       schemaDef,
       initialData: (initialData || {
         active: true,
+        provider: "local",
       }) as UserFormValues | undefined,
       withFiles: true,
       mutableFields: USER_MUTABLE_FIELDS as readonly string[],

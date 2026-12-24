@@ -250,4 +250,6 @@ export const SYSTEM_USER_FIELDS = [
   "created_at",
   "updated_at",
   "deleted_at",
+  // Set by the server when all sessions of the user end.
+  "tokens_valid_after",
 ] as const;
