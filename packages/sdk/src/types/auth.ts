@@ -35,17 +35,40 @@ export type UserRegisterData = z.infer<typeof userRegisterDataSchema>;
 
 export const resetPasswordDataSchema = z
   .object({
-    token: z.string().min(1, "Token is required"),
+    // The token of the link, or the session of a verified one-time password.
+    token: z.string().optional(),
+    session_id: z.string().optional(),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    password_confirmation: z
-      .string()
-      .min(6, "Confirm password must be at least 6 characters"),
+    password_confirmation: z.string(),
+  })
+  .refine((data) => !!data.token || !!data.session_id, {
+    message: "Token is required",
+    path: ["token"],
   })
   .refine((data) => data.password === data.password_confirmation, {
     message: "Passwords do not match",
+    path: ["password_confirmation"],
   });
 
 export type ResetPasswordData = z.infer<typeof resetPasswordDataSchema>;
+
+/**
+ * The answer to a request for a new password. It is the same for unknown
+ * addresses. The session is only there if the server sends one-time passwords.
+ */
+export interface PasswordRecovery {
+  activation: string;
+  session_id?: string;
+  /** Seconds until the one-time password expires. */
+  expires_in?: number;
+  verified?: boolean;
+}
+
+/** The one-time password of a recovery mail. */
+export interface PasswordRecoveryCode {
+  session_id: string;
+  otp: string;
+}
 
 export const changePasswordDataSchema = z
   .object({
@@ -212,8 +235,7 @@ export const userFormSchema = userSchema
   })
   .loose()
   .refine(
-    (data) =>
-      (data.password ?? "") === (data.password_confirmation ?? ""),
+    (data) => (data.password ?? "") === (data.password_confirmation ?? ""),
     {
       message: "Passwords do not match",
       path: ["password_confirmation"],

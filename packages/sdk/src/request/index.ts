@@ -189,6 +189,7 @@ export class FsRequest implements IRequest {
     init?: FsRequestInit<TData>,
     isRetry = false,
   ): Promise<Response | TResult> {
+    const sentToken = await this.getAuthToken?.();
     const requestInit = await this.createRequestInit(method, init?.data, init);
     const response = await fetch(this.createRequestUrl(url), requestInit);
     if (init?.rawResponse) {
@@ -203,8 +204,10 @@ export class FsRequest implements IRequest {
         !init?.skipAuthRefresh &&
         this.option.refreshAuthToken
       ) {
-        const refreshed = await this.refreshAuthTokenOnce();
-        if (refreshed) {
+        // Another tab may have stored a new token while this request was sent.
+        const token = await this.getAuthToken?.();
+        const isReplaced = Boolean(token) && token !== sentToken;
+        if (isReplaced || (await this.refreshAuthTokenOnce())) {
           // Retry the request with new token
           return this.createRequest<TResult, TData>(method, url, init, true);
         }

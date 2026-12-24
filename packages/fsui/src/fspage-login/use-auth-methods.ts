@@ -7,6 +7,9 @@ export interface AuthMethods {
   // screen renders social buttons only (federated-only mode).
   local: boolean;
   otp: boolean;
+  // How a forgotten password can be replaced. Empty if the server cannot do it,
+  // undefined for older servers.
+  recovery?: "link" | "otp" | "";
 }
 
 export interface UseAuthMethodsResult {

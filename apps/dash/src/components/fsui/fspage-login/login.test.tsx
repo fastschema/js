@@ -17,6 +17,7 @@ import { setGlobalLinkComponent } from "../fscommon";
 import { LoginPage } from "./login";
 
 const login = vi.fn();
+let recovery: string | undefined;
 const context = {
   fastschema: {
     state: () => ({}),
@@ -24,7 +25,8 @@ const context = {
     auth: () => ({ login }),
     request: () => ({
       baseApiUrl: () => "/api",
-      get: () => Promise.resolve({ providers: [], local: true, otp: false }),
+      get: () =>
+        Promise.resolve({ providers: [], local: true, otp: false, recovery }),
     }),
   },
   setAuthUser: () => undefined,
@@ -33,7 +35,10 @@ const context = {
 const show = async (cli?: string) => {
   render(
     <FastSchemaContext.Provider value={context}>
-      <LoginPage cli={cli} />
+      <LoginPage
+        cli={cli}
+        links={{ passwordReset: "/forgot-password" }}
+      />
     </FastSchemaContext.Provider>,
   );
   await screen.findByLabelText("Email or username");
@@ -56,6 +61,20 @@ test("a CLI login says what the user approves", async () => {
   expect(
     screen.getByText(/only if you started this login in your terminal/),
   ).toBeDefined();
+});
+
+test.each([
+  ["", false],
+  ["link", true],
+  [undefined, true],
+])("the link to a new password for recovery %s", async (value, visible) => {
+  expect.hasAssertions();
+  recovery = value;
+  await show();
+  const link = screen.queryByText("Forgot your password?");
+  expect(link?.getAttribute("href")).toBe(
+    visible ? "/forgot-password" : undefined,
+  );
 });
 
 test("too many attempts show how long to wait", async () => {

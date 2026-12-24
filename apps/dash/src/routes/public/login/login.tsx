@@ -17,6 +17,7 @@ export const LoginPage = () => {
       <title>{`Log in - ${fastschema.brand().name}`}</title>
       <FsLoginPage
         cli={search.cli}
+        links={{ passwordReset: "/forgot-password" }}
         onLoginSuccess={() => {
           toast.success("Login successful");
           navigate({ href: safeRedirect(search.redirect) });
