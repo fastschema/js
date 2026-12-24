@@ -64,6 +64,18 @@ test("sends the passwords and reports the change", async () => {
   });
 });
 
+test("empty fields are reported when the form is sent", async () => {
+  expect.hasAssertions();
+  fireEvent.click(button());
+  await waitFor(() =>
+    expect(document.activeElement).toBe(field("Current password")),
+  );
+  for (const label of ["Current password", "New password"]) {
+    expect(field(label).getAttribute("aria-invalid")).toBe("true");
+  }
+  expect(changePassword).not.toHaveBeenCalled();
+});
+
 test("does not send passwords that differ or are too short", async () => {
   expect.hasAssertions();
   fill("123", "new-secret", "other-secret");

@@ -70,7 +70,9 @@ export const ChangePasswordForm = ({
               name={name}
               children={(field) => {
                 const isInvalid =
-                  field.state.meta.isBlurred && !field.state.meta.isValid;
+                  (field.state.meta.isBlurred ||
+                    form.state.submissionAttempts > 0) &&
+                  !field.state.meta.isValid;
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={name}>{label}</FieldLabel>
