@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   FastSchemaContext,
@@ -87,5 +87,32 @@ describe("useContentList", () => {
     expect(result.error).toBeUndefined();
     expect(result.current?.result).toBeUndefined();
     expect(typeof result.current?.reFetch).toBe("function");
+  });
+
+  it("reports a refused request and recovers on reFetch", async () => {
+    const get = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Forbidden"))
+      .mockResolvedValueOnce({ total: 0, items: [] });
+    const ctx = {
+      fastschema: {
+        schema: () => ({ get, definition: () => ({ fields: [] }) }),
+      } as unknown as FastSchemaContextType["fastschema"],
+      setAuthUser: () => undefined,
+    };
+    const { result, unmount } = renderHook(
+      () => useContentList({ schemaName: "post" }),
+      (node) =>
+        createElement(FastSchemaContext.Provider, { value: ctx }, node),
+    );
+    mounted.push(unmount);
+    await act(async () => undefined);
+    expect(result.current?.error?.message).toBe("Forbidden");
+    expect(result.current?.isLoading).toBe(false);
+    expect(result.current?.isFetching).toBe(false);
+
+    await act(async () => result.current?.reFetch());
+    expect(result.current?.error).toBeUndefined();
+    expect(result.current?.result?.items).toEqual([]);
   });
 });

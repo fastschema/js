@@ -58,16 +58,25 @@ export const useContentList = <T extends Entity>(
     })();
 
     (async () => {
-      const rs = await schema.get<T>({
-        ...rest,
-        select,
-        selectOptions,
-      });
-      if (!cancelled) {
-        setContent({
-          result: rs,
-          key: fetchKey,
+      try {
+        const rs = await schema.get<T>({
+          ...rest,
+          select,
+          selectOptions,
         });
+        if (!cancelled) {
+          setContent({
+            result: rs,
+            key: fetchKey,
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setContent({
+            error: error instanceof Error ? error : new Error(String(error)),
+            key: fetchKey,
+          });
+        }
       }
     })();
 
