@@ -1,11 +1,10 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { roleCreateSchema } from "fastschema";
 import {
   createContext,
   useCallback,
   useContext,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
 
@@ -13,14 +12,29 @@ import type { UseFormReturnOnChangeType } from "../fsform/fsform";
 import type { Role, RoleCreateValues } from "fastschema";
 import { CONTENT_FORM_ID } from "../fspage-content-form/use-content-form-handle";
 import { usePublishFormActions } from "../fspage-content-form/use-publish-form-actions";
+import {
+  getPermissionRuleError,
+  toPermissionPayload,
+  toPermissionState,
+  type PermissionState,
+} from "./permission-value";
 
-// Permission with local state for UI
-export interface PermissionState {
-  resource: string;
-  value: string;
-  modifier?: string | null;
-  isExpanded?: boolean;
-}
+type RoleFormValues = Omit<RoleCreateValues, "permissions"> & {
+  permissions: PermissionState[];
+};
+
+const validateRoleForm = ({ value }: { value: RoleFormValues }) => {
+  const { permissions, ...role } = value;
+  const fields: Record<string, { message: string }[]> = {};
+  const result = roleCreateSchema.omit({ permissions: true }).safeParse(role);
+  for (const issue of result.error?.issues ?? []) {
+    (fields[issue.path.join(".")] ??= []).push({ message: issue.message });
+  }
+  if (permissions.some((p) => getPermissionRuleError(p))) {
+    fields.permissions = [{ message: "A permission has no valid rule" }];
+  }
+  return Object.keys(fields).length > 0 ? { fields } : undefined;
+};
 
 // Context type
 export interface RoleEditContextType {
@@ -28,11 +42,9 @@ export interface RoleEditContextType {
   initialData?: Role;
   permissions: PermissionState[];
   isEditing: boolean;
-  setPermissions: React.Dispatch<React.SetStateAction<PermissionState[]>>;
   addPermission: (resource: string) => void;
   removePermission: (resource: string) => void;
-  updatePermissionModifier: (resource: string, modifier: string | null) => void;
-  togglePermissionExpanded: (resource: string) => void;
+  updatePermission: (permission: PermissionState) => void;
 }
 
 export const RoleEditContext = createContext<RoleEditContextType | null>(null);
@@ -64,19 +76,7 @@ export const RoleEditProvider = ({
 }: RoleEditProviderProps) => {
   const isEditing = Boolean(initialData?.id);
 
-  const [permissions, setPermissions] = useState<PermissionState[]>(() => {
-    if (!initialData?.permissions) return [];
-    return initialData.permissions.map((p) => ({
-      resource: p.resource,
-      value: p.value,
-      modifier: p.modifier,
-      isExpanded: false,
-    }));
-  });
-
-  const zodSchema = useMemo(() => roleCreateSchema, []);
-
-  const defaultValues = useMemo<RoleCreateValues>(
+  const defaultValues = useMemo<RoleFormValues>(
     () => ({
       name: initialData?.name ?? "",
       description: initialData?.description ?? "",
@@ -84,64 +84,58 @@ export const RoleEditProvider = ({
       rule: initialData?.rule ?? "",
       system: initialData?.system,
       users: undefined,
-      permissions: permissions.map((p) => ({
-        resource: p.resource,
-        value: p.value,
-        modifier: p.modifier,
-      })),
+      permissions: initialData?.permissions?.map(toPermissionState) ?? [],
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [initialData],
   );
 
   const form = useForm({
     defaultValues,
-    validators: { onChange: zodSchema },
+    validators: { onChange: validateRoleForm },
     onSubmit: async ({ value }) => {
       const payload: RoleCreateValues = {
         ...value,
-        permissions: permissions.map((p) => ({
-          resource: p.resource,
-          value: p.value,
-          modifier: p.modifier,
-        })),
+        permissions: value.permissions.map(toPermissionPayload),
       };
       await onSubmit(payload);
     },
   });
 
-  const addPermission = useCallback((resource: string) => {
-    setPermissions((prev) => {
-      if (prev.some((p) => p.resource === resource)) return prev;
-      return [
-        ...prev,
-        { resource, value: "allow", modifier: null, isExpanded: false },
-      ];
-    });
-  }, []);
+  const permissions = useStore(form.store, (state) => state.values.permissions);
 
-  const removePermission = useCallback((resource: string) => {
-    setPermissions((prev) => prev.filter((p) => p.resource !== resource));
-  }, []);
-
-  const updatePermissionModifier = useCallback(
-    (resource: string, modifier: string | null) => {
-      setPermissions((prev) =>
-        prev.map((p) => (p.resource === resource ? { ...p, modifier } : p)),
+  const addPermission = useCallback(
+    (resource: string) => {
+      form.setFieldValue("permissions", (prev) =>
+        prev.some((p) => p.resource === resource)
+          ? prev
+          : [...prev, toPermissionState({ resource, value: "allow" })],
       );
     },
-    [],
+    [form],
   );
 
-  const togglePermissionExpanded = useCallback((resource: string) => {
-    setPermissions((prev) =>
-      prev.map((p) =>
-        p.resource === resource ? { ...p, isExpanded: !p.isExpanded } : p,
-      ),
-    );
-  }, []);
+  const removePermission = useCallback(
+    (resource: string) => {
+      form.setFieldValue("permissions", (prev) =>
+        prev.filter((p) => p.resource !== resource),
+      );
+    },
+    [form],
+  );
 
-  usePublishFormActions(form as unknown as UseFormReturnOnChangeType, isEditing);
+  const updatePermission = useCallback(
+    (permission: PermissionState) => {
+      form.setFieldValue("permissions", (prev) =>
+        prev.map((p) => (p.resource === permission.resource ? permission : p)),
+      );
+    },
+    [form],
+  );
+
+  usePublishFormActions(
+    form as unknown as UseFormReturnOnChangeType,
+    isEditing,
+  );
 
   const contextValue = useMemo<RoleEditContextType>(
     () => ({
@@ -149,11 +143,9 @@ export const RoleEditProvider = ({
       initialData,
       permissions,
       isEditing,
-      setPermissions,
       addPermission,
       removePermission,
-      updatePermissionModifier,
-      togglePermissionExpanded,
+      updatePermission,
     }),
     [
       form,
@@ -162,8 +154,7 @@ export const RoleEditProvider = ({
       isEditing,
       addPermission,
       removePermission,
-      updatePermissionModifier,
-      togglePermissionExpanded,
+      updatePermission,
     ],
   );
 
@@ -176,6 +167,11 @@ export const RoleEditProvider = ({
           form.handleSubmit();
         }}
       >
+        {/* Mounted so that a change of the list runs the form validator. */}
+        <form.Field
+          name="permissions"
+          children={() => null}
+        />
         {children}
       </form>
     </RoleEditContext.Provider>

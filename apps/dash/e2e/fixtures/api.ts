@@ -1,0 +1,107 @@
+import {
+  request,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+} from '@playwright/test';
+
+export const apiBase = process.env.VITE_BASE_API_URL ?? 'http://localhost:8000';
+const dashBase = process.env.DASH_E2E_URL ?? 'http://localhost:3000';
+
+export interface Tokens {
+  token: string;
+  refresh_token?: string;
+}
+
+export interface TestPermission {
+  resource: string;
+  value: string;
+  modifier?: string;
+}
+
+export const TEST_PASSWORD = 'Test-pass-123';
+
+let sequence = 0;
+/** Tests share one server, so every record needs a name of its own. */
+export const uniqueName = (prefix: string) =>
+  `${prefix}${Date.now().toString(36)}${process.pid}${sequence++}`;
+
+export const apiLogin = async (
+  api: APIRequestContext,
+  login: string,
+  password: string,
+): Promise<Tokens> => {
+  const res = await api.post(`${apiBase}/api/auth/local/login`, {
+    data: { login, password },
+  });
+  if (!res.ok()) throw new Error(`login ${login}: ${res.status()}`);
+  return (await res.json()).data;
+};
+
+/** Calls the API as the admin, with a session apart from the browser's. */
+export const createAdminApi = async () => {
+  const api = await request.newContext();
+  const { token } = await apiLogin(api, 'admin', '123');
+  const headers = { Authorization: `Bearer ${token}` };
+
+  const call = async <T = { id: string }>(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    data?: unknown,
+  ): Promise<T> => {
+    const res = await api.fetch(`${apiBase}/api${path}`, {
+      method,
+      headers,
+      data,
+    });
+    if (!res.ok()) {
+      throw new Error(`${method} ${path}: ${res.status()} ${await res.text()}`);
+    }
+    return (await res.json()).data as T;
+  };
+
+  return {
+    call,
+    api,
+    headers,
+    createRole: (name: string, permissions: TestPermission[]) =>
+      call('POST', '/role', { name, permissions }),
+    createUser: (username: string, roleIds: string[]) =>
+      call('POST', '/content/user', {
+        username,
+        email: `${username}@example.com`,
+        password: TEST_PASSWORD,
+        provider: 'local',
+        active: true,
+        roles: roleIds.map((id) => ({ id })),
+      }),
+    dispose: () => api.dispose(),
+  };
+};
+
+export type AdminApi = Awaited<ReturnType<typeof createAdminApi>>;
+
+/** A browser context that is signed in as the user, with its own session. */
+export const signedInContext = async (
+  browser: Browser,
+  login: string,
+  password = TEST_PASSWORD,
+): Promise<BrowserContext> => {
+  const api = await request.newContext();
+  const tokens = await apiLogin(api, login, password);
+  await api.dispose();
+  const context = await browser.newContext({
+    baseURL: dashBase,
+    storageState: { cookies: [], origins: [] },
+  });
+  const cookies = [{ name: 'token', value: tokens.token, url: dashBase }];
+  if (tokens.refresh_token) {
+    cookies.push({
+      name: 'token_refresh',
+      value: tokens.refresh_token,
+      url: dashBase,
+    });
+  }
+  await context.addCookies(cookies);
+  return context;
+};
