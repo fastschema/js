@@ -129,7 +129,10 @@ export const userSchema = z
   .object({
     id: z.union([z.number(), z.string()]),
     username: z.string().optional(),
-    email: z.email(),
+    email: z.email({
+      error: ({ input }) =>
+        input ? "Invalid email address" : "Enter an email address",
+    }),
     first_name: z.string().optional().nullable(),
     last_name: z.string().optional().nullable(),
     bio: z.string().optional().nullable(),

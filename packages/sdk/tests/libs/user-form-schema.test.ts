@@ -17,6 +17,16 @@ describe("userFormSchema", () => {
     expect(errorsOf({ username })).toEqual([["username", "Enter a username"]]);
   });
 
+  it.each([undefined, null, ""])("asks for an email instead of %s", (email) => {
+    expect(errorsOf({ email })).toEqual([["email", "Enter an email address"]]);
+  });
+
+  it("refuses an email that is not one", () => {
+    expect(errorsOf({ email: "nope" })).toEqual([
+      ["email", "Invalid email address"],
+    ]);
+  });
+
   it.each([undefined, null, "", "secret-2"])(
     "asks for the same password again, not %s",
     (password_confirmation) => {
