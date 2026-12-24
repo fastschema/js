@@ -32,6 +32,15 @@ test.describe('Edge Cases', () => {
           await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(
             name,
           );
+          // The breadcrumbs show the name as well.
+          await page.setViewportSize({ width: 768, height: 800 });
+          await expect
+            .poll(() =>
+              page.evaluate(
+                () => document.documentElement.scrollWidth - window.innerWidth,
+              ),
+            )
+            .toBeLessThanOrEqual(0);
         } finally {
           await admin.call('DELETE', `/content/product/${id}`);
           await admin.dispose();
