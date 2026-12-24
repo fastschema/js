@@ -4,10 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import {
-  BrandLogo,
-  getGlobalLinkComponent,
-} from "@/components/fsui/fscommon";
+import { BrandLogo, getGlobalLinkComponent } from "@/components/fsui/fscommon";
 import { SubmitButton, SubmitForm } from "@/components/fsui/fsform/fsform";
 import { useAuthMethods } from "@/components/fsui/fspage-login/use-auth-methods";
 import { Button } from "@/components/ui/button";
@@ -18,7 +15,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 import { setupFormSchema, type SetupFormValues } from "./schema";
@@ -27,9 +29,11 @@ const InvalidToken = () => {
   const Link = getGlobalLinkComponent();
   return (
     <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl">Invalid setup token</h1>
-      <p className="text-muted-foreground">
-        The setup token is missing or has expired.
+      <h1 className="text-2xl">The setup address is not complete</h1>
+      <p className="text-muted-foreground max-w-md">
+        A new server writes its setup address to the log when it starts. Open
+        that address to create the administrator. If the server is already set
+        up, go to the login.
       </p>
       <Link
         href="/login"
@@ -123,9 +127,9 @@ export const SetupPage = () => {
             <CardHeader className="text-center">
               <CardTitle className="text-xl">Setup {brand.name}</CardTitle>
               <CardDescription>
-                Local login is disabled. Initialize the application, then sign in
-                with a configured admin email through your identity provider to
-                gain administrator access.
+                Local login is disabled. Initialize the application, then sign
+                in with a configured admin email through your identity provider
+                to gain administrator access.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -159,7 +163,7 @@ export const SetupPage = () => {
             <CardTitle className="text-xl">Setup {brand.name}</CardTitle>
             <CardDescription>
               Create the administrator account to finish setting up your
-              application.
+              application. This works only once for a server.
             </CardDescription>
           </CardHeader>
           <CardContent>
