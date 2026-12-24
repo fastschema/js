@@ -147,4 +147,40 @@ test.describe("Values of a record", () => {
     expect(await numbers()).toEqual(before);
     expect(await api.text(path)).toContain('"title":"Two"');
   });
+
+  test("Back after a delete does not open the deleted record", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const schema = await api.schema([{ type: "string", name: "title" }]);
+    await api.call("POST", `/content/${schema}`, { title: "One" });
+
+    await page.goto(`/dash/content/${schema}`);
+    await page.getByRole("link", { name: "One" }).click();
+    await expect(page.locator("#title")).toBeVisible();
+    await page.getByRole("button", { name: "Delete" }).click();
+    await page
+      .getByRole("alertdialog")
+      .or(page.getByRole("dialog"))
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/content/${schema}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/content/${schema}$`));
+    await expect(page.locator("#title")).toBeHidden();
+  });
+
+  test("a record that does not exist is reported inside the dashboard", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const schema = await api.schema([{ type: "string", name: "title" }]);
+    await page.goto(
+      `/dash/content/${schema}/edit?id=019b0000-0000-7000-8000-000000000000`,
+    );
+    await expect(page.getByText("This record does not exist")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.getByRole("link", { name: /^Back to/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/content/${schema}$`));
+  });
 });

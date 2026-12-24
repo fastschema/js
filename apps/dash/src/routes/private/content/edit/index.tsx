@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { privateRoute } from "../../_private";
 
+import { ContentEditError } from "./edit-error";
+
 const contentEditSearchParamsSchema = z.object({
   id: z.union([z.string(), z.number()]),
 });
@@ -21,6 +23,8 @@ export const contentEditRoute = createRoute({
   preload: false,
   validateSearch: (search) => contentEditSearchParamsSchema.parse(search),
   loaderDeps: ({ search }) => ({ search }),
+  // Not part of the lazy route, which is not loaded when the loader fails.
+  errorComponent: ContentEditError,
   loader: async ({ parentMatchPromise, context, params, deps }) => {
     await parentMatchPromise;
     const { fastschema } = context;

@@ -68,7 +68,12 @@ export const ContentEditPage = () => {
                   label={schemaLabel}
                   recordLabel={recordLabel}
                   onDeleted={() =>
-                    navigate({ to: "/content/$schemaName", params: { schemaName } })
+                    navigate({
+                      to: "/content/$schemaName",
+                      params: { schemaName },
+                      // Back must not lead to the record that is gone.
+                      replace: true,
+                    })
                   }
                 />
               )
