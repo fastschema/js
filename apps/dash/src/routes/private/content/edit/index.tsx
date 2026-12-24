@@ -14,7 +14,10 @@ export type ContentEditSearchParams = z.infer<
 export const contentEditRoute = createRoute({
   getParentRoute: () => privateRoute,
   path: "/content/$schemaName/edit",
-  staleTime: Infinity,
+  // Always edit the record as it is on the server now. A cached copy would show
+  // old values, also right after the user's own save.
+  staleTime: 0,
+  gcTime: 0,
   preload: false,
   validateSearch: (search) => contentEditSearchParamsSchema.parse(search),
   loaderDeps: ({ search }) => ({ search }),
