@@ -17,6 +17,16 @@ import type {
 export * from "./store";
 export * from "./base";
 
+const SHARED_TOKEN_ATTEMPTS = 6;
+const SHARED_TOKEN_INTERVAL_MS = 200;
+
+/** Lets only one tab refresh at a time, in browsers that have locks. */
+const withRefreshLock = async <T>(run: () => Promise<T>): Promise<T> => {
+  const locks = globalThis.navigator?.locks;
+  const result = locks ? locks.request("fastschema-refresh", run) : run();
+  return result as Promise<T>;
+};
+
 export class Auth {
   private authData?: AuthData;
   constructor(
@@ -49,12 +59,13 @@ export class Auth {
   }
 
   async logout() {
-    // Send refresh token to server if available
+    // The server ends the session of either token. Without refresh tokens an
+    // access token stays valid for days, so it has to be revoked as well.
     const refreshToken = await this.store.getRefreshToken();
-    if (refreshToken) {
+    if (refreshToken || (await this.store.getToken())) {
       try {
         await this.request.post<boolean>(`/auth/logout`, {
-          data: { refresh_token: refreshToken },
+          data: refreshToken ? { refresh_token: refreshToken } : {},
           skipAuthRefresh: true,
         });
       } catch {
@@ -132,6 +143,31 @@ export class Auth {
       return undefined;
     }
 
+    return withRefreshLock(async () => {
+      const refreshed = await this.refreshedElsewhere(refreshToken);
+      return refreshed ?? this.sendRefresh(refreshToken);
+    });
+  }
+
+  // All tabs of a browser share the stored tokens. If the stored refresh token
+  // is not the given one, another tab has refreshed the session already.
+  private async refreshedElsewhere(
+    refreshToken: string,
+  ): Promise<AuthData | undefined> {
+    const [token, current] = await Promise.all([
+      this.store.getToken(),
+      this.store.getRefreshToken(),
+    ]);
+    if (!token || !current || current === refreshToken) {
+      return undefined;
+    }
+    this.authData = { ...parseUserInfo(token), token, refresh_token: current };
+    return this.authData;
+  }
+
+  private async sendRefresh(
+    refreshToken: string,
+  ): Promise<AuthData | undefined> {
     let response: AuthData;
     try {
       response = await this.request.post<AuthData>(`/auth/token/refresh`, {
@@ -141,6 +177,21 @@ export class Auth {
     } catch (error) {
       const status =
         error instanceof FsRequestError ? error.status : undefined;
+
+      // The server answers 503 when the same refresh token was used a moment
+      // ago. The tokens of that other request arrive shortly.
+      const attempts = status === 503 ? SHARED_TOKEN_ATTEMPTS : 1;
+      for (let i = 0; i < attempts; i++) {
+        const refreshed = await this.refreshedElsewhere(refreshToken);
+        if (refreshed) {
+          return refreshed;
+        }
+        if (i < attempts - 1) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, SHARED_TOKEN_INTERVAL_MS);
+          });
+        }
+      }
 
       // A 4xx means the refresh token was rotated, revoked or expired: keeping
       // it around can only produce more rejected refreshes. A 5xx or a network
