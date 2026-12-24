@@ -12,7 +12,7 @@
 @import "@/components/fsui/fseditor/styles/_keyframe-animations.scss";
 @import "@/components/fsui/fseditor/minimal-tiptap/styles/index.css";
 
-@custom-variant dark (&: is(.dark *));
+@custom-variant dark (&:is(.dark *));
 
 body {
   @apply m-0;
