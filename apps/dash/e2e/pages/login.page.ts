@@ -28,7 +28,7 @@ export class LoginPage extends BasePage {
 
   async loginAndWait(username: string, password: string): Promise<void> {
     await this.login(username, password);
-    await this.page.waitForURL(/(?!.*\/login)/);
+    await this.page.waitForURL((url) => !url.pathname.includes('/login'));
   }
 
   async expectError(): Promise<Locator> {

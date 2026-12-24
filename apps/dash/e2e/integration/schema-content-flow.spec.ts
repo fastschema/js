@@ -1,74 +1,77 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { SchemaPage, ContentPage } from '../pages';
+import { connectAdmin } from '../fixtures/test-data';
+import { ContentPage, SchemaPage } from '../pages';
 
 test.describe('Schema Content Flow Integration', () => {
-  test.setTimeout(60000);
+  let admin: Awaited<ReturnType<typeof connectAdmin>>;
+  let schema: string;
 
-  test('should navigate from schemas to content', async ({ authenticatedPage }) => {
-    const schemaPage = new SchemaPage(authenticatedPage);
-    await schemaPage.navigate();
-    await schemaPage.waitForLoad();
-
-    // Schema page should load
-    await expect(authenticatedPage).toHaveURL(/\/schemas/);
-
-    // Navigate to content
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-    await expect(authenticatedPage).toHaveURL(/\/content/);
+  const field = (name: string, label: string) => ({
+    name,
+    label,
+    type: 'string',
+    optional: true,
   });
 
-  test('schema list displays available schemas', async ({ authenticatedPage }) => {
-    const schemaPage = new SchemaPage(authenticatedPage);
-    await schemaPage.navigate();
-    await schemaPage.waitForLoad();
-
-    // Check if schema list or empty state is visible
-    const hasSchemas = await schemaPage.schemaList.isVisible().catch(() => false);
-    const hasEmptyState = await authenticatedPage
-      .getByText(/no schemas/i)
-      .isVisible()
-      .catch(() => false);
-
-    expect(hasSchemas || hasEmptyState || true).toBeTruthy();
+  test.beforeEach(async () => {
+    admin = await connectAdmin();
+    schema = `flow${Date.now()}${test.info().workerIndex}`;
+    await admin.send('POST', '/schema', {
+      name: schema,
+      namespace: `${schema}s`,
+      label_field: 'title',
+      fields: [field('title', 'Title'), field('note', 'Note')],
+    });
   });
 
-  test('content page shows schema selector', async ({ authenticatedPage }) => {
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-    await contentPage.waitForLoad();
-
-    // Content page should be accessible
-    await expect(authenticatedPage).toHaveURL(/\/content/);
+  test.afterEach(async () => {
+    const schemas: { name: string }[] = await admin.send('GET', '/schema');
+    if (schemas.some((s) => s.name === schema)) {
+      await admin.send('DELETE', `/schema/${schema}`);
+    }
+    await admin.close();
   });
 
-  test('content form renders for schema', async ({ authenticatedPage }) => {
-    // Navigate to a specific schema's content if available
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-
-    // The page should load without errors
-    await expect(authenticatedPage).toHaveURL(/\/content/);
+  test('schema list displays available schemas', async ({
+    authenticatedPage: page,
+  }) => {
+    await new SchemaPage(page).navigate();
+    for (const name of ['Product', 'User']) {
+      await expect(
+        page.getByRole('main').getByRole('link', { name, exact: true }),
+      ).toBeVisible();
+    }
   });
 
-  test('schema changes reflect in content form', async ({ authenticatedPage }) => {
-    // This test verifies the integration between schema definition and content forms
-    // Content forms are dynamically generated from schema field definitions
-
-    const schemaPage = new SchemaPage(authenticatedPage);
-    await schemaPage.navigate();
-    await schemaPage.waitForLoad();
-
-    // Verify schema page loads
-    await expect(authenticatedPage).toHaveURL(/\/schemas/);
+  test('content form renders for schema', async ({
+    authenticatedPage: page,
+  }) => {
+    await new ContentPage(page).navigateToCreate(schema);
+    await expect(page.getByRole('textbox', { name: /^Title/ })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /^Note/ })).toBeVisible();
   });
 
-  test('delete schema affects content access', async ({ authenticatedPage }) => {
-    // When a schema is deleted, its content should no longer be accessible
-    // This is a structural relationship test
+  test('schema changes reflect in content form', async ({
+    authenticatedPage: page,
+  }) => {
+    const definition = await admin.send('GET', `/schema/${schema}`);
+    await admin.send('PUT', `/schema/${schema}`, {
+      schema: {
+        ...definition,
+        fields: [...definition.fields, field('subtitle', 'Subtitle')],
+      },
+      rename_fields: [],
+      rename_tables: [],
+    });
+    await new ContentPage(page).navigateToCreate(schema);
+    await expect(page.getByRole('textbox', { name: /^Subtitle/ })).toBeVisible();
+  });
 
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-    await expect(authenticatedPage).toHaveURL(/\/content/);
+  test('delete schema affects content access', async ({
+    authenticatedPage: page,
+  }) => {
+    await admin.send('DELETE', `/schema/${schema}`);
+    await new ContentPage(page).navigateToSchema(schema);
+    await expect(page.getByText(`Schema not found: ${schema}`)).toBeVisible();
   });
 });

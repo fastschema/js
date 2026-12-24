@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { SchemaPage, LoginPage, UsersPage } from '../pages';
+import { SchemaPage, LoginPage } from '../pages';
 
 test.describe('Accessibility', () => {
   test.describe('Keyboard Navigation', () => {
@@ -20,78 +20,54 @@ test.describe('Accessibility', () => {
       await page.keyboard.press('Tab');
       await expect(loginPage.passwordInput).toBeFocused();
 
-      await page.keyboard.press('Tab');
-      // Should focus submit button or next focusable element
+      await page.keyboard.press('Enter');
+      // Enter submits the empty form, which stays on the page.
+      await expect(page).toHaveURL(/\/login/);
     });
 
-    test('escape key closes dialogs', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
+    test('escape key closes menus and dialogs', async ({
+      authenticatedPage: page,
+    }) => {
+      await page.goto('/dash/content/product');
+      const main = page.getByRole('main');
+      await main.getByRole('button', { name: 'View' }).click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toBeHidden();
 
-      // Try to open any dropdown or dialog
-      const trigger = authenticatedPage.locator('button[aria-haspopup="true"]').first();
-      if (await trigger.isVisible()) {
-        await trigger.click();
+      await main.getByRole('button', { name: 'Filter', exact: true }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
 
-        // Check if dropdown opened
-        const dropdown = authenticatedPage.locator('[role="menu"], [role="listbox"]');
-        if (await dropdown.isVisible()) {
-          // Escape should close it
-          await authenticatedPage.keyboard.press('Escape');
-          await expect(dropdown).not.toBeVisible();
-        }
+    test('tab navigation reaches the page content', async ({
+      authenticatedPage: page,
+    }) => {
+      await new SchemaPage(page).navigate();
+      const create = page.getByRole('link', { name: 'Create Schema' });
+      await create.waitFor();
+      const isFocused = () =>
+        create.evaluate((el) => el === document.activeElement);
+      for (let i = 0; i < 40 && !(await isFocused()); i++) {
+        await page.keyboard.press('Tab');
       }
-    });
-
-    test('tab navigation works through page elements', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Tab should move focus through interactive elements
-      await authenticatedPage.keyboard.press('Tab');
-      const focusedElement = await authenticatedPage.locator(':focus').first();
-      expect(await focusedElement.isVisible()).toBeTruthy();
+      await expect(create).toBeFocused();
     });
   });
 
   test.describe('Focus Management', () => {
-    test('focus returns after dialog close', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Verify focus can be managed
-      const firstButton = authenticatedPage.locator('button').first();
-      if (await firstButton.isVisible()) {
-        await firstButton.focus();
-        await expect(firstButton).toBeFocused();
-      }
-    });
-
-    test('modal traps focus when open', async ({ authenticatedPage }) => {
-      // Navigate to schemas page
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Open a dialog if available
-      const dialogTrigger = authenticatedPage.locator(
-        'button[data-testid="open-dialog"], [role="button"]:has-text("New"), a:has-text("Create")'
-      );
-
-      if (await dialogTrigger.first().isVisible()) {
-        await dialogTrigger.first().click();
-        await authenticatedPage.waitForTimeout(500);
-
-        const dialog = authenticatedPage.locator('[role="dialog"]');
-        if (await dialog.isVisible()) {
-          // Focus should be within dialog
-          await authenticatedPage.keyboard.press('Tab');
-          const isInDialog = await dialog.locator(':focus').count();
-          expect(isInDialog).toBeGreaterThanOrEqual(0);
-        }
+    test('modal traps focus when open', async ({ authenticatedPage: page }) => {
+      await page.goto('/dash/content/product');
+      await page
+        .getByRole('main')
+        .getByRole('button', { name: 'Filter', exact: true })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press('Tab');
+        await expect(dialog.locator(':focus')).toHaveCount(1);
       }
     });
   });
@@ -118,59 +94,37 @@ test.describe('Accessibility', () => {
       expect(hasPasswordLabel || passwordHasAria).toBeTruthy();
     });
 
-    test('buttons have accessible names', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Check buttons have accessible names. Wait for at least one icon button
-      // to render before counting (count() does not auto-wait).
-      const buttons = authenticatedPage.locator('button:has(svg)');
-      await buttons.first().waitFor({ state: 'attached' }).catch(() => {});
-      const count = await buttons.count();
-
-      if (count > 0) {
-        const firstButton = buttons.first();
-        // The first icon button may have no .sr-only child; textContent() would
-        // auto-wait indefinitely, so gate it on a presence check.
-        const srOnlyLocator = firstButton.locator('.sr-only');
-        const srOnly =
-          (await srOnlyLocator.count()) > 0
-            ? await srOnlyLocator.first().textContent()
-            : null;
-        const ariaLabel = await firstButton.getAttribute('aria-label');
-        const title = await firstButton.getAttribute('title');
-        const text = await firstButton.textContent();
-
-        expect(srOnly || ariaLabel || title || text).toBeTruthy();
-      }
+    test('buttons have accessible names', async ({ authenticatedPage: page }) => {
+      await page.goto('/dash/schemas/edit?schema=product');
+      await page.getByRole('button', { name: 'Field settings' }).first().waitFor();
+      const unnamed = await page
+        .getByRole('main')
+        .getByRole('button', { name: /^$/ })
+        .count();
+      expect(unnamed).toBe(0);
     });
   });
 
   test.describe('Visual Indicators', () => {
-    test('focus is visible on interactive elements', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Tab to an element
-      await authenticatedPage.keyboard.press('Tab');
-
-      // Check that some element is focused
-      const focusedCount = await authenticatedPage.locator(':focus').count();
-      expect(focusedCount).toBeGreaterThanOrEqual(0);
+    test('focus is visible on interactive elements', async ({
+      authenticatedPage: page,
+    }) => {
+      await new SchemaPage(page).navigate();
+      const create = page.getByRole('link', { name: 'Create Schema' });
+      await create.waitFor();
+      const shadow = () => create.evaluate((el) => getComputedStyle(el).boxShadow);
+      const before = await shadow();
+      // Focus from the keyboard, because the ring is for :focus-visible only.
+      await page.keyboard.press('Tab');
+      await create.focus();
+      await expect.poll(shadow).not.toBe(before);
     });
 
     test('error states are visually indicated', async ({ page }) => {
       const loginPage = new LoginPage(page);
       await loginPage.navigate();
-
-      // Try invalid login
       await loginPage.login('invalid', 'invalid');
-      await page.waitForTimeout(1000);
-
-      // Should show error or remain on login
-      await expect(page).toHaveURL(/\/login/);
+      await expect(page.getByText('Invalid login or password')).toBeVisible();
     });
   });
 });

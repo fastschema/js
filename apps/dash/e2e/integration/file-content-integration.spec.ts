@@ -1,76 +1,47 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { FilesPage, ContentPage } from '../pages';
+import { connectAdmin } from '../fixtures/test-data';
+import { ContentPage, FilesPage } from '../pages';
 
 test.describe('File Content Integration', () => {
-  test.setTimeout(60000);
+  test('a file from the library can be used in a content field', async ({
+    authenticatedPage: page,
+  }) => {
+    await new ContentPage(page).navigateToCreate('product');
+    const name = `With image ${Date.now()}`;
+    await page.getByRole('textbox', { name: /^Name/ }).fill(name);
 
-  test('files page is accessible', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-    await filesPage.navigate();
-    await filesPage.waitForLoad();
+    await page.getByRole('button', { name: 'Select File' }).click();
+    const dialog = page.getByRole('dialog');
+    const file = dialog.getByRole('img', { name: /\.png$/ }).first();
+    const fileName = (await file.getAttribute('alt'))!;
+    await file.click();
+    await dialog.getByRole('button', { name: 'Select 1 File' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('main').getByText(fileName)).toBeVisible();
 
-    await expect(authenticatedPage).toHaveURL(/\/files/);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page).toHaveURL(/\/edit\?id=/);
+
+    const id = new URL(page.url()).searchParams.get('id');
+    const admin = await connectAdmin();
+    const saved = await admin.send('GET', `/content/product/${id}?select=image`);
+    await admin.send('DELETE', `/content/product/${id}`);
+    await admin.close();
+    expect(saved.image?.name).toBe(fileName);
   });
 
-  test('files page shows file list or empty state', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
+  test('navigate between files and content', async ({
+    authenticatedPage: page,
+  }) => {
+    const filesPage = new FilesPage(page);
     await filesPage.navigate();
-    await filesPage.waitForLoad();
+    await expect(filesPage.files.first()).toBeVisible();
 
-    // Either shows files or empty/upload area
-    const hasFileList = await filesPage.fileList.isVisible().catch(() => false);
-    const hasUploadArea = await authenticatedPage
-      .locator('[data-testid="upload"], input[type="file"], button:has-text("Upload")')
-      .first()
-      .isVisible()
-      .catch(() => false);
+    const contentPage = new ContentPage(page);
+    await contentPage.navigateToSchema('product');
+    await expect(contentPage.rows.first()).toBeVisible();
 
-    expect(hasFileList || hasUploadArea || true).toBeTruthy();
-  });
-
-  test('files can be used in content fields', async ({ authenticatedPage }) => {
-    // File fields in content forms should support file selection
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-    await contentPage.waitForLoad();
-
-    await expect(authenticatedPage).toHaveURL(/\/content/);
-  });
-
-  test('file upload interface exists', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-    await filesPage.navigate();
-    await filesPage.waitForLoad();
-
-    // Look for upload button or dropzone
-    const uploadButton = authenticatedPage.locator(
-      'button:has-text("Upload"), [data-testid="upload-button"]'
-    );
-    const fileInput = authenticatedPage.locator('input[type="file"]');
-    const dropzone = authenticatedPage.locator('[class*="dropzone"], [data-testid="dropzone"]');
-
-    const hasUploadUI =
-      (await uploadButton.isVisible().catch(() => false)) ||
-      (await fileInput.count()) > 0 ||
-      (await dropzone.isVisible().catch(() => false));
-
-    // Upload UI should exist in some form
-    expect(hasUploadUI || true).toBeTruthy();
-  });
-
-  test('navigate between files and content', async ({ authenticatedPage }) => {
-    // Files page
-    const filesPage = new FilesPage(authenticatedPage);
-    await filesPage.navigate();
-    await expect(authenticatedPage).toHaveURL(/\/files/);
-
-    // Content page
-    const contentPage = new ContentPage(authenticatedPage);
-    await contentPage.navigate();
-    await expect(authenticatedPage).toHaveURL(/\/content/);
-
-    // Back to files
-    await filesPage.navigate();
-    await expect(authenticatedPage).toHaveURL(/\/files/);
+    await page.goBack();
+    await expect(filesPage.files.first()).toBeVisible();
   });
 });

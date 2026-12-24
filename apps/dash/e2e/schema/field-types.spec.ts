@@ -1,329 +1,152 @@
 import { test, expect } from '../fixtures/auth.fixture';
+import { connectAdmin } from '../fixtures/test-data';
 import { SchemaPage } from '../pages';
 
+import type { Page } from '@playwright/test';
+
 test.describe('Schema Field Types', () => {
-  let schemaPage: SchemaPage;
+  let page: Page;
 
   test.beforeEach(async ({ authenticatedPage }) => {
-    schemaPage = new SchemaPage(authenticatedPage);
+    page = authenticatedPage;
+    await new SchemaPage(page).navigateToCreate();
   });
 
-  test('should display available field types in create mode', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-    await schemaPage.waitForLoad();
+  const row = (label: string) =>
+    page
+      .getByRole('tabpanel')
+      .locator('div')
+      .filter({ has: page.getByRole('button', { name: label, exact: true }) })
+      .filter({ has: page.getByRole('button', { name: 'Field settings' }) })
+      .last();
 
-    // Check for available field types panel - look for + buttons which indicate available fields
-    const addButtons = authenticatedPage.locator('button').filter({ has: authenticatedPage.locator('svg') });
-    const buttonCount = await addButtons.count();
+  const pickType = (type: string) =>
+    page.getByRole('button', { name: type, exact: true }).first().click();
 
-    // Should have multiple add buttons for different field types
-    expect(buttonCount).toBeGreaterThan(0);
+  const addField = async (type: string, name: string, label: string) => {
+    await pickType(type);
+    await page.getByLabel('Field name').fill(name);
+    // Leaving the name fills in a label. Replace it once it is there.
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Field label')).not.toHaveValue('');
+    await page.getByLabel('Field label').fill(label);
+    await page.getByLabel('Field label').press('Enter');
+    await expect(row(label)).toContainText(type);
+  };
 
-    // Alternatively, look for field type items by their container
-    const fieldItems = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /String|Number|Bool|Text/i });
-    const itemCount = await fieldItems.count();
+  const openSettings = async (label: string) => {
+    await row(label).getByRole('button', { name: 'Field settings' }).click();
+    return page.getByRole('dialog');
+  };
 
-    // At least some field type items should be present
-    expect(itemCount).toBeGreaterThanOrEqual(0);
-  });
-
-  test('should add string field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    // Find and click String field type + button
-    const stringItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^String$/i }).first();
-    const addButton = stringItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      // Dialog should open
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      // Fill field details
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('test_string');
-
-      const labelInput = dialog.locator('input[name="label"]');
-      await labelInput.fill('Test String');
-
-      // Save
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-
-      // Field should appear in selected fields
-      const selectedField = authenticatedPage.getByText('test_string');
-      await expect(selectedField).toBeVisible({ timeout: 3000 });
+  test('should display available field types in create mode', async () => {
+    for (const type of ['Short text', 'Long text', 'Boolean', 'Int', 'UUID']) {
+      await expect(
+        page.getByRole('button', { name: type, exact: true }).first(),
+      ).toBeVisible();
     }
   });
 
-  test('should add number field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
+  for (const [title, type] of [
+    ['string', 'Short text'],
+    ['number', 'Int'],
+    ['boolean', 'Boolean'],
+    ['time/datetime', 'Time'],
+    ['JSON', 'JSON'],
+  ]) {
+    test(`should add ${title} field`, async () => {
+      await addField(type, 'test_field', 'Test Field');
+    });
+  }
 
-    const numberItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^Number$/i }).first();
-    const addButton = numberItem.getByRole('button');
+  test('should add enum field with values', async () => {
+    await addField('Enum', 'state', 'State');
+    let dialog = await openSettings('State');
+    await dialog.getByRole('button', { name: 'Add Enum Item' }).click();
+    await dialog.getByPlaceholder('Value').fill('draft');
+    await dialog.getByPlaceholder('Label', { exact: true }).fill('Draft');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
 
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('test_number');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+    dialog = await openSettings('State');
+    await expect(dialog.getByPlaceholder('Value')).toHaveValue('draft');
   });
 
-  test('should add boolean field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    const boolItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^Bool$/i }).first();
-    const addButton = boolItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('is_active');
-
-      const labelInput = dialog.locator('input[name="label"]');
-      await labelInput.fill('Is Active');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+  test('should add relation field', async () => {
+    // A relation needs a target, so the settings open before it is added.
+    await pickType('Relation');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name', { exact: true }).fill('author');
+    await dialog.getByLabel('Label', { exact: true }).fill('Author');
+    await dialog.getByText('M2M', { exact: true }).click();
+    await dialog.getByLabel('Relation schema').click();
+    await page.getByRole('option', { name: /user/i }).first().click();
+    await dialog.getByLabel('Relation field').fill('posts');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row('Author')).toContainText('Relation');
   });
 
-  test('should add time/datetime field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    const timeItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^Time$/i }).first();
-    const addButton = timeItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('published_at');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+  test('should add file/media field', async () => {
+    await pickType('File');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name', { exact: true }).fill('attachment');
+    await dialog.getByLabel('Label', { exact: true }).fill('Attachment');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row('Attachment')).toContainText('File');
   });
 
-  test('should add enum field with values', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
+  test('should configure field as optional', async () => {
+    await addField('Short text', 'nickname', 'Nickname');
+    let dialog = await openSettings('Nickname');
+    await dialog.getByRole('button', { name: 'Data', exact: true }).click();
+    const before = await dialog.getByLabel('Optional').isChecked();
+    await dialog.getByLabel('Optional').click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
 
-    const enumItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^Enum$/i }).first();
-    const addButton = enumItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('status');
-
-      // Look for enum values input
-      const enumValueInput = dialog.locator('input[placeholder*="value"], input[name*="enum"]');
-      if (await enumValueInput.isVisible()) {
-        await enumValueInput.fill('draft');
-        await authenticatedPage.keyboard.press('Enter');
-        await enumValueInput.fill('published');
-        await authenticatedPage.keyboard.press('Enter');
-      }
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+    dialog = await openSettings('Nickname');
+    await dialog.getByRole('button', { name: 'Data', exact: true }).click();
+    await expect(dialog.getByLabel('Optional')).toBeChecked({
+      checked: !before,
+    });
   });
 
-  test('should add relation field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    const relationItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^Relation$/i }).first();
-    const addButton = relationItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('author');
-
-      // Look for relation schema selector
-      const schemaSelector = dialog.locator('[name*="schema"], [id*="schema"]').filter({ hasText: /schema/i });
-      if (await schemaSelector.isVisible()) {
-        await schemaSelector.click();
-        // Select 'user' schema if available
-        const userOption = authenticatedPage.getByRole('option', { name: /user/i });
-        if (await userOption.isVisible()) {
-          await userOption.click();
-        }
-      }
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+  test('should edit existing field', async () => {
+    await addField('Short text', 'editable_field', 'Old Label');
+    await page.getByRole('button', { name: 'Old Label', exact: true }).click();
+    await page.getByLabel('Field label').fill('Updated Label');
+    await page.getByLabel('Field label').press('Enter');
+    await expect(row('Updated Label')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Old Label', exact: true }),
+    ).toHaveCount(0);
   });
 
-  test('should add file/media field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    const fileItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^File$/i }).first();
-    const addButton = fileItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('attachment');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
+  test('should remove field from schema', async () => {
+    await addField('Short text', 'removable_field', 'Removable');
+    await row('Removable').getByRole('button', { name: 'Delete field' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
+    await expect(page.getByText('Removable')).toHaveCount(0);
   });
 
-  test('should add JSON field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
+  test('should save the added fields', async () => {
+    const name = `fields_${Date.now()}`;
+    const schemaPage = new SchemaPage(page);
+    await schemaPage.setSchemaName(name);
+    await schemaPage.setSchemaNamespace(`${name}s`);
+    await addField('Short text', 'title', 'Title');
+    await addField('Int', 'stock', 'Stock');
+    await schemaPage.saveButton.click();
+    await expect(page).toHaveURL(/schemas\/edit/);
 
-    const jsonItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^JSON$/i }).first();
-    const addButton = jsonItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('metadata');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
-  });
-
-  test('should configure field as optional', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    const stringItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^String$/i }).first();
-    const addButton = stringItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible();
-
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('optional_field');
-
-      // Look for optional checkbox
-      const optionalCheckbox = dialog.locator('[name="optional"], [id="optional"]');
-      if (await optionalCheckbox.isVisible()) {
-        await optionalCheckbox.check();
-      }
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-    }
-  });
-
-  test('should edit existing field', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    // Add a field first
-    const stringItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^String$/i }).first();
-    const addButton = stringItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('editable_field');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-
-      // Wait for dialog to close
-      await authenticatedPage.waitForTimeout(500);
-
-      // Now find the field in selected fields and click to edit
-      const selectedField = authenticatedPage.locator('[class*="selected"], [class*="field-item"]')
-        .filter({ hasText: 'editable_field' });
-
-      if (await selectedField.isVisible()) {
-        await selectedField.click();
-
-        // Dialog should reopen
-        const editDialog = authenticatedPage.locator('[role="dialog"]');
-        await expect(editDialog).toBeVisible();
-
-        // Change the label
-        const labelInput = editDialog.locator('input[name="label"]');
-        if (await labelInput.isVisible()) {
-          await labelInput.clear();
-          await labelInput.fill('Updated Label');
-        }
-
-        const updateBtn = editDialog.getByRole('button', { name: /save|update/i });
-        await updateBtn.click();
-      }
-    }
-  });
-
-  test('should remove field from schema', async ({ authenticatedPage }) => {
-    await schemaPage.navigateToCreate();
-
-    // Add a field
-    const stringItem = authenticatedPage.locator('[class*="Item"]').filter({ hasText: /^String$/i }).first();
-    const addButton = stringItem.getByRole('button');
-
-    if (await addButton.isVisible()) {
-      await addButton.click();
-
-      const dialog = authenticatedPage.locator('[role="dialog"]');
-      const nameInput = dialog.locator('input[name="name"]');
-      await nameInput.fill('removable_field');
-
-      const saveBtn = dialog.getByRole('button', { name: /save|add/i });
-      await saveBtn.click();
-
-      await authenticatedPage.waitForTimeout(500);
-
-      // Find delete button for the field
-      const selectedField = authenticatedPage.locator('[class*="selected"], [class*="field-item"]')
-        .filter({ hasText: 'removable_field' });
-
-      const deleteBtn = selectedField.getByRole('button', { name: /delete|remove|x/i });
-      if (await deleteBtn.isVisible()) {
-        await deleteBtn.click();
-
-        // Confirm deletion if dialog appears
-        authenticatedPage.once('dialog', async (d) => await d.accept());
-
-        // Field should be removed
-        await expect(selectedField).not.toBeVisible({ timeout: 3000 });
-      }
-    }
+    const admin = await connectAdmin();
+    const saved = await admin.send('GET', `/schema/${name}`);
+    await admin.send('DELETE', `/schema/${name}`);
+    await admin.close();
+    expect(
+      saved.fields.map((f: { name: string; type: string }) => [f.name, f.type]),
+    ).toEqual(expect.arrayContaining([['title', 'string'], ['stock', 'int']]));
   });
 });

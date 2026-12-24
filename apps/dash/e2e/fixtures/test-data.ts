@@ -69,25 +69,40 @@ const RECORD_COUNT: Record<string, number> = {
   product: 12,
 };
 
-/** Adds what is missing and never changes data that is already there. */
-export async function ensureTestData(): Promise<void> {
+/** Calls the API as the admin, with a session apart from the browser's. */
+export async function connectAdmin() {
   const ctx = await request.newContext({ baseURL: apiBase });
-  try {
-    const login = await ctx.post("/api/auth/local/login", {
-      data: { login: "admin", password: "123" },
-    });
-    if (!login.ok()) throw new Error(`login: ${login.status()}`);
-    const headers = {
-      Authorization: `Bearer ${(await login.json()).data.token}`,
-    };
-    const send = async (method: string, path: string, data?: object) => {
+  const login = await ctx.post("/api/auth/local/login", {
+    data: { login: "admin", password: "123" },
+  });
+  if (!login.ok()) throw new Error(`login: ${login.status()}`);
+  const headers = {
+    Authorization: `Bearer ${(await login.json()).data.token}`,
+  };
+
+  return {
+    send: async (method: string, path: string, data?: object) => {
       const res = await ctx.fetch(`/api${path}`, { method, headers, data });
       if (!res.ok()) {
         throw new Error(`${method} ${path}: ${await res.text()}`);
       }
       return (await res.json()).data;
-    };
+    },
+    uploadPixel: async (name: string) => {
+      const res = await ctx.post("/api/file/upload", {
+        headers,
+        multipart: { file: { name, mimeType: "image/png", buffer: PIXEL } },
+      });
+      if (!res.ok()) throw new Error(`upload: ${await res.text()}`);
+    },
+    close: () => ctx.dispose(),
+  };
+}
 
+/** Adds what is missing and never changes data that is already there. */
+export async function ensureTestData(): Promise<void> {
+  const { send, uploadPixel, close } = await connectAdmin();
+  try {
     const existing = new Set(
       (await send("GET", "/schema")).map((s: { name: string }) => s.name),
     );
@@ -103,18 +118,9 @@ export async function ensureTestData(): Promise<void> {
         );
       }
     }
-
     const files = await send("GET", "/content/file?limit=1");
-    if (files.total === 0) {
-      const res = await ctx.post("/api/file/upload", {
-        headers,
-        multipart: {
-          file: { name: "pixel.png", mimeType: "image/png", buffer: PIXEL },
-        },
-      });
-      if (!res.ok()) throw new Error(`upload: ${await res.text()}`);
-    }
+    if (files.total === 0) await uploadPixel("pixel.png");
   } finally {
-    await ctx.dispose();
+    await close();
   }
 }

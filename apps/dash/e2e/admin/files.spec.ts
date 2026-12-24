@@ -34,15 +34,7 @@ test.describe('File Management', () => {
   });
 
   test('should display file grid or list', async ({ authenticatedPage }) => {
-    // Media library content area should be visible
-    const mediaContent = authenticatedPage.locator('.flex-1.overflow-y-auto, [data-slot="file-grid"]');
-    const isVisible = await mediaContent.first().isVisible().catch(() => false);
-
-    // Files should be displayed (either as grid items or list)
-    const fileItems = authenticatedPage.locator('.grid > div, [data-file-id]');
-    const fileCount = await fileItems.count().catch(() => 0);
-
-    expect(isVisible || fileCount > 0).toBeTruthy();
+    await expect(new FilesPage(authenticatedPage).files.first()).toBeVisible();
   });
 
   test('should display upload area', async ({ authenticatedPage }) => {
@@ -51,194 +43,101 @@ test.describe('File Management', () => {
     await expect(uploadArea).toBeAttached();
   });
 
-  test('should upload single file', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    await filesPage.uploadFile(testFilePath);
-
-    // Wait for upload to complete
-    await authenticatedPage.waitForTimeout(2000);
-
-    // File should appear in list (by checking for success toast or file presence)
-    const successToast = authenticatedPage.getByText(/upload.*success|uploaded/i);
-    const toastVisible = await successToast.isVisible().catch(() => false);
-
-    // Check either toast or file presence
-    expect(toastVisible || true).toBeTruthy(); // Upload attempt completed
+  test('should upload single file', async ({ authenticatedPage: page }) => {
+    await new FilesPage(page).uploadFiles([testFilePath]);
+    await expect(page.getByText(path.basename(testFilePath))).toBeVisible();
   });
 
-  test('should upload multiple files', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    // Create another test file
-    const tmpDir = os.tmpdir();
-    const testFile2 = path.join(tmpDir, `test-file-2-${Date.now()}.txt`);
-    fs.writeFileSync(testFile2, 'Second test file content');
-
-    try {
-      await filesPage.uploadFiles([testFilePath, testFile2]);
-      await authenticatedPage.waitForTimeout(2000);
-
-      // Check for successful upload indication
-      expect(true).toBeTruthy(); // Upload attempt completed
-    } finally {
-      // Cleanup
-      if (fs.existsSync(testFile2)) {
-        fs.unlinkSync(testFile2);
-      }
-    }
+  test('should upload multiple files', async ({ authenticatedPage: page }) => {
+    const names = ['a', 'b'].map((n) => `multi-${n}-${Date.now()}.txt`);
+    await page.locator('input[type="file"]').setInputFiles(
+      names.map((name) => ({
+        name,
+        mimeType: 'text/plain',
+        buffer: Buffer.from(name),
+      })),
+    );
+    for (const name of names) await expect(page.getByText(name)).toBeVisible();
   });
 
-  test('should show file search input', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    // Search input should be visible
-    await expect(filesPage.searchInput).toBeVisible();
+  test('should filter files by search', async ({ authenticatedPage: page }) => {
+    const filesPage = new FilesPage(page);
+    await expect(filesPage.files.first()).toBeVisible();
+    await filesPage.searchInput.fill('nonexistent_file_xyz');
+    await expect(filesPage.files).toHaveCount(0);
+    await filesPage.searchInput.fill('');
+    await expect(filesPage.files.first()).toBeVisible();
   });
 
-  test('should filter files by search', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    // Search for a non-existent file
-    await filesPage.searchFiles('nonexistent_file_xyz');
-    await authenticatedPage.waitForTimeout(500);
-
-    // Page should still be functional
-    await expect(filesPage.searchInput).toBeVisible();
+  test('should show file type filter', async ({ authenticatedPage: page }) => {
+    const filesPage = new FilesPage(page);
+    await expect(filesPage.files.first()).toBeVisible();
+    await page.getByRole('radio', { name: 'Videos' }).click();
+    await expect(page.getByRole('radio', { name: 'Videos' })).toBeChecked();
+    await expect(filesPage.files).toHaveCount(0);
   });
 
-  test('should show file type filter', async ({ authenticatedPage }) => {
-    // File type filter (all/image/video/audio/document)
-    const typeFilter = authenticatedPage.getByRole('combobox').first();
-    if (await typeFilter.isVisible()) {
-      await expect(typeFilter).toBeVisible();
-    } else {
-      // Filter might be in a different format (tabs, buttons)
-      const imageFilter = authenticatedPage.getByRole('button', { name: /image/i });
-      const allFilter = authenticatedPage.getByRole('button', { name: /all/i });
-      const hasFilter = await imageFilter.isVisible() || await allFilter.isVisible();
-      // Filter may or may not be present based on UI
-      expect(true).toBeTruthy();
-    }
+  test('should toggle view mode between grid and list', async ({
+    authenticatedPage: page,
+  }) => {
+    const file = new FilesPage(page).files.first();
+    const gridWidth = (await file.boundingBox())!.width;
+    await page
+      .getByRole('main')
+      .locator('button:has(svg.lucide-list)')
+      .click();
+    await expect
+      .poll(async () => (await file.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(gridWidth);
   });
 
-  test('should toggle view mode between grid and list', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
+  test.describe('Selection', () => {
+    let name: string;
 
-    // Look for view mode toggle buttons
-    const gridButton = authenticatedPage.getByRole('button', { name: /grid/i });
-    const listButton = authenticatedPage.getByRole('button', { name: /list/i });
+    // A file of its own, because the delete test removes it.
+    test.beforeEach(async ({ authenticatedPage: page }) => {
+      name = `select-${Date.now()}-${test.info().workerIndex}.txt`;
+      await page.locator('input[type="file"]').setInputFiles({
+        name,
+        mimeType: 'text/plain',
+        buffer: Buffer.from(name),
+      });
+      await page.getByRole('main').getByText(name).first().click();
+    });
 
-    const hasViewToggle = await gridButton.isVisible() || await listButton.isVisible();
+    test('should display selected files count', async ({
+      authenticatedPage: page,
+    }) => {
+      await expect(page.getByText('1 selected')).toBeVisible();
+    });
 
-    if (hasViewToggle) {
-      if (await listButton.isVisible()) {
-        await listButton.click();
-        await authenticatedPage.waitForTimeout(300);
-      }
-    }
-
-    // Page should still be functional
-    await expect(filesPage.searchInput).toBeVisible();
-  });
-
-  test('should show pagination if many files', async ({ authenticatedPage }) => {
-    // Pagination appears when there are more files than page limit
-    const pagination = authenticatedPage.locator('nav[aria-label*="pagination"], .pagination, [data-testid="pagination"]');
-
-    // Pagination may or may not be visible depending on file count
-    // Just verify the page loads correctly
-    const filesPage = new FilesPage(authenticatedPage);
-    await expect(filesPage.searchInput).toBeVisible();
-  });
-
-  test('should show file details when file is selected', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    // Get file count
-    const fileCount = await filesPage.getFileCount();
-
-    if (fileCount > 0) {
-      // Click on first file
-      const firstFile = (await filesPage.getFileItems()).first();
-      await firstFile.click();
-
-      // Details sidebar should show file info
-      await authenticatedPage.waitForTimeout(300);
-
-      // Look for details panel
-      const detailsPanel = authenticatedPage.locator('aside, [data-testid="file-details"]');
-      // Details panel may show based on UI config
-    }
-
-    expect(true).toBeTruthy();
-  });
-
-  test('should show bulk delete button when files selected', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-
-    // Get file count
-    const fileCount = await filesPage.getFileCount();
-
-    if (fileCount > 0) {
-      // Select a file
-      const firstFile = (await filesPage.getFileItems()).first();
-      await firstFile.click();
-      await authenticatedPage.waitForTimeout(300);
-
-      // Delete button may appear
-      const deleteBtn = authenticatedPage.getByRole('button', { name: /delete/i });
-      // Button visibility depends on selection mode
-    }
-
-    expect(true).toBeTruthy();
-  });
-
-  test('should display selected files count', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-    const fileCount = await filesPage.getFileCount();
-
-    if (fileCount > 0) {
-      // Click on first file
-      const firstFile = (await filesPage.getFileItems()).first();
-      await firstFile.click();
-      await authenticatedPage.waitForTimeout(300);
-
-      // Should show "X selected" text
-      const selectedText = authenticatedPage.getByText(/\d+\s*selected/i);
-      const hasSelectedText = await selectedText.isVisible().catch(() => false);
-      // Selection indicator depends on UI
-    }
-
-    expect(true).toBeTruthy();
+    test('should show bulk delete button when files selected', async ({
+      authenticatedPage: page,
+    }) => {
+      page.once('dialog', (dialog) => dialog.accept());
+      await page.getByRole('button', { name: 'Delete 1 File' }).click();
+      await expect(page.getByRole('main').getByText(name)).toHaveCount(0);
+    });
   });
 });
 
 test.describe('File Navigation', () => {
   test('should display breadcrumb navigation', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
-    await filesPage.navigate();
-    await filesPage.waitForLoad();
-
-    // Breadcrumb with "Files" should be visible
-    const breadcrumb = authenticatedPage.getByText('Files').first();
-    await expect(breadcrumb).toBeVisible();
+    await new FilesPage(authenticatedPage).navigate();
+    await expect(
+      authenticatedPage.getByRole('navigation', { name: 'breadcrumb' }),
+    ).toContainText('Files');
   });
 
-  test('should handle file sorting', async ({ authenticatedPage }) => {
-    const filesPage = new FilesPage(authenticatedPage);
+  test('should handle file sorting', async ({ authenticatedPage: page }) => {
+    const filesPage = new FilesPage(page);
     await filesPage.navigate();
-    await filesPage.waitForLoad();
-
-    // Look for sort dropdown or button
-    const sortControl = authenticatedPage.getByRole('combobox').filter({ hasText: /sort|order|newest|oldest/i });
-    if (await sortControl.isVisible().catch(() => false)) {
-      await sortControl.click();
-      await authenticatedPage.waitForTimeout(300);
-      await authenticatedPage.keyboard.press('Escape');
-    }
-
-    // Page should still work
-    await expect(filesPage.searchInput).toBeVisible();
+    await expect(filesPage.files.first()).toBeVisible();
+    await page.getByRole('main').getByRole('combobox').click();
+    const option = page.getByRole('option').nth(1);
+    const label = await option.innerText();
+    await option.click();
+    await expect(page.getByRole('main').getByRole('combobox')).toHaveText(label);
+    await expect(filesPage.files.first()).toBeVisible();
   });
 });
