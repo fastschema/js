@@ -80,7 +80,7 @@ export const roleCreateSchema = roleSchema
     users: z
       .array(
         z.object({
-          id: z.number(),
+          id: z.union([z.number(), z.string()]),
         }),
       )
       .optional(),
@@ -101,14 +101,14 @@ export const roleUpdateSchema = roleSchema.extend({
       $add: z
         .array(
           z.object({
-            id: z.number(),
+            id: z.union([z.number(), z.string()]),
           }),
         )
         .optional(),
       $clear: z
         .array(
           z.object({
-            id: z.number(),
+            id: z.union([z.number(), z.string()]),
           }),
         )
         .optional(),
@@ -177,10 +177,7 @@ export const userFormSchema = userSchema
   .extend({
     username: z
       .string()
-      .regex(
-        /^[a-zA-Z0-9_]+$/,
-        "Username can only contain letters, numbers, and underscores",
-      )
+      .refine((name) => name.trim() !== "", "Enter a username")
       .optional(),
     password_confirmation: z.string().optional().nullable(),
     avatar: z
@@ -199,12 +196,8 @@ export const userFormSchema = userSchema
   })
   .loose()
   .refine(
-    (data) => {
-      if (data.password_confirmation) {
-        return data.password === data.password_confirmation;
-      }
-      return true;
-    },
+    (data) =>
+      (data.password ?? "") === (data.password_confirmation ?? ""),
     {
       message: "Passwords do not match",
       path: ["password_confirmation"],
