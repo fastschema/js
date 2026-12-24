@@ -8,7 +8,7 @@ import {
   type SchemaGeneratorOptions,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -132,8 +132,12 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
       }
     },
   }) as unknown as UseFormReturnOnChangeType<T>;
+  // The JSON, rich text and color fields copy their value when they mount, so a
+  // reset also has to mount the fields again. The page uses this as their key.
+  const [resetCount, setResetCount] = useState(0);
   const reset = useCallback(() => {
     form.reset(loadedValues.current as never);
+    setResetCount((count) => count + 1);
   }, [form]);
 
   const values = useStore(form.store, (state) => state.values);
@@ -162,6 +166,7 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     isSubmitting,
     canSubmit,
     reset,
+    resetCount,
     pkValue,
     label,
     view,

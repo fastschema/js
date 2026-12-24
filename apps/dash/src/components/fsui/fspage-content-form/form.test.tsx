@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { initializeFieldRenderers } from "./fields-v2/init";
@@ -149,5 +149,31 @@ describe("ContentForm on an existing record", () => {
     await settle();
     expect(input("title").value).toBe("Mine");
     expect(handle()?.isDirty).toBe(true);
+  });
+
+  test("discard returns every field to the loaded value, also on screen", async () => {
+    await open({ id: "a", title: "One", body: "<p>Text</p>", meta: { a: 1 } });
+    type("title", "Two");
+    fireEvent.change(screen.getByDisplayValue(/"a": 1/), {
+      target: { value: '{"a": 2}' },
+    });
+    act(() => handle()?.reset());
+    await settle();
+    expect(input("title").value).toBe("One");
+    expect(screen.getByDisplayValue(/"a": 1/)).toBeTruthy();
+    expect(editor().textContent).toBe("Text");
+    expect(handle()?.isDirty).toBe(false);
+  });
+
+  test("shows a JSON value that was loaded again", async () => {
+    const view = await open({ id: "a", title: "One", meta: { a: 1 } });
+    view.rerender(
+      <ContentForm
+        schemaDefinition={schemaDef}
+        initialData={{ id: "a", title: "One", meta: { a: 2 } }}
+      />,
+    );
+    await settle();
+    expect(screen.getByDisplayValue(/"a": 2/)).toBeTruthy();
   });
 });

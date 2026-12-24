@@ -37,6 +37,7 @@ export const ContentForm = ({
     isSubmitting,
     canSubmit,
     reset,
+    resetCount,
     pkValue,
     getField,
     view,
@@ -88,7 +89,10 @@ export const ContentForm = ({
         {/* The layout view owns its own grid classes, so the column divider is
             stretched to the page height from the outside: a short form would
             otherwise leave the rule hanging halfway down. */}
-        <div className="flex flex-1 flex-col [&>div]:flex-1">
+        <div
+          key={resetCount}
+          className="flex flex-1 flex-col [&>div]:flex-1"
+        >
           {view.render({ zones })}
         </div>
       </form>
