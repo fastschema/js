@@ -21,9 +21,9 @@ export const RoleGlobalRuleField = () => {
                 name="global_rule.js"
                 label={
                   <div>
-                    <h3 className="text-lg font-semibold tracking-tight">
+                    <h2 className="text-lg font-semibold tracking-tight">
                       Global Logic
-                    </h3>
+                    </h2>
                     <p className="text-muted-foreground text-sm font-normal">
                       Apply logic that affects all permissions within this role.
                     </p>
