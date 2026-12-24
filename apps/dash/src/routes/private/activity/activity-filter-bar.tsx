@@ -188,7 +188,7 @@ export const ActivityFilterBar = ({
       </div>
 
       {/* Level with the inputs, below the line of the labels. */}
-      <div className="flex gap-2 self-end sm:mt-[1.125rem] sm:self-start">
+      <div className="flex gap-2 self-end sm:mt-5 sm:self-start">
         <Button
           size="sm"
           type="submit"
