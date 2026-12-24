@@ -31,7 +31,7 @@ export type FieldRelationProps = BaseFieldProps & {
 const fieldLabelClassNames =
   "group/field-label peer/field-label flex w-fit items-center gap-1 text-sm leading-snug font-medium select-none";
 const inputGroupClassNames =
-  "hover:border-ring hover:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive h-auto items-start hover:ring-3";
+  "hover:border-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive h-auto items-start";
 const attachedBadgeClassNames =
   "border-input flex w-full min-w-0 flex-1 flex-wrap gap-1 bg-transparent p-2 text-base md:text-sm dark:bg-transparent";
 
