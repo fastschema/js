@@ -6,13 +6,11 @@ import {
 import {
   PinIcon,
   PinOffIcon,
-  SettingsIcon,
   SquareDashedMousePointerIcon,
 } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FsDialog } from "@/components/fsui/fscommon/dialog";
@@ -119,17 +117,9 @@ export const RelationPicker = forwardRef<
         onOpenChange={handleOpenChange}
         hideFooter
         trigger={props.trigger || defaultTrigger}
-        title={
-          <Badge
-            variant="outline"
-            className="flex items-center justify-center gap-1 px-3 py-1 text-sm font-medium select-none"
-          >
-            <SettingsIcon className="size-4" />
-            {isSelectMode
-              ? `Select ${props.relationField.label || props.relationField.name}`
-              : `Manage Related ${props.relationField.name}`}
-          </Badge>
-        }
+        title={`${isSelectMode ? "Select" : "Manage"} ${
+          props.relationField.label || props.relationField.name
+        }`}
       >
         {isSelectMode ? (
           // Select mode: single panel with selection

@@ -110,6 +110,13 @@ describe("RelationPicker while a record is created", () => {
     expect(names()).toEqual(["tag-a", "tag-c", "tag-b"]);
   });
 
+  test("the title names the field and the filter button has a name", () => {
+    render(<Picker />);
+    open();
+    expect(screen.getByRole("dialog", { name: "Select tags" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
   test("starts again from the confirmed choice after a cancel", () => {
     render(<Picker />);
     open();

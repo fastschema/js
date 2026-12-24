@@ -2,6 +2,7 @@ import { useFastSchema } from "fastschema/react";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { shortenIfUuid } from "@/lib/utils";
 import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
@@ -66,7 +67,7 @@ export const useRelationContentColumns = ({
       enableHiding: false,
       enableResizing: false,
       accessorKey: primaryField,
-      size: 60,
+      size: 110,
       header: ({ column }) => <FsTableColumnHeader column={column} />,
       cell: ({ row, getValue }) => {
         const id = row.original[definition.primary_field ?? "id"];
@@ -79,9 +80,9 @@ export const useRelationContentColumns = ({
           >
             <Badge
               variant="outline"
-              className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+              className="inline-block max-w-full overflow-hidden font-mono text-ellipsis whitespace-nowrap"
             >
-              {getValue<string>()}
+              {shortenIfUuid(String(getValue()))}
             </Badge>
           </Link>
         );
@@ -103,7 +104,7 @@ export const useRelationContentColumns = ({
           <Link
             className="text-primary inline-block max-w-full overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
             href={`/content/${definition.name}/edit?id=${id}`}
-            title={row.original[primaryField] as string}
+            title={String(getValue() ?? "")}
             target="_blank"
           >
             {getValue<string>()}

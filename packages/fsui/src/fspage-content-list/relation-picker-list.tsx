@@ -29,6 +29,7 @@ export interface RelationPickerListRef {
 export interface RelationPickerListProps {
   schemaName: string;
   label?: ReactNode;
+  /** Limits the list. The user can only filter within it. */
   initialFilter?: Filter;
   actions?: ReactNode;
   multiSelection?: boolean;
@@ -36,6 +37,11 @@ export interface RelationPickerListProps {
   initialSelection?: Entity[];
   onSelectionChange?: (selectedItems: Entity[]) => void;
 }
+
+const combineFilters = (base: Filter = {}, own: Filter): Filter => {
+  if (Object.keys(own).length === 0) return base;
+  return Object.keys(base).length === 0 ? own : { $and: [base, own] };
+};
 
 export const RelationPickerList = forwardRef<
   RelationPickerListRef,
@@ -54,7 +60,7 @@ export const RelationPickerList = forwardRef<
     ref,
   ) => {
     const { fastschema } = useFastSchema();
-    const [filter, setFilter] = useState<Filter>(initialFilter ?? {});
+    const [filter, setFilter] = useState<Filter>({});
     const [pagination, setPagination] = useState({
       page: 1,
       limit: 10,
@@ -78,7 +84,7 @@ export const RelationPickerList = forwardRef<
     const query = useContentList({
       ...pagination,
       schemaName,
-      filter,
+      filter: combineFilters(initialFilter, filter),
       select: dbColumns,
     });
 
@@ -145,6 +151,7 @@ export const RelationPickerList = forwardRef<
       >
         <div
           data-slot="table"
+          role="table"
           className="flex h-full min-h-0 w-full flex-1 flex-col"
           style={{
             ...columnSizeVars,
@@ -154,13 +161,18 @@ export const RelationPickerList = forwardRef<
         >
           <div
             data-slot="table-header"
+            role="rowgroup"
             className="bg-sidebar"
           >
             <div
               data-slot="table-header-row"
+              role="row"
               className="hover:bg-muted/50 data-[state=selected]:bg-muted flex items-center justify-between border-b px-2 py-1 transition-colors"
             >
-              <div data-slot="table-header-cell">
+              <div
+                data-slot="table-header-cell"
+                role="columnheader"
+              >
                 {flexRender(
                   firstHeaderCol.column.columnDef.header,
                   firstHeaderCol.getContext(),
@@ -168,6 +180,7 @@ export const RelationPickerList = forwardRef<
               </div>
               <div
                 data-slot="table-header-cell"
+                role="columnheader"
                 className="flex items-center gap-2"
               >
                 {label}
@@ -176,7 +189,10 @@ export const RelationPickerList = forwardRef<
                   {(query.result?.total || 0) === 1 ? "" : "s"})
                 </span>
               </div>
-              <div data-slot="table-header-cell">
+              <div
+                data-slot="table-header-cell"
+                role="columnheader"
+              >
                 <FsFilter
                   schema={schema?.definition()}
                   value={filter}
