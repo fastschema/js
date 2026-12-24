@@ -7,6 +7,7 @@ import type { IRequest } from "../request/base";
 import type { User } from "../types";
 import type { AuthStore } from "./store";
 import type {
+  ChangePasswordData,
   LoginData,
   ResetPasswordData,
   SetupData,
@@ -256,5 +257,11 @@ export class Auth {
   // Reset password
   async resetPassword(data: ResetPasswordData): Promise<boolean> {
     return this.request.post(`/auth/local/recover/reset`, { data });
+  }
+
+  // Change the password of the signed in user. The server ends all sessions of
+  // the user, so call logout() afterwards to forget the tokens.
+  async changePassword(data: ChangePasswordData): Promise<boolean> {
+    return this.request.post<boolean>(`/auth/local/password/change`, { data });
   }
 }

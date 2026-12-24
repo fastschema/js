@@ -47,6 +47,19 @@ export const resetPasswordDataSchema = z
 
 export type ResetPasswordData = z.infer<typeof resetPasswordDataSchema>;
 
+export const changePasswordDataSchema = z
+  .object({
+    current_password: z.string().min(1, "Current password is required"),
+    new_password: z.string().min(6, "Password must be at least 6 characters"),
+    confirm_password: z.string(),
+  })
+  .refine((data) => data.new_password === data.confirm_password, {
+    message: "Passwords do not match",
+    path: ["confirm_password"],
+  });
+
+export type ChangePasswordData = z.infer<typeof changePasswordDataSchema>;
+
 export const userActivationStatusSchema = z.object({
   activation: z.enum(["auto", "manual", "email", "activated", "sent"]),
 });

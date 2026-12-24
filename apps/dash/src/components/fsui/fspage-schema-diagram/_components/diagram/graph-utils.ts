@@ -1,9 +1,9 @@
 import { MarkerType } from "reactflow";
 
-import { getNodeHeight, getRelationColor, getRelationLabel, NODE_WIDTH } from "./constants";
+import { getCardinality, getNodeHeight, NODE_WIDTH } from "./constants";
 
 import type { RelationEdgeData, SchemaNodeData } from "./types";
-import type { FieldDefinition, SchemaDefinition } from "fastschema";
+import type { SchemaDefinition } from "fastschema";
 import type { Edge, Node } from "reactflow";
 
 // ============================================================================
@@ -32,11 +32,8 @@ export function findConnectedComponents(schemas: SchemaDefinition[]): {
 
   for (const schema of schemas) {
     for (const field of schema.fields) {
-      if (
-        field.type === "relation" &&
-        field.relation &&
-        schemaMap.has(field.relation.schema)
-      ) {
+      // File fields have a relation too, to the schema "file".
+      if (field.relation && schemaMap.has(field.relation.schema)) {
         // Both names were seeded into `adjacency` above, so reads are present.
         adjacency.get(schema.name)?.add(field.relation.schema);
         adjacency.get(field.relation.schema)?.add(schema.name);
@@ -156,151 +153,112 @@ export function translateNodes(
 // Edge Creation
 // ============================================================================
 
-/**
- * Create edges with proper source/target handles based on relative node positions.
- */
+type Position = { x: number; y: number };
+
+/** Lines run between the sides that face each other. */
+const getHandles = (
+  {
+    sourceField,
+    targetField,
+  }: Pick<RelationEdgeData, "sourceField" | "targetField">,
+  source: Position,
+  target: Position,
+  isSelf: boolean,
+) => {
+  const sourceIsLeft = source.x < target.x;
+  return {
+    sourceHandle: `${sourceField}-${isSelf || sourceIsLeft ? "right" : "left"}`,
+    targetHandle: `${targetField}-${isSelf || !sourceIsLeft ? "right" : "left"}`,
+  };
+};
+
+const ARROW = {
+  type: MarkerType.ArrowClosed,
+  color: "var(--relation-line)",
+  width: 14,
+  height: 14,
+};
+
+/** One edge for each relation, although both schemas describe it. */
 export function buildEdges(
   schemas: SchemaDefinition[],
   nodes: Node<SchemaNodeData>[],
 ): Edge<RelationEdgeData>[] {
   const edges: Edge<RelationEdgeData>[] = [];
-  const nodePositions = new Map(nodes.map((n) => [n.id, n.position]));
-  const processedEdges = new Set<string>();
+  const positions = new Map(nodes.map((n) => [n.id, n.position]));
+  const known = new Set<string>();
 
   for (const schema of schemas) {
-    for (const field of schema.fields) {
-      if (field.type === "relation" && field.relation) {
-        const sourcePos = nodePositions.get(schema.name);
-        const targetPos = nodePositions.get(field.relation.schema);
+    for (const { name, relation } of schema.fields) {
+      if (!relation) continue;
+      const source = positions.get(schema.name);
+      const target = positions.get(relation.schema);
+      if (!source || !target) continue;
 
-        if (!sourcePos || !targetPos) continue;
+      const targetField = relation.field ?? "";
+      const here = `${schema.name}.${name}`;
+      const there = `${relation.schema}.${targetField}`;
+      if (known.has(`${there}-${here}`)) continue;
+      known.add(`${here}-${there}`);
 
-        const edgeId = `${schema.name}-${field.name}-${field.relation.schema}-${field.relation.field}`;
-        const reverseEdgeId = `${field.relation.schema}-${field.relation.field}-${schema.name}-${field.name}`;
-
-        if (processedEdges.has(reverseEdgeId)) continue;
-        processedEdges.add(edgeId);
-
-        const sourceIsLeft = sourcePos.x < targetPos.x;
-        const sourceHandle = sourceIsLeft
-          ? `${field.name}-right`
-          : `${field.name}-left`;
-        const targetHandle = sourceIsLeft
-          ? `${field.relation.field}-left`
-          : `${field.relation.field}-right`;
-
-        const relationType = field.relation.type;
-        const relationColor = getRelationColor(relationType);
-        const relationLabel = getRelationLabel(relationType);
-        const isOwner = field.relation.owner === true;
-        const isM2M = relationType === "m2m";
-
-        const edgeConfig: Edge<RelationEdgeData> = {
-          id: edgeId,
-          source: schema.name,
-          target: field.relation.schema,
-          sourceHandle,
-          targetHandle,
-          type: "default",
-          animated: false,
-          label: relationLabel,
-          labelStyle: {
-            fontSize: 10,
-            fontWeight: 500,
-            fill: "var(--muted-foreground)",
-          },
-          labelBgStyle: {
-            fill: "var(--background)",
-            fillOpacity: 0.9,
-          },
-          labelBgPadding: [4, 2] as [number, number],
-          labelBgBorderRadius: 4,
-          style: {
-            stroke: relationColor,
-            strokeWidth: 1.5,
-          },
-          data: {
-            sourceField: field.name,
-            targetField: field.relation.field,
-            relationType,
-            relationColor,
-          },
-        };
-
-        if (isM2M) {
-          edgeConfig.markerStart = {
-            type: MarkerType.ArrowClosed,
-            color: relationColor,
-            width: 10,
-            height: 10,
-          };
-          edgeConfig.markerEnd = {
-            type: MarkerType.ArrowClosed,
-            color: relationColor,
-            width: 10,
-            height: 10,
-          };
-        } else if (isOwner) {
-          edgeConfig.markerEnd = {
-            type: MarkerType.ArrowClosed,
-            color: relationColor,
-            width: 10,
-            height: 10,
-          };
-        } else {
-          edgeConfig.markerStart = {
-            type: MarkerType.ArrowClosed,
-            color: relationColor,
-            width: 10,
-            height: 10,
-          };
-        }
-
-        edges.push(edgeConfig);
-      }
+      const isSelf = schema.name === relation.schema;
+      const data = {
+        sourceField: name,
+        targetField,
+        relationType: relation.type,
+      };
+      const cardinality = getCardinality(relation);
+      edges.push({
+        id: `${here}-${there}`,
+        source: schema.name,
+        target: relation.schema,
+        ...getHandles(data, source, target, isSelf),
+        type: isSelf ? "selfRelation" : "default",
+        label: cardinality,
+        labelStyle: { fontSize: 11, fill: "var(--muted-foreground)" },
+        labelBgStyle: { fill: "var(--background)" },
+        labelBgPadding: [4, 2],
+        labelBgBorderRadius: 4,
+        style: { stroke: "var(--relation-line)", strokeWidth: 1.5 },
+        // The arrows point to the side with many records.
+        markerStart: cardinality.startsWith("n") ? ARROW : undefined,
+        markerEnd: cardinality.endsWith("n") ? ARROW : undefined,
+        data,
+      });
     }
   }
 
   return edges;
 }
 
-/**
- * Update edge handles when nodes are moved
- */
+/** Moves the lines to the other side of a schema after it was dragged. */
 export function updateEdgesForMovedNode(
   nodes: Node[],
   edges: Edge<RelationEdgeData>[],
 ): Edge<RelationEdgeData>[] {
-  const nodePositions = new Map(nodes.map((n) => [n.id, n.position]));
+  const positions = new Map(nodes.map((n) => [n.id, n.position]));
+  let hasChanged = false;
 
-  return edges.map((edge) => {
-    const sourcePos = nodePositions.get(edge.source);
-    const targetPos = nodePositions.get(edge.target);
-
-    if (!sourcePos || !targetPos || !edge.data) return edge;
-
-    const sourceIsLeft = sourcePos.x < targetPos.x;
-    const sourceHandle = sourceIsLeft
-      ? `${edge.data.sourceField}-right`
-      : `${edge.data.sourceField}-left`;
-    const targetHandle = sourceIsLeft
-      ? `${edge.data.targetField}-left`
-      : `${edge.data.targetField}-right`;
-
-    return {
-      ...edge,
-      sourceHandle,
-      targetHandle,
-    };
+  const updated = edges.map((edge) => {
+    const source = positions.get(edge.source);
+    const target = positions.get(edge.target);
+    if (!source || !target || !edge.data) return edge;
+    const handles = getHandles(
+      edge.data,
+      source,
+      target,
+      edge.source === edge.target,
+    );
+    if (
+      handles.sourceHandle === edge.sourceHandle &&
+      handles.targetHandle === edge.targetHandle
+    ) {
+      return edge;
+    }
+    hasChanged = true;
+    return { ...edge, ...handles };
   });
-}
 
-/**
- * Get the index of a field in a schema
- */
-export function getFieldIndexInSchema(
-  schema: SchemaDefinition,
-  fieldName: string,
-): number {
-  return schema.fields.findIndex((f: FieldDefinition) => f.name === fieldName);
+  // The same array keeps React from drawing again while a node is dragged.
+  return hasChanged ? updated : edges;
 }

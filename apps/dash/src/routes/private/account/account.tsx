@@ -1,9 +1,24 @@
-import { createLazyRoute, getRouteApi, Link } from "@tanstack/react-router";
+import {
+  createLazyRoute,
+  getRouteApi,
+  Link,
+  useNavigate,
+} from "@tanstack/react-router";
+import { useFastSchema } from "fastschema/react";
+import { toast } from "sonner";
 
 import { useSetPageInfo } from "@/components/fsui/fslayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+import { ChangePasswordForm } from "./change-password-form";
 
 import type { ReactNode } from "react";
 
@@ -18,6 +33,8 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 export const AccountPage = () => {
   const { user } = getRouteApi(accountRouteId).useLoaderData();
+  const { fastschema } = useFastSchema();
+  const navigate = useNavigate();
   const roles = user.roles ?? [];
   const isRoot = roles.some((role) => role.root);
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
@@ -40,37 +57,63 @@ export const AccountPage = () => {
     ),
   });
 
+  // The server has ended all sessions of the user, also this one.
+  const onPasswordChanged = async () => {
+    await fastschema.logout();
+    toast.success("Password changed. Sign in with the new password.");
+    await navigate({ to: "/login" });
+  };
+
   return (
-    <Card className="max-w-2xl py-2">
-      <CardContent>
-        <dl className="divide-y">
-          <Row label="Username">{user.username || "Not set"}</Row>
-          {fullName && <Row label="Name">{fullName}</Row>}
-          <Row label="Email">{user.email || "Not set"}</Row>
-          <Row label="Roles">
-            {roles.length > 0 ? (
-              <span className="flex flex-wrap gap-1">
-                {roles.map((role) => (
-                  <Badge
-                    key={role.id}
-                    variant="secondary"
-                  >
-                    {role.name}
-                  </Badge>
-                ))}
-              </span>
-            ) : (
-              "No roles"
-            )}
-          </Row>
-        </dl>
-        {!isRoot && (
-          <p className="text-muted-foreground pb-3 text-sm">
-            An administrator can change these details.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="flex max-w-2xl flex-col gap-6">
+      <Card className="py-2">
+        <CardContent>
+          <dl className="divide-y">
+            <Row label="Username">{user.username || "Not set"}</Row>
+            {fullName && <Row label="Name">{fullName}</Row>}
+            <Row label="Email">{user.email || "Not set"}</Row>
+            <Row label="Roles">
+              {roles.length > 0 ? (
+                <span className="flex flex-wrap gap-1">
+                  {roles.map((role) => (
+                    <Badge
+                      key={role.id}
+                      variant="secondary"
+                    >
+                      {role.name}
+                    </Badge>
+                  ))}
+                </span>
+              ) : (
+                "No roles"
+              )}
+            </Row>
+          </dl>
+          {!isRoot && (
+            <p className="text-muted-foreground pb-3 text-sm">
+              An administrator can change these details.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+      {user.provider === "local" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Change password</CardTitle>
+            <CardDescription>
+              This signs you out on all devices. Sign in again with the new
+              password.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChangePasswordForm
+              username={user.username}
+              onChanged={onPasswordChanged}
+            />
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 };
 

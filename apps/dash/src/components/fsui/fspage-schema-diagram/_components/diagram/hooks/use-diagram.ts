@@ -1,260 +1,74 @@
-import { useCallback, useEffect, useRef } from "react";
-import { useNodesState, useEdgesState } from "reactflow";
+import { useCallback, useEffect, useMemo } from "react";
+import { useEdgesState, useNodesState } from "reactflow";
 
+import { isSameRelation } from "../hover-context";
 import { getLayoutedElements, updateEdgesForMovedNode } from "../layout-utils";
 
-import type {
-  DiagramCallbacks,
-  HoveredRelation,
-  RelationEdgeData,
-  SchemaNodeData,
-} from "../types";
-import type { FieldDefinition, SchemaDefinition } from "fastschema";
-import type { Edge, Node, NodeChange } from "reactflow";
+import type { RelationEdgeData, RelationEnds, SchemaNodeData } from "../types";
+import type { SchemaDefinition } from "fastschema";
+import type { Edge } from "reactflow";
 
-interface UseDiagramOptions extends DiagramCallbacks {
-  schemas: SchemaDefinition[];
-  readOnly?: boolean;
-  hoveredField: string | null;
-  hoveredRelation: HoveredRelation | null;
-  onFieldHover: (
-    schemaName: string,
-    fieldName: string | null,
-    field: FieldDefinition | null,
-  ) => void;
-}
+export const getRelationEnds = (
+  edge: Edge<RelationEdgeData>,
+): RelationEnds => ({
+  source: edge.source,
+  target: edge.target,
+  sourceField: edge.data?.sourceField ?? "",
+  targetField: edge.data?.targetField ?? "",
+});
 
-export function useDiagram({
-  schemas,
-  readOnly = false,
-  hoveredField,
-  hoveredRelation,
-  onEditSchema,
-  onAddField,
-  onEditField,
-  onDeleteField,
-  onFieldHover,
-}: UseDiagramOptions) {
-  const [nodes, setNodes, onNodesChange] = useNodesState<SchemaNodeData>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<RelationEdgeData>([]);
-
-  // Use refs for callbacks to avoid re-running layout effect
-  const callbacksRef = useRef({
-    onEditSchema,
-    onAddField,
-    onEditField,
-    onDeleteField,
-    onFieldHover,
-  });
-
-  // Update refs when callbacks change
-  useEffect(() => {
-    callbacksRef.current = {
-      onEditSchema,
-      onAddField,
-      onEditField,
-      onDeleteField,
-      onFieldHover,
-    };
-  }, [onEditSchema, onAddField, onEditField, onDeleteField, onFieldHover]);
-
-  // Create stable callback handlers that use refs
-  const handleEditSchema = useCallback(
-    (schema: SchemaDefinition) => {
-      if (!readOnly) {
-        callbacksRef.current.onEditSchema?.(schema);
-      }
-    },
-    [readOnly],
-  );
-
-  const handleAddField = useCallback(
-    (schemaName: string) => {
-      if (!readOnly) {
-        callbacksRef.current.onAddField?.(schemaName);
-      }
-    },
-    [readOnly],
-  );
-
-  const handleEditField = useCallback(
-    (schemaName: string, field: FieldDefinition) => {
-      if (!readOnly) {
-        callbacksRef.current.onEditField?.(schemaName, field);
-      }
-    },
-    [readOnly],
-  );
-
-  const handleDeleteField = useCallback(
-    (schemaName: string, fieldName: string) => {
-      if (!readOnly) {
-        callbacksRef.current.onDeleteField?.(schemaName, fieldName);
-      }
-    },
-    [readOnly],
-  );
-
-  const handleFieldHover = useCallback(
-    (
-      schemaName: string,
-      fieldName: string | null,
-      field: FieldDefinition | null,
-    ) => {
-      callbacksRef.current.onFieldHover?.(schemaName, fieldName, field);
-    },
-    [],
-  );
-
-  // Update node data when hover state or readOnly changes
-  useEffect(() => {
-    setNodes((nds) =>
-      nds.map((node) => ({
-        ...node,
-        data: {
-          ...node.data,
-          hoveredField,
-          hoveredRelation,
-          readOnly,
-          onEditSchema: handleEditSchema,
-          onAddField: handleAddField,
-          onEditField: handleEditField,
-          onDeleteField: handleDeleteField,
-          onFieldHover: handleFieldHover,
-        },
-      })),
-    );
-
-    // Highlight edges based on hover (animation only)
-    setEdges((eds) =>
-      eds.map((edge) => {
-        const isHovered =
-          hoveredRelation &&
-          edge.data?.sourceField === hoveredRelation.sourceField &&
-          edge.source === hoveredRelation.source;
-
-        return {
-          ...edge,
-          animated: isHovered as boolean | undefined,
-        };
-      }),
-    );
-  }, [
-    hoveredField,
-    hoveredRelation,
-    readOnly,
-    handleEditSchema,
-    handleAddField,
-    handleEditField,
-    handleDeleteField,
-    handleFieldHover,
-    setNodes,
-    setEdges,
-  ]);
-
-  // Handle node drag to update edge positions
-  const handleNodesChange = useCallback(
-    (changes: NodeChange[]) => {
-      onNodesChange(changes);
-
-      // After node movement, update edge handles
-      const hasMoved = changes.some((c) => c.type === "position" && c.position);
-      if (hasMoved) {
-        setTimeout(() => {
-          setNodes((currentNodes) => {
-            setEdges((currentEdges) =>
-              updateEdgesForMovedNode(
-                currentNodes,
-                currentEdges as Edge<RelationEdgeData>[],
-              ),
-            );
-            return currentNodes;
-          });
-        }, 0);
-      }
-    },
-    [onNodesChange, setNodes, setEdges],
-  );
-
-  // Initialize layout when schemas change (only schemas, not callbacks)
-  useEffect(() => {
-    if (schemas.length === 0) {
-      setNodes([]);
-      setEdges([]);
-      return;
-    }
-
-    const { nodes: layoutedNodes, edges: layoutedEdges } =
-      getLayoutedElements(schemas);
-
-    // Add callbacks to node data
-    const nodesWithCallbacks: Node<SchemaNodeData>[] = layoutedNodes.map(
-      (node) => ({
-        ...node,
-        data: {
-          ...node.data,
-          schemas,
-          hoveredField,
-          hoveredRelation,
-          readOnly,
-          onEditSchema: handleEditSchema,
-          onAddField: handleAddField,
-          onEditField: handleEditField,
-          onDeleteField: handleDeleteField,
-          onFieldHover: handleFieldHover,
-        },
-      }),
-    );
-
-    setNodes(nodesWithCallbacks);
-    setEdges(layoutedEdges);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schemas]);
-
-  // Reset layout function
-  const resetLayout = useCallback(() => {
-    const { nodes: layoutedNodes, edges: layoutedEdges } =
-      getLayoutedElements(schemas);
-
-    const nodesWithCallbacks: Node<SchemaNodeData>[] = layoutedNodes.map(
-      (node) => ({
-        ...node,
-        data: {
-          ...node.data,
-          schemas,
-          hoveredField,
-          hoveredRelation,
-          readOnly,
-          onEditSchema: handleEditSchema,
-          onAddField: handleAddField,
-          onEditField: handleEditField,
-          onDeleteField: handleDeleteField,
-          onFieldHover: handleFieldHover,
-        },
-      }),
-    );
-
-    setNodes(nodesWithCallbacks);
-    setEdges(layoutedEdges);
-  }, [
-    schemas,
-    hoveredField,
-    hoveredRelation,
-    readOnly,
-    handleEditSchema,
-    handleAddField,
-    handleEditField,
-    handleDeleteField,
-    handleFieldHover,
-    setNodes,
-    setEdges,
-  ]);
-
+/**
+ * Marks the line of the relation and writes both field names on it. It keeps
+ * its z-index: another one moves the line to a new element, which ends the
+ * hover and starts it again without end.
+ */
+const highlight = (edge: Edge<RelationEdgeData>): Edge<RelationEdgeData> => {
+  const { source, sourceField, target, targetField } = getRelationEnds(edge);
   return {
-    nodes,
-    edges,
-    onNodesChange: handleNodesChange,
-    onEdgesChange,
-    resetLayout,
+    ...edge,
+    label: `${source}.${sourceField}  ${edge.label}  ${target}.${targetField}`,
+    labelStyle: { ...edge.labelStyle, fill: "var(--foreground)" },
+    style: {
+      ...edge.style,
+      stroke: "var(--relation-line-hover)",
+      strokeWidth: 2.5,
+    },
   };
+};
+
+export function useDiagram(
+  schemas: SchemaDefinition[],
+  hovered: RelationEnds | null,
+) {
+  const layout = useMemo(() => getLayoutedElements(schemas), [schemas]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<SchemaNodeData>(
+    layout.nodes,
+  );
+  const [edges, setEdges] = useEdgesState<RelationEdgeData>(layout.edges);
+
+  const resetLayout = useCallback(() => {
+    setNodes(layout.nodes);
+    setEdges(layout.edges);
+  }, [layout, setEdges, setNodes]);
+
+  useEffect(resetLayout, [resetLayout]);
+
+  // The lines leave a schema on the side of the other one.
+  useEffect(() => {
+    setEdges((current) => updateEdgesForMovedNode(nodes, current));
+  }, [nodes, setEdges]);
+
+  const shownEdges = useMemo(
+    () =>
+      hovered
+        ? edges.map((edge) =>
+            isSameRelation(hovered, getRelationEnds(edge))
+              ? highlight(edge)
+              : edge,
+          )
+        : edges,
+    [edges, hovered],
+  );
+
+  return { nodes, edges: shownEdges, onNodesChange, resetLayout };
 }

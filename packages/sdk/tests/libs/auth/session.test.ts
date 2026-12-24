@@ -190,4 +190,42 @@ describe("session", () => {
       expect(fs.state().error).toBeUndefined();
     });
   });
+
+  describe("a change of the own password", () => {
+    const data = {
+      current_password: "old-pass",
+      new_password: "new-pass",
+      confirm_password: "new-pass",
+    };
+    const change = async (answer: () => Response) => {
+      const calls = serve({ "/auth/local/password/change": answer });
+      const fs = new FastSchema("http://api.local", {
+        authStore: new SharedStore(jwt("jane")),
+      });
+      return { calls, result: fs.auth().changePassword(data) };
+    };
+
+    it("sends the passwords of the signed in user", async () => {
+      const { calls, result } = await change(() => json(true));
+      await expect(result).resolves.toBe(true);
+      const [[, init]] = calls("/auth/local/password/change");
+      expect(init.method).toBe("POST");
+      expect(JSON.parse(String(init.body))).toEqual(data);
+      expect(headerToken(init)).toBe(`Bearer ${jwt("jane")}`);
+    });
+
+    it("reports the text and the waiting time of the server", async () => {
+      const { result } = await change(() =>
+        Response.json(
+          { error: { message: "Too many attempts" } },
+          { status: 429, headers: { "Retry-After": "30" } },
+        ),
+      );
+      await expect(result).rejects.toMatchObject({
+        message: "Too many attempts",
+        status: 429,
+        retryAfter: 30,
+      });
+    });
+  });
 });
