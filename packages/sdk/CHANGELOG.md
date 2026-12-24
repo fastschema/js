@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.10.0
+
+### Added
+
+- `auth().changePassword()` changes the password of the signed in user. It needs
+  FastSchema v0.16. The server ends all sessions of the user, so call
+  `fastschema.logout()` afterwards.
+- `fastschema.logout()` ends the session and forgets the user and the
+  configuration.
+- `file().deleteFiles()` deletes files with their content in one request.
+- `FsRequestError.retryAfter` tells how many seconds to wait after a 429.
+
+### Fixed
+
+- Two tabs that refresh the tokens at the same moment both stay signed in.
+- Logout tells the server also when there is only an access token.
+- The token cookies are `SameSite=Lax`, and `Secure` on HTTPS.
+- `createDefaultFormValues()` keeps 0, `false` and empty strings of an existing
+  record. The default of a field is for new records only.
+- `useContentList()` returns the error of a request that failed.
+- Names of schemas with a hyphen or a space, and user names with a dot or a
+  hyphen, are accepted like on the server.
+
 ## 1.8.0
 
 ### Fixed
