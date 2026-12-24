@@ -41,7 +41,7 @@ export const ContentDeleteAction = ({
         onClick={() => setOpen(true)}
       >
         <Trash2Icon className="size-3.5" />
-        <span className="hidden sm:inline">Delete</span>
+        <span className="sr-only @2xl/page-header:not-sr-only">Delete</span>
       </Button>
       <Separator
         orientation="vertical"

@@ -58,7 +58,7 @@ for (const width of [375, 414, 768, 1024, 1440]) {
     expect(result.titleWidth).toBeGreaterThanOrEqual(80);
 
     // Icons need a name when their text is hidden.
-    for (const name of ['Discard', 'Update']) {
+    for (const name of ['Delete', 'Discard', 'Update']) {
       await expect(
         page.getByRole('main').getByRole('button', { name, exact: true }),
       ).toBeVisible();
