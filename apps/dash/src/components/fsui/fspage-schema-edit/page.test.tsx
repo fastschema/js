@@ -148,6 +148,18 @@ describe("SchemaEditPage save", () => {
     expect(rename_fields).toEqual([{ from: "name", to: "headline" }]);
   });
 
+  test("the label follows the name until somebody writes one", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    const name = screen.getByLabelText("Field name");
+    const label = screen.getByLabelText<HTMLInputElement>("Field label");
+    fireEvent.change(name, { target: { value: "first_name" } });
+    expect(label.value).toBe("First Name");
+    fireEvent.change(label, { target: { value: "Name" } });
+    fireEvent.change(name, { target: { value: "given_name" } });
+    expect(label.value).toBe("Name");
+  });
+
   test("creates a schema with one field", async () => {
     renderPage({
       initialDefinition: {

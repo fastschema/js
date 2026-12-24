@@ -44,7 +44,9 @@ export const SchemaFieldRow = ({
   const start = (focus: "name" | "label") => {
     setNameDraft(field.name);
     setLabelDraft(field.label || "");
-    setIsOwnLabel(field.label !== slugToTitle(field.name));
+    setIsOwnLabel(
+      Boolean(field.label) && field.label !== slugToTitle(field.name),
+    );
     setEditing(true);
     requestAnimationFrame(() => {
       const el = focus === "name" ? nameRef.current : labelRef.current;
@@ -78,15 +80,10 @@ export const SchemaFieldRow = ({
     if (nameError) return;
     setEditing(false);
     const name = nameDraft.trim();
-    // Enter in the name input commits before its blur derives the label.
     const label = labelFor(name);
     if (name !== field.name || label !== (field.label || "")) {
       saveField({ ...field, name, label });
     }
-  };
-
-  const onNameBlur = () => {
-    if (nameDraft.trim()) setLabelDraft(labelFor(nameDraft.trim()));
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -106,8 +103,10 @@ export const SchemaFieldRow = ({
         <Input
           ref={nameRef}
           value={nameDraft}
-          onChange={(e) => setNameDraft(e.target.value)}
-          onBlur={onNameBlur}
+          onChange={(e) => {
+            setNameDraft(e.target.value);
+            if (!isOwnLabel) setLabelDraft(slugToTitle(e.target.value.trim()));
+          }}
           onKeyDown={onKeyDown}
           placeholder="field_name"
           aria-label="Field name"
