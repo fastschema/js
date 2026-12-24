@@ -131,10 +131,14 @@ export const SchemaEditFieldDatabase = ({
                       id={f.name}
                       name={f.name}
                       type="number"
-                      value={f.state.value}
+                      min={0}
+                      value={f.state.value || ""}
                       onBlur={f.handleBlur}
                       onChange={(e) =>
-                        f.handleChange(Number.parseInt(e.target.value, 10))
+                        // Without a size, the server uses its default. Zero
+                        // means the same to it, and undefined would bring back
+                        // the size the dialog was opened with.
+                        f.handleChange(Number.parseInt(e.target.value, 10) || 0)
                       }
                       aria-invalid={isInvalid}
                       placeholder="255"

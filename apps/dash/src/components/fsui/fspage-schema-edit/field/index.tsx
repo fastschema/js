@@ -6,8 +6,7 @@ import {
   type schemaDefinitionSchema,
 } from "fastschema";
 import { Database, Menu, Palette, Settings } from "lucide-react";
-import { useEffect } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { TabDialog } from "@/components/fsui/fscommon/tab-dialog";
@@ -22,6 +21,14 @@ import { useSaveField } from "./hooks";
 
 import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform";
 
+/** The tab that shows the field with this name. */
+const tabOf = (name: string) => {
+  if (/^(unique|optional|sortable|filterable|default|size|db)\b/.test(name)) {
+    return "Data";
+  }
+  return /^(setter|getter)$/.test(name) ? "Advanced" : "General";
+};
+
 export const SchemaEditField = ({
   schemaForm,
 }: {
@@ -30,7 +37,22 @@ export const SchemaEditField = ({
   const editingField = useStore(editingFieldStore, (s) => s);
 
   const saveField = useSaveField({ editingField, schemaForm });
+  const [requestedTab, setRequestedTab] = useState<{ name: string }>();
   const form = useForm({
+    // Validate again on every Save, and show the first error also when it is in
+    // another tab.
+    canSubmitWhenInvalid: true,
+    onSubmitInvalid: ({ formApi }) => {
+      const names = Object.keys(formApi.state.errors[0] ?? {});
+      if (names.length === 0) return;
+      setRequestedTab({ name: tabOf(names[0]) });
+      for (const name of names) {
+        formApi.setFieldMeta(name as never, (meta) => ({
+          ...meta,
+          isTouched: true,
+        }));
+      }
+    },
     onSubmit: ({ value }) => {
       try {
         saveField(value);
@@ -59,6 +81,7 @@ export const SchemaEditField = ({
 
   return (
     <TabDialog
+      requestedTab={requestedTab}
       open={!!editingField?.field}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
@@ -77,15 +100,7 @@ export const SchemaEditField = ({
             type="button"
             size="sm"
             className="cursor-pointer"
-            onClick={() => {
-              const fieldNameValue = form.getFieldValue("name");
-              if (!fieldNameValue?.trim()) {
-                toast.error("Field name is required.");
-                return;
-              }
-
-              form.handleSubmit();
-            }}
+            onClick={() => form.handleSubmit()}
           >
             Save
           </Button>
