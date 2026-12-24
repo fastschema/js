@@ -7,7 +7,7 @@ import {
   type PKType,
 } from "fastschema";
 import { useContentList, useFastSchema } from "fastschema/react";
-import { forwardRef, useImperativeHandle, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { AlertError, Loading } from "@/components/fsui/fscommon";
@@ -32,6 +32,8 @@ export interface RelationPickerListProps {
   initialFilter?: Filter;
   actions?: ReactNode;
   multiSelection?: boolean;
+  /** The records that are ticked when the list opens. */
+  initialSelection?: Entity[];
   onSelectionChange?: (selectedItems: Entity[]) => void;
 }
 
@@ -46,6 +48,7 @@ export const RelationPickerList = forwardRef<
       initialFilter,
       actions,
       multiSelection,
+      initialSelection = [],
       onSelectionChange,
     },
     ref,
@@ -64,6 +67,12 @@ export const RelationPickerList = forwardRef<
     const pkCol = schemaDef?.primary_field ?? "id";
     const pkColIsNumber = isNumericFieldType(
       schemaDef?.fields.find((f) => f.name === pkCol)?.type as PKFieldType,
+    );
+
+    // The selected records by ID, also those of other pages. The table only knows
+    // the rows of the current page.
+    const selectedRecords = useRef(
+      new Map(initialSelection.map((item) => [String(item[pkCol]), item])),
     );
 
     const query = useContentList({
@@ -87,20 +96,22 @@ export const RelationPickerList = forwardRef<
       },
       getRowId: (originalRow) => originalRow[pkCol] as PKType,
       multiSelection,
+      initialRowSelection: Object.fromEntries(
+        initialSelection.map((item) => [String(item[pkCol]), true]),
+      ),
       onRowSelectionChange: (selectedRowIds) => {
         const rowsById = table.getRowModel().rowsById;
-        const selectedItems = Object.entries(selectedRowIds).flatMap(
-          ([rowId, isSelected]) => {
-            if (!isSelected) return [];
-            const row = rowsById[rowId];
-            return row
-              ? [row.original]
-              : [
-                  {
-                    [pkCol]: pkColIsNumber ? Number(rowId) : rowId,
-                  },
-                ];
-          },
+        const selectedItems = Object.keys(selectedRowIds)
+          .filter((rowId) => selectedRowIds[rowId])
+          .map(
+            (rowId) =>
+              rowsById[rowId]?.original ??
+              selectedRecords.current.get(rowId) ?? {
+                [pkCol]: pkColIsNumber ? Number(rowId) : rowId,
+              },
+          );
+        selectedRecords.current = new Map(
+          selectedItems.map((item) => [String(item[pkCol]), item]),
         );
 
         onSelectionChange?.(selectedItems);

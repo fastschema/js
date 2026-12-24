@@ -111,6 +111,7 @@ export const RelationPicker = forwardRef<
               schemaName={props.relationField.relation.schema}
               label={<div className="font-medium">Records</div>}
               initialFilter={props.availableRecordsFilter}
+              initialSelection={props.value}
               onSelectionChange={handleSelectionChange}
               multiSelection={isMany}
               actions={
