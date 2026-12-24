@@ -43,10 +43,11 @@ export const ContentFormActions = ({
           type="button"
           size="sm"
           variant="outline"
+          title="Discard"
           disabled={!isDirty || isSubmitting}
         >
           <RotateCcwIcon className="size-3.5" />
-          <span className="hidden sm:inline">Discard</span>
+          <span className="sr-only @2xl/page-header:not-sr-only">Discard</span>
         </Button>
       </PopConfirm>
       <Button
