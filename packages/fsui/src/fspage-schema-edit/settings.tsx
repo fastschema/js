@@ -80,7 +80,7 @@ export const SchemaEditSettings = () => {
                     onChange={(e) => field.handleChange(e.target.value)}
                     aria-invalid={isInvalid}
                     placeholder="blog, category, product..."
-                    autoComplete="auto"
+                    autoComplete="off"
                   />
                   {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
@@ -103,7 +103,7 @@ export const SchemaEditSettings = () => {
                     onChange={(e) => field.handleChange(e.target.value)}
                     aria-invalid={isInvalid}
                     placeholder="blogs, categories, products..."
-                    autoComplete="auto"
+                    autoComplete="off"
                   />
                   {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>

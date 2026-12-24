@@ -68,7 +68,7 @@ export const SchemaListViewControl = () => {
 
     form.setFieldValue("settings.list.views", updatedViews);
     setActiveView(inputValue);
-    setEditingView("");
+    setEditingView(undefined);
     setOpen(false);
   };
 
@@ -114,7 +114,10 @@ export const SchemaListViewControl = () => {
                   value={field.state.value ?? ""}
                   defaultValue={field.state.value ?? ""}
                 >
-                  <SelectTrigger className="w-[150px] cursor-pointer">
+                  <SelectTrigger
+                    aria-label="View"
+                    className="w-[150px] cursor-pointer"
+                  >
                     <SelectValue placeholder="Select a list view" />
                   </SelectTrigger>
                   <SelectContent>
@@ -136,6 +139,7 @@ export const SchemaListViewControl = () => {
                   size="icon"
                   className="cursor-pointer border"
                   type="button"
+                  aria-label="Rename view"
                   disabled={!activeView}
                   onClick={() => {
                     setEditingView(activeView);
@@ -153,6 +157,7 @@ export const SchemaListViewControl = () => {
                     size="icon"
                     className="cursor-pointer border"
                     type="button"
+                    aria-label="Delete view"
                     disabled={Object.keys(views).length < 2 || !activeView}
                   >
                     <Trash2 />
@@ -160,7 +165,10 @@ export const SchemaListViewControl = () => {
                 </PopConfirm>
                 <Popover
                   open={open}
-                  onOpenChange={setOpen}
+                  onOpenChange={(isOpen) => {
+                    setOpen(isOpen);
+                    if (!isOpen) setEditingView(undefined);
+                  }}
                 >
                   <PopoverTrigger asChild>
                     <Button
@@ -168,9 +176,7 @@ export const SchemaListViewControl = () => {
                       size="icon"
                       className="cursor-pointer border"
                       type="button"
-                      onClick={() => {
-                        setActiveView("");
-                      }}
+                      aria-label="New view"
                     >
                       <Plus />
                     </Button>
@@ -186,7 +192,13 @@ export const SchemaListViewControl = () => {
                     <div className="p-4 text-sm *:[p:not(:last-child)]:mb-2">
                       <Input
                         name="list-view-name"
-                        placeholder="View Name"
+                        aria-label="View name"
+                        placeholder="View name"
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          saveView();
+                        }}
                         className="mb-4 resize-none"
                         ref={inputRef}
                         defaultValue={editingView}
@@ -203,7 +215,7 @@ export const SchemaListViewControl = () => {
                           className="cursor-pointer border"
                           onClick={() => {
                             setOpen(false);
-                            setEditingView("");
+                            setEditingView(undefined);
                           }}
                         >
                           Cancel

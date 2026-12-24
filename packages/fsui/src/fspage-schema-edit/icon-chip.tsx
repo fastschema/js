@@ -24,7 +24,9 @@ export const IconChip = ({
   <span
     className={cn(
       "grid size-7 shrink-0 place-items-center rounded-md",
-      muted ? "bg-muted/60 text-muted-foreground/70" : "bg-muted text-foreground",
+      muted
+        ? "bg-muted/60 text-muted-foreground/70"
+        : "bg-muted text-foreground",
       className,
     )}
   >
@@ -39,7 +41,12 @@ export const FieldIconChip = ({
 }: {
   field: FieldDefinition;
   muted?: boolean;
-}) => <IconChip icon={fieldTypesInfo[field.type]?.icon} muted={muted} />;
+}) => (
+  <IconChip
+    icon={fieldTypesInfo[field.type]?.icon}
+    muted={muted}
+  />
+);
 
 /** Monospace badge for the field's raw type, matching the identifier styling. */
 export const TypeBadge = ({ type }: { type: FieldDefinition["type"] }) => (
@@ -53,7 +60,7 @@ export const TypeBadge = ({ type }: { type: FieldDefinition["type"] }) => (
 
 /** Small lock + "system" pill shown on read-only, server-managed fields. */
 export const SystemTag = () => (
-  <span className="text-muted-foreground/70 inline-flex items-center gap-1 text-xs">
+  <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
     <Lock className="size-3" />
     system
   </span>

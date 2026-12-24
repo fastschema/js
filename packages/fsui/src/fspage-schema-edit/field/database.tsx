@@ -112,7 +112,7 @@ export const SchemaEditFieldDatabase = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="(optional)"
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>
@@ -142,7 +142,7 @@ export const SchemaEditFieldDatabase = ({
                       }
                       aria-invalid={isInvalid}
                       placeholder="255"
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>
@@ -165,7 +165,7 @@ export const SchemaEditFieldDatabase = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="UNSIGNED, ZEROFILL..."
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>
@@ -188,7 +188,7 @@ export const SchemaEditFieldDatabase = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="utf8mb4_unicode_ci..."
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>
@@ -211,7 +211,7 @@ export const SchemaEditFieldDatabase = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="PRIMARY, UNIQUE, INDEX..."
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>

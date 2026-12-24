@@ -24,6 +24,7 @@ export const SchemaFormFieldHandle = ({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -43,13 +44,15 @@ export const SchemaFormFieldHandle = ({
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
       className={cn(
         "group bg-card flex h-12 items-center gap-3 rounded-lg border px-3",
         isDragging && "shadow-md ring-1 ring-black/5",
       )}
     >
-      <FieldIconChip field={field} muted={isHidden} />
+      <FieldIconChip
+        field={field}
+        muted={isHidden}
+      />
       <span
         className={cn(
           "flex-1 truncate text-sm",
@@ -77,9 +80,11 @@ export const SchemaFormFieldHandle = ({
       </ButtonTooltip>
 
       <button
+        ref={setActivatorNodeRef}
         type="button"
+        {...attributes}
         {...listeners}
-        aria-label="Drag to reorder"
+        aria-label={`Move ${field.label || field.name}`}
         className="text-muted-foreground/60 cursor-grab touch-none active:cursor-grabbing"
       >
         <GripVertical className="size-4" />

@@ -90,7 +90,7 @@ export const RelationFieldInput = ({
               onChange={(e) => f.handleChange(e.target.value)}
               aria-invalid={isInvalid}
               placeholder="posts, profile, comments..."
-              autoComplete="auto"
+              autoComplete="off"
             />
             <FieldDescription>
               The name of this relation in the related schema. The server adds

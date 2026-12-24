@@ -127,7 +127,7 @@ export const RelationOptions = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="category_id, user_id, role_id..."
-                      autoComplete="auto"
+                      autoComplete="off"
                       disabled={
                         relation?.type === RELATION_TYPE_M2M || relation?.owner
                       }
@@ -185,7 +185,7 @@ export const RelationOptions = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="(optional)"
-                      autoComplete="auto"
+                      autoComplete="off"
                       disabled={
                         relation?.type === RELATION_TYPE_M2M || relation?.owner
                       }
@@ -225,7 +225,7 @@ export const RelationOptions = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="(optional)"
-                      autoComplete="auto"
+                      autoComplete="off"
                       disabled={relation?.type !== RELATION_TYPE_M2M}
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}

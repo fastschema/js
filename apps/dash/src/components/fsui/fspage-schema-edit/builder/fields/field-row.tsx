@@ -158,7 +158,7 @@ export const SchemaFieldRow = ({
     <div
       className={cn(
         "bg-card flex h-12 items-center gap-3 rounded-lg border px-3",
-        isSystem && "opacity-70",
+        isSystem && "bg-muted/40",
       )}
     >
       <FieldIconChip
@@ -171,7 +171,9 @@ export const SchemaFieldRow = ({
         onClick={() => start("label")}
         className={cn(
           "min-w-0 flex-1 truncate text-left text-sm",
-          isSystem ? "cursor-default" : "cursor-text hover:underline",
+          isSystem
+            ? "text-muted-foreground cursor-default"
+            : "cursor-text hover:underline",
         )}
       >
         {field.label || field.name}
@@ -197,7 +199,7 @@ export const SchemaFieldRow = ({
           <PopConfirm
             onConfirm={onRemove}
             confirmLabel="Delete field"
-            description="This action cannot be undone."
+            description="The field is removed when you save the schema."
           >
             <ButtonTooltip
               size="icon"

@@ -22,8 +22,14 @@ export const SortableEnumItem = ({
   item: FieldEnum;
   index: number;
 }) => {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: item.id as string });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: item.id as string });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -34,7 +40,6 @@ export const SortableEnumItem = ({
       className="flex flex-col gap-2"
       ref={setNodeRef}
       style={style}
-      {...attributes}
     >
       <Fragment>
         <Item
@@ -48,10 +53,14 @@ export const SortableEnumItem = ({
         >
           <ItemMedia>
             <Button
+              ref={setActivatorNodeRef}
+              type="button"
               variant="ghost"
               size="icon"
-              className="text-muted-foreground cursor-move select-none"
+              className="text-muted-foreground cursor-move touch-none select-none"
+              {...attributes}
               {...listeners}
+              aria-label={`Move value ${item.value}`}
             >
               <GripVertical className="size-4" />
             </Button>
@@ -135,11 +144,13 @@ export const SortableEnumItem = ({
                 form.setFieldValue("enums", nextEnums);
               }}
               confirmLabel="Delete value"
-              description="This action cannot be undone."
+              description="The value is removed when you save the schema."
             >
               <Button
+                type="button"
                 size="icon"
                 variant="ghost"
+                aria-label={`Delete value ${item.value}`}
                 className="text-muted-foreground cursor-pointer self-center select-none"
               >
                 <Trash2 className="size-4" />

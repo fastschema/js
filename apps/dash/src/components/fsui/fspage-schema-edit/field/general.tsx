@@ -100,7 +100,7 @@ export const SchemaEditFieldGeneral = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="name, address, age..."
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>
@@ -123,7 +123,7 @@ export const SchemaEditFieldGeneral = ({
                       onChange={(e) => f.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="Name, Address, Age..."
-                      autoComplete="auto"
+                      autoComplete="off"
                     />
                     {isInvalid && <FieldError errors={f.state.meta.errors} />}
                   </Field>

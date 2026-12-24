@@ -141,6 +141,8 @@ export const InlineFieldEditor = ({
                 placeholder={placeholder}
                 className={cn(
                   "min-w-0 flex-1 bg-transparent outline-none",
+                  // An input is 20 letters wide by itself, too much for a phone.
+                  isChip ? "w-32" : "w-0",
                   textClass,
                 )}
                 onFocus={(e) => e.target.select()}
