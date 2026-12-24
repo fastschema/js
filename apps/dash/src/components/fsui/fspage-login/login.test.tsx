@@ -80,3 +80,21 @@ test("too many attempts show how long to wait", async () => {
   expect(button().textContent).toContain("Login");
   expect(button().disabled).toBe(false);
 });
+
+test("a login with empty fields leads to the first wrong one", async () => {
+  await show();
+  const button = screen.getByRole("button", { name: "Login" });
+  button.focus();
+  fireEvent.click(button);
+  const input = (label: string) => screen.getByLabelText(label);
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(input("Email or username")),
+  );
+
+  fireEvent.change(input("Email or username"), { target: { value: "jane" } });
+  fireEvent.submit(button.closest("form")!);
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(input("Password")),
+  );
+  expect(login).not.toHaveBeenCalled();
+});

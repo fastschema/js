@@ -153,9 +153,12 @@ export const SubmitForm = <T extends z.ZodObject>(
     <form
       ref={ref}
       className={className}
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        form.handleSubmit();
+        const element = e.currentTarget;
+        await form.handleSubmit();
+        // The button that was pressed is disabled while there are errors.
+        element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       }}
     >
       {props.render?.(form)}
