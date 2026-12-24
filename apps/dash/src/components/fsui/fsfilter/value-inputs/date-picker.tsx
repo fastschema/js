@@ -1,8 +1,7 @@
-
-import { format } from "date-fns";
 import { CalendarIcon, ChevronDownIcon, X } from "lucide-react";
 import * as React from "react";
 
+import { formatDate, formatDateTime } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -86,12 +85,7 @@ export function DateTimePicker({
     onChange?.(undefined);
   };
 
-  const formatDateTime = (date: Date) => {
-    if (showTime) {
-      return format(date, "PPP HH:mm");
-    }
-    return format(date, "PPP");
-  };
+  const formatValue = showTime ? formatDateTime : formatDate;
 
   const getTimeValue = () => {
     if (!selectedDate) return "";
@@ -116,7 +110,7 @@ export function DateTimePicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {selectedDate ? formatDateTime(selectedDate) : placeholder}
+          {selectedDate ? formatValue(selectedDate) : placeholder}
           {clearable && selectedDate && (
             <X
               className="ml-auto h-4 w-4 opacity-50 hover:opacity-100"
@@ -197,7 +191,7 @@ export function DatePicker({
             className,
           )}
         >
-          {value ? value.toLocaleDateString() : placeholder}
+          {value ? formatDate(value) : placeholder}
           <ChevronDownIcon className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>

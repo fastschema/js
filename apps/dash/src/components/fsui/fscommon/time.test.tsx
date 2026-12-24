@@ -26,6 +26,10 @@ test("is empty for a missing, broken or zero date", () => {
   }
 });
 
+test("shows a day long ago, like a birthday", () => {
+  expect(formatDate("1950-06-15T12:00:00")).toBe("Jun 15, 1950");
+});
+
 test("tells the full time with its zone in the tooltip", () => {
   render(
     <Time

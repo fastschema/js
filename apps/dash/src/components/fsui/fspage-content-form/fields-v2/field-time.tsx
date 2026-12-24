@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { formatDate } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -126,7 +127,7 @@ export const FieldTime = ({
               >
                 <span className="flex items-center">
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {value ? format(value, "yyyy-MM-dd") : "Select date"}
+                  {value ? formatDate(value) : "Select date"}
                 </span>
                 <ChevronDownIcon className="h-4 w-4 opacity-50" />
               </Button>

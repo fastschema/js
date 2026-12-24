@@ -15,7 +15,7 @@ const parse = (value: DateValue): Date | null => {
   if (!value) return null;
   const date = new Date(value);
   // The server writes a missing time as year 1.
-  return Number.isNaN(date.getTime()) || date.getFullYear() < 1971
+  return Number.isNaN(date.getTime()) || date.getUTCFullYear() <= 1
     ? null
     : date;
 };

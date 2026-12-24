@@ -1,3 +1,5 @@
+import { Time } from "@/components/fsui/fscommon";
+
 export interface TimestampCellProps {
   value?: string | null;
 }
@@ -7,26 +9,10 @@ export interface TimestampCellProps {
  * column wide enough to push real content off screen, so the exact value lives
  * in the tooltip and the cell shows only the day.
  */
-export const TimestampCell = ({ value }: TimestampCellProps) => {
-  if (!value) {
-    return <span className="text-muted-foreground">-</span>;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return <span className="text-muted-foreground">-</span>;
-  }
-
-  return (
-    <span
-      title={date.toLocaleString()}
-      className="text-muted-foreground text-xs whitespace-nowrap tabular-nums"
-    >
-      {date.toLocaleDateString(undefined, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })}
-    </span>
-  );
-};
+export const TimestampCell = ({ value }: TimestampCellProps) => (
+  <Time
+    value={value}
+    fallback={<span className="text-muted-foreground">-</span>}
+    className="text-muted-foreground text-xs whitespace-nowrap tabular-nums"
+  />
+);
