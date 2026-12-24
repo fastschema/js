@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useReturnFocus } from "@/components/fsui/fscommon/use-return-focus";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,8 +20,7 @@ export interface AddUrlDialogProps {
   onSubmit: (input: RegisterURLInput) => Promise<boolean>;
 }
 
-const isAbsoluteURL = (value: string) =>
-  /^https?:\/\//i.test(value.trim());
+const isAbsoluteURL = (value: string) => /^https?:\/\//i.test(value.trim());
 
 export function AddUrlDialog({
   open,
@@ -30,6 +30,8 @@ export function AddUrlDialog({
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const returnFocus = useReturnFocus(open);
 
   const reset = () => {
     setUrl("");
@@ -63,7 +65,7 @@ export function AddUrlDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={returnFocus}>
         <DialogHeader>
           <DialogTitle>Add file from URL</DialogTitle>
           <DialogDescription>

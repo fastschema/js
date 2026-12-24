@@ -84,17 +84,11 @@ const ResourceTreeItem = ({
         onOpenChange={setIsOpen}
       >
         <CollapsibleTrigger asChild>
-          <div
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setIsOpen(!isOpen);
-              }
-            }}
+          <button
+            type="button"
             className={cn(
-              "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none",
-              level > 0 && "ml-4",
+              "hover:bg-accent focus-visible:ring-ring flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors outline-none select-none focus-visible:ring-2",
+              level > 0 && "ml-4 w-[calc(100%-1rem)]",
             )}
           >
             <ChevronRight
@@ -110,7 +104,7 @@ const ResourceTreeItem = ({
                 {selectedChildCount} selected
               </span>
             )}
-          </div>
+          </button>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="border-border ml-4 space-y-1 border-l pl-2">
@@ -142,7 +136,7 @@ const ResourceTreeItem = ({
 
   if (isPublic) {
     return (
-      <div
+      <label
         className={cn(
           "flex w-full cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-sm opacity-50",
           level > 0 && "ml-4",
@@ -159,20 +153,12 @@ const ResourceTreeItem = ({
           {resource.id}
         </span>
         <span className="text-muted-foreground ml-auto text-xs">Public</span>
-      </div>
+      </label>
     );
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onToggle(resource.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          onToggle(resource.id);
-        }
-      }}
+    <label
       className={cn(
         "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none",
         level > 0 && "ml-4",
@@ -182,13 +168,12 @@ const ResourceTreeItem = ({
       <Checkbox
         checked={isSelected}
         onCheckedChange={() => onToggle(resource.id)}
-        onClick={(e) => e.stopPropagation()}
       />
       <Shield className="size-4 shrink-0 text-blue-500" />
       <span className="min-w-0 font-mono text-xs break-all">{resource.id}</span>
       {label && <span className="text-muted-foreground text-xs">{label}</span>}
       {isSelected && <Check className="text-primary ml-auto size-4" />}
-    </div>
+    </label>
   );
 };
 

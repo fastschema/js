@@ -1,5 +1,6 @@
 export * from "./alert";
 export * from "./brand-logo";
+export * from "./confirm-dialog";
 export * from "./delete-confirm-dialog";
 export * from "./icons";
 export * from "./link";
@@ -7,4 +8,5 @@ export * from "./sanitize-svg";
 export * from "./loading";
 export * from "./schema";
 export * from "./schema-view";
+export * from "./time";
 export * from "./utils";

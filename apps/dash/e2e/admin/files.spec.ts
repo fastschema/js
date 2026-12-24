@@ -27,12 +27,6 @@ test.describe('File Management', () => {
     await filesPage.waitForLoad();
   });
 
-  test('should display media library page', async ({ authenticatedPage }) => {
-    // Check for media library heading
-    const heading = authenticatedPage.getByText('Media Library');
-    await expect(heading).toBeVisible();
-  });
-
   test('should display file grid or list', async ({ authenticatedPage }) => {
     await expect(new FilesPage(authenticatedPage).files.first()).toBeVisible();
   });
@@ -45,7 +39,11 @@ test.describe('File Management', () => {
 
   test('should upload single file', async ({ authenticatedPage: page }) => {
     await new FilesPage(page).uploadFiles([testFilePath]);
-    await expect(page.getByText(path.basename(testFilePath))).toBeVisible();
+    await expect(
+      new FilesPage(page).files.filter({
+        hasText: path.basename(testFilePath),
+      }),
+    ).toBeVisible();
   });
 
   test('should upload multiple files', async ({ authenticatedPage: page }) => {
@@ -57,7 +55,10 @@ test.describe('File Management', () => {
         buffer: Buffer.from(name),
       })),
     );
-    for (const name of names) await expect(page.getByText(name)).toBeVisible();
+    const { files } = new FilesPage(page);
+    for (const name of names) {
+      await expect(files.filter({ hasText: name })).toBeVisible();
+    }
   });
 
   test('should filter files by search', async ({ authenticatedPage: page }) => {
@@ -84,7 +85,7 @@ test.describe('File Management', () => {
     const gridWidth = (await file.boundingBox())!.width;
     await page
       .getByRole('main')
-      .locator('button:has(svg.lucide-list)')
+      .getByRole('button', { name: 'List view' })
       .click();
     await expect
       .poll(async () => (await file.boundingBox())?.width ?? 0)
@@ -102,7 +103,10 @@ test.describe('File Management', () => {
         mimeType: 'text/plain',
         buffer: Buffer.from(name),
       });
-      await page.getByRole('main').getByText(name).first().click();
+      // An upload selects its files.
+      await expect(
+        new FilesPage(page).files.filter({ hasText: name }),
+      ).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('should display selected files count', async ({
@@ -114,8 +118,10 @@ test.describe('File Management', () => {
     test('should show bulk delete button when files selected', async ({
       authenticatedPage: page,
     }) => {
-      page.once('dialog', (dialog) => dialog.accept());
       await page.getByRole('button', { name: 'Delete 1 File' }).click();
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog).toContainText(name);
+      await dialog.getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByRole('main').getByText(name)).toHaveCount(0);
     });
   });

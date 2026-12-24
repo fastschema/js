@@ -3,19 +3,14 @@ import {
   ChevronsUpDown,
   FilePlus2,
   FolderPlus,
-  ShieldPlus,
+  UserRoundPlus,
   Upload,
 } from "lucide-react";
 import { useState } from "react";
 
 import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Command,
   CommandEmpty,
@@ -46,8 +41,6 @@ const AddContentCombobox = ({ schemas }: { schemas: string[] }) => {
         <Button
           size="sm"
           variant="outline"
-          role="combobox"
-          aria-expanded={open}
         >
           <FilePlus2 />
           Add content
@@ -135,8 +128,8 @@ export const DashboardQuickActions = ({
           asChild
         >
           <Link to="/users/create">
-            <ShieldPlus />
-            Invite user
+            <UserRoundPlus />
+            Add user
           </Link>
         </Button>
       </CardContent>

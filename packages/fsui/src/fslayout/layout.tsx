@@ -22,7 +22,10 @@ const MAIN_ID = "main-content";
 export const AppLayout = ({
   children,
   Sidebar,
+  appName,
 }: React.ComponentProps<"div"> & {
+  /** Ends the title of the browser tab. */
+  appName?: string;
   Sidebar: () => ReactNode;
 }) => {
   const { sentinelRef, isCondensed } = useCondensedHeader();
@@ -47,7 +50,7 @@ export const AppLayout = ({
         tabIndex={-1}
         className="bg-background contain-inline-size outline-none"
       >
-        <ChromeBar />
+        <ChromeBar appName={appName} />
         {/* Crossing point for the header condense observer. */}
         <div
           ref={sentinelRef}

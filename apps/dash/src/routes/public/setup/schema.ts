@@ -7,7 +7,7 @@ export const setupFormSchema = z.object({
   password: z
     .string()
     .min(1, { message: "Password is required" })
-    .min(3, { message: "Password is too short" }),
+    .pipe(z.string().min(3, { message: "Password is too short" })),
 });
 
 export type SetupFormValues = z.infer<typeof setupFormSchema>;

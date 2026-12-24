@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { createAdminApi } from '../fixtures/api';
 import { ContentPage, FilesPage } from '../pages';
 
 test.describe('File Content Integration', () => {
@@ -12,8 +12,8 @@ test.describe('File Content Integration', () => {
 
     await page.getByRole('button', { name: 'Select File' }).click();
     const dialog = page.getByRole('dialog');
-    const file = dialog.getByRole('img', { name: /\.png$/ }).first();
-    const fileName = (await file.getAttribute('alt'))!;
+    const file = dialog.getByRole('button', { name: /\.png$/ }).first();
+    const fileName = await file.innerText();
     await file.click();
     await dialog.getByRole('button', { name: 'Select 1 File' }).click();
     await expect(dialog).toBeHidden();
@@ -23,10 +23,13 @@ test.describe('File Content Integration', () => {
     await expect(page).toHaveURL(/\/edit\?id=/);
 
     const id = new URL(page.url()).searchParams.get('id');
-    const admin = await connectAdmin();
-    const saved = await admin.send('GET', `/content/product/${id}?select=image`);
-    await admin.send('DELETE', `/content/product/${id}`);
-    await admin.close();
+    const admin = await createAdminApi();
+    const saved = await admin.call<{ image?: { name: string } }>(
+      'GET',
+      `/content/product/${id}?select=image`,
+    );
+    await admin.call('DELETE', `/content/product/${id}`);
+    await admin.dispose();
     expect(saved.image?.name).toBe(fileName);
   });
 

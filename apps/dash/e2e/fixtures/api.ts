@@ -21,6 +21,11 @@ export interface TestPermission {
 
 export const TEST_PASSWORD = 'Test-pass-123';
 
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+  'base64',
+);
+
 let sequence = 0;
 /** Tests share one server, so every record needs a name of its own. */
 export const uniqueName = (prefix: string) =>
@@ -72,6 +77,13 @@ export const createAdminApi = async () => {
     call,
     api,
     headers,
+    uploadPixel: async (name: string) => {
+      const res = await api.post(`${apiBase}/api/file/upload`, {
+        headers,
+        multipart: { file: { name, mimeType: 'image/png', buffer: PIXEL } },
+      });
+      if (!res.ok()) throw new Error(`upload: ${await res.text()}`);
+    },
     createRole: (name: string, permissions: TestPermission[]) =>
       create('role', '/role', { name, permissions }),
     createUser: (username: string, roleIds: string[]) =>

@@ -130,9 +130,9 @@ export const AssignedRoleUsers = () => {
     return (
       <section className="space-y-4">
         <div>
-          <h3 className="text-lg font-semibold tracking-tight">
+          <h2 className="text-lg font-semibold tracking-tight">
             Assigned Users
-          </h3>
+          </h2>
           <p className="text-muted-foreground text-sm">
             Manage users who are directly assigned to this role.
           </p>
@@ -151,7 +151,7 @@ export const AssignedRoleUsers = () => {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold tracking-tight">Assigned Users</h3>
+        <h2 className="text-lg font-semibold tracking-tight">Assigned Users</h2>
         <p className="text-muted-foreground text-sm">
           Manage users who are directly assigned to this role.
         </p>

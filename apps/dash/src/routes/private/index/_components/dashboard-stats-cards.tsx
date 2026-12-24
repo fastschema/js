@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useFastSchema } from "fastschema/react";
 import {
   Database,
   FileStack,
@@ -17,15 +18,30 @@ interface StatCardDef {
   label: string;
   icon: LucideIcon;
   to: string;
-  value: (s: DashboardStats) => number;
+  value: (s: DashboardStats, schemas: number) => number;
 }
 
 const STAT_CARDS: StatCardDef[] = [
-  { label: "Schemas", icon: Package, to: "/schemas", value: (s) => s.totalSchemas },
-  { label: "Content", icon: Database, to: "/schemas", value: (s) => s.totalContent },
+  {
+    label: "Schemas",
+    icon: Package,
+    to: "/schemas",
+    value: (_, schemas) => schemas,
+  },
+  {
+    label: "Content",
+    icon: Database,
+    to: "/schemas",
+    value: (s) => s.totalContent,
+  },
   { label: "Files", icon: FileStack, to: "/files", value: (s) => s.totalFiles },
   { label: "Users", icon: UserRound, to: "/users", value: (s) => s.totalUsers },
-  { label: "Roles", icon: ShieldCheck, to: "/roles", value: (s) => s.totalRoles },
+  {
+    label: "Roles & Permissions",
+    icon: ShieldCheck,
+    to: "/roles",
+    value: (s) => s.totalRoles,
+  },
 ];
 
 interface DashboardStatsCardsProps {
@@ -39,6 +55,11 @@ export const DashboardStatsCards = ({
   loading,
   error,
 }: DashboardStatsCardsProps) => {
+  // Like the Schemas page. The number in the stats also has the tables that
+  // join two schemas.
+  const { fastschema } = useFastSchema();
+  const schemaCount = fastschema.state().appConfig?.schemas.length ?? 0;
+
   // Stats enforce access at the API layer; on failure hide the whole group.
   if (error) return null;
 
@@ -52,7 +73,7 @@ export const DashboardStatsCards = ({
       {STAT_CARDS.map((card) => {
         const Icon = card.icon;
         const body = (
-          <Card className="py-0 transition-colors hover:border-primary/40">
+          <Card className="hover:border-primary/40 py-0 transition-colors">
             <CardContent className="flex items-center gap-3 p-3">
               <div className="bg-muted text-muted-foreground flex h-9 w-9 items-center justify-center rounded-md">
                 <Icon className="size-4" />
@@ -64,8 +85,8 @@ export const DashboardStatsCards = ({
                 {loading || !stats ? (
                   <Skeleton className="h-6 w-10" />
                 ) : (
-                  <span className="text-xl font-semibold leading-none">
-                    {card.value(stats)}
+                  <span className="text-xl leading-none font-semibold">
+                    {card.value(stats, schemaCount)}
                   </span>
                 )}
               </div>

@@ -13,6 +13,8 @@ export type SaveState = "saved" | "dirty" | "saving";
 
 export type PageInfo = {
   title?: string;
+  /** Name in the browser tab of a page without breadcrumbs. */
+  tabTitle?: string;
   subtitle?: string;
   breadcrumbs?: BreadcrumbType[];
   actions?: ReactNode;
@@ -23,7 +25,6 @@ export type PageInfo = {
 };
 
 export const defaultPageInfo: PageInfo = {
-  title: "FastSchema",
   hasUnsavedChanges: false,
   breadcrumbs: [
     {
@@ -63,7 +64,6 @@ export const useSetPageInfo = (pageInfo: PageInfo) => {
     setPageInfo(pageInfo);
     return () =>
       setPageInfo({
-        title: defaultPageInfo.title,
         hasUnsavedChanges: false,
       });
   }, [pageInfo, setPageInfo]);

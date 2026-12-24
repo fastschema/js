@@ -91,11 +91,13 @@ test("a search sends one request, for the first page", async () => {
     fireEvent.change(input, { target: { value } });
   }
   await vi.waitFor(() => expect(onPage).toHaveBeenCalledWith(1));
-  const searches = get.mock.calls
-    .map(([options]) => options)
-    .filter(({ filter }) => filter);
-  expect(searches).toHaveLength(1);
-  expect(searches[0]).toMatchObject({
+  const searches = () =>
+    get.mock.calls.map(([options]) => options).filter(({ filter }) => filter);
+  await vi.waitFor(() => expect(searches()).not.toHaveLength(0));
+  // A second request would follow at once.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(searches()).toHaveLength(1);
+  expect(searches()[0]).toMatchObject({
     page: 1,
     filter: { name: { $like: "%a.p%" } },
   });

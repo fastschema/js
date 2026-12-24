@@ -55,7 +55,7 @@ export const RolesListPage = () => {
   useSetPageInfo({
     title: "Roles & Permissions",
     metaItems: <ContentListMetaLine schemaName="role" />,
-    breadcrumbs: [{ title: "Roles", href: "/roles" }],
+    breadcrumbs: [{ title: "Roles & Permissions", href: "/roles" }],
     actions: createButton,
   });
 

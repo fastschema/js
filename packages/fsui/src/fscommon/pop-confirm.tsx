@@ -13,6 +13,8 @@ export const PopConfirm = ({
   title = "Are you absolutely sure?",
   description,
   modal,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   onConfirm,
   onCancel,
 }: {
@@ -20,6 +22,9 @@ export const PopConfirm = ({
   title?: ReactNode;
   description?: ReactNode;
   modal?: boolean;
+  /** Name the action: "Delete field" says more than "Yes". */
+  confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm?: () => void;
   onCancel?: () => void;
 }) => {
@@ -69,14 +74,14 @@ export const PopConfirm = ({
               onClick={handleCancel}
               className="h-auto cursor-pointer px-2.5 py-1.5 text-xs"
             >
-              No
+              {cancelLabel}
             </Button>
             <Button
               size="sm"
               onClick={handleConfirm}
               className="h-auto cursor-pointer px-2.5 py-1 text-xs"
             >
-              Yes
+              {confirmLabel}
             </Button>
           </div>
         </div>

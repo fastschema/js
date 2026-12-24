@@ -2,16 +2,15 @@ import { type Page, type Locator } from '@playwright/test';
 import { BasePage } from './base.page';
 
 export class FilesPage extends BasePage {
-  /** The name of every file that is shown, in the grid and in the list. */
+  /** The button of every file that is shown, in the grid and in the list. */
   readonly files: Locator;
   readonly searchInput: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.files = page
-      .getByRole('main')
-      .locator('p')
-      .filter({ hasText: /\.[a-z0-9]{2,5}$/i });
+    this.files = page.getByRole('main').locator('[aria-pressed]').filter({
+      hasText: /\.[a-z0-9]{2,5}/i,
+    });
     this.searchInput = page.getByPlaceholder('Search for media...');
   }
 

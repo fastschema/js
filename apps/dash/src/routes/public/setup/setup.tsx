@@ -45,7 +45,7 @@ const InvalidToken = () => {
   );
 };
 
-export const SetupPage = () => {
+const SetupContent = () => {
   const setupApi = getRouteApi("/setup");
   const { token } = setupApi.useSearch();
   const navigate = setupApi.useNavigate();
@@ -298,6 +298,16 @@ export const SetupPage = () => {
         </Card>
       </div>
     </div>
+  );
+};
+
+export const SetupPage = () => {
+  const { fastschema } = useFastSchema();
+  return (
+    <main>
+      <title>{`Setup - ${fastschema.brand().name}`}</title>
+      <SetupContent />
+    </main>
   );
 };
 

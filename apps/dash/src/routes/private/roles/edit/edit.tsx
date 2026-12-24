@@ -33,7 +33,7 @@ export const RolesEditPage = () => {
       () => ({
         title: role?.name ? `Edit ${role.name}` : "Edit Role",
         breadcrumbs: [
-          { title: "Roles", href: "/roles" },
+          { title: "Roles & Permissions", href: "/roles" },
           { title: role?.name || "Edit Role" },
         ],
         metaItems: (

@@ -1,4 +1,3 @@
-
 import { ChevronRight } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 
@@ -121,7 +120,7 @@ const CollapsibleMenuGroup = ({
             <CollapsibleTrigger asChild>
               <SidebarMenuAction className="cursor-pointer data-[state=open]:rotate-90">
                 <ChevronRight />
-                <span className="sr-only">Toggle</span>
+                <span className="sr-only">Toggle {item.title}</span>
               </SidebarMenuAction>
             </CollapsibleTrigger>
             <CollapsibleContent>
