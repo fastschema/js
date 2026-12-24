@@ -16,14 +16,14 @@ import { useContentFormHandleStore } from "./use-content-form-handle";
 import type { Entity, SchemaDefinition } from "fastschema";
 
 const save = vi.hoisted(() => vi.fn());
+const contentList = vi.hoisted(() => vi.fn());
 
 vi.mock("fastschema/react", async (importOriginal) => {
   const fastschema = { saveSchemaContent: save, file: () => ({}) };
   return {
     ...(await importOriginal<object>()),
     useFastSchema: () => ({ fastschema }),
-    // The file picker of the editor toolbar asks for its files on mount.
-    useContentList: () => ({ isLoading: false, reFetch: () => {} }),
+    useContentList: contentList,
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -93,6 +93,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  contentList
+    .mockReset()
+    .mockReturnValue({ isLoading: false, reFetch: () => {} });
   save.mockReset().mockImplementation((_def, data) => Promise.resolve(data));
 });
 
@@ -293,6 +296,11 @@ describe("ContentForm on an existing record", () => {
     expect(document.getElementById(error)?.textContent).toContain(
       "Invalid UUID format",
     );
+  });
+
+  test("does not load files for a file picker that is closed", async () => {
+    await open({ id: "a", title: "One", body: "<p>Text</p>" });
+    expect(contentList).not.toHaveBeenCalled();
   });
 
   test("gives the rich text editor the name of its field", async () => {
