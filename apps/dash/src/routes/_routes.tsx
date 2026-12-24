@@ -25,6 +25,11 @@ import { usersEditRoute } from "./private/users/edit";
 import { usersListRoute } from "./private/users/list";
 import { publicRoute } from "./public/_public";
 import { loginRoute } from "./public/login";
+import {
+  activateRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
+} from "./public/recovery";
 import { setupRoute } from "./public/setup";
 
 export const routeTree = rootRoute.addChildren([
@@ -48,5 +53,11 @@ export const routeTree = rootRoute.addChildren([
     accountRoute,
     notFoundRoute,
   ]),
-  publicRoute.addChildren([loginRoute, setupRoute]),
+  publicRoute.addChildren([
+    loginRoute,
+    setupRoute,
+    activateRoute,
+    forgotPasswordRoute,
+    resetPasswordRoute,
+  ]),
 ]);

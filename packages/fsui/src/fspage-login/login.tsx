@@ -143,7 +143,11 @@ export const LoginPage = ({
                   {showLocal && (
                     <LoginLocalForm
                       cliCarrier={cli}
-                      links={links}
+                      links={
+                        methods?.recovery === ""
+                          ? { ...links, passwordReset: undefined }
+                          : links
+                      }
                       onLoginSuccess={onLoginSuccess}
                       onLoginError={onLoginError}
                     />
