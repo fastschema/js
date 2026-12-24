@@ -83,6 +83,14 @@ const updateField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
   const newName = field.name;
   const isRenamed = oldName && newName && oldName !== newName;
 
+  // The fields come first and as a whole. The label and the primary key are
+  // checked against them, and a write to a single item is neither validated nor
+  // seen as a change, because no form field is mounted for it.
+  schemaForm.setFieldValue(
+    "fields",
+    fields.map((f, index) => (index === fieldIndex ? field : f)),
+  );
+
   if (isRenamed) {
     const formViews = schemaForm.getFieldValue("settings.form.views") || {};
     const listViews = schemaForm.getFieldValue("settings.list.views") || {};
@@ -120,7 +128,7 @@ const updateField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
     const targetZoneId = editingField?.zoneId ?? "main";
     if (formActiveView) {
       const formViewKey = `settings.form.views.${formActiveView}` as const;
-      const zones = schemaForm.getFieldValue(formViewKey) || {};
+      const zones = { ...schemaForm.getFieldValue(formViewKey) };
       const fieldName = isRenamed ? newName : oldName;
       const newZoneItem: ZoneFieldSettings = {
         field: fieldName,
@@ -158,7 +166,9 @@ const updateField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
             updatedItem.renderer = pendingSettings.renderer;
           }
         }
-        zones[foundInZone][foundIndex] = updatedItem;
+        zones[foundInZone] = zones[foundInZone].map((item, index) =>
+          index === foundIndex ? updatedItem : item,
+        );
       } else {
         // Add new zone item to the target zone
         const zoneItems: ZoneFieldSettings[] = zones[targetZoneId] || [];
@@ -166,14 +176,12 @@ const updateField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
         if (hasRendererChange && pendingSettings.renderer !== undefined) {
           newZoneItem.renderer = pendingSettings.renderer;
         }
-        zoneItems.push(newZoneItem);
-        zones[targetZoneId] = zoneItems;
+        zones[targetZoneId] = [...zoneItems, newZoneItem];
       }
       schemaForm.setFieldValue(formViewKey, zones);
     }
   }
 
-  schemaForm.setFieldValue(`fields[${fieldIndex}]`, field);
   editingFieldStore.setState(undefined);
 };
 
@@ -204,7 +212,7 @@ const addField = ({ field, editingField, schemaForm }: SaveFieldParams) => {
   // Add to active form view zone (before created_at)
   if (formActiveView) {
     const formViewKey = `settings.form.views.${formActiveView}` as const;
-    const zones = schemaForm.getFieldValue(formViewKey) || {};
+    const zones = { ...schemaForm.getFieldValue(formViewKey) };
     const zoneItems: ZoneFieldSettings[] = zones[zoneId] || [];
     // Include pending zone field settings (renderer/options) if any
     const pendingSettings = editingField?.zoneFieldSettings;

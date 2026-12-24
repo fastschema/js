@@ -1,13 +1,10 @@
 import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
-import {
-  PageHeaderMeta,
-  setPageInfo,
-  useSetPageInfo,
-} from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
 
 export const SchemaEditRouteId = "/privateRoute/schemas/edit";
@@ -18,10 +15,12 @@ export const SchemasEditPage = () => {
   const schemaDefinition = appConfig?.schemas.find(
     (s) => s.name === schemaName,
   );
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const title = `Edit Schema ${slugToTitle(schemaName)}`;
   const fieldCount = schemaDefinition?.fields.length ?? 0;
-  const pageInfo = {
+  useSetPageInfo({
     title,
+    hasUnsavedChanges,
     metaItems: (
       <PageHeaderMeta>
         <span>{schemaName}</span>
@@ -37,8 +36,7 @@ export const SchemasEditPage = () => {
         href: `/schemas/edit?schema=${schemaName}`,
       },
     ],
-  };
-  useSetPageInfo(pageInfo);
+  });
 
   if (!schemaDefinition) {
     return <AlertError error={new Error(`Schema ${schemaName} not found`)} />;
@@ -48,14 +46,8 @@ export const SchemasEditPage = () => {
     <SchemaEditPage
       initialDefinition={schemaDefinition}
       getSchemas={() => appConfig?.schemas ?? []}
-      onValuesChange={({ hasChanges }) => {
-        setPageInfo({
-          ...pageInfo,
-          hasUnsavedChanges: hasChanges,
-        });
-      }}
+      onValuesChange={({ hasChanges }) => setHasUnsavedChanges(!!hasChanges)}
       onSaved={({ definition }) => {
-        setPageInfo({ ...pageInfo, hasUnsavedChanges: false });
         toast.success(`Schema ${definition.name} saved successfully`);
       }}
     />
