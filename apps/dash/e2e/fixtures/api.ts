@@ -85,10 +85,10 @@ export const createAdminApi = async () => {
       }),
     dispose: async () => {
       for (const path of created.reverse()) {
-        // The server keeps a role that still has permissions.
-        if (path.startsWith('role/')) {
-          await call('PUT', `/${path}`, { permissions: [] });
-        }
+        // The server keeps a role with permissions and a user with a root role.
+        await (path.startsWith('role/')
+          ? call('PUT', `/${path}`, { permissions: [] })
+          : call('PUT', `/content/${path}`, { roles: { $clear: true } }));
         await call('DELETE', `/content/${path}`);
       }
       await api.dispose();
