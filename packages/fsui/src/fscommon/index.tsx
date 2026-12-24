@@ -7,4 +7,5 @@ export * from "./sanitize-svg";
 export * from "./loading";
 export * from "./schema";
 export * from "./schema-view";
+export * from "./time";
 export * from "./utils";

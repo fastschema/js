@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { formatDistanceToNow } from "date-fns";
 
+import { Time } from "@/components/fsui/fscommon";
 import {
   Card,
   CardAction,
@@ -15,13 +15,6 @@ import { ActionBadge } from "@/routes/private/activity/activity-action-badge";
 import { actorLabel } from "@/routes/private/activity/activity-links";
 
 import { useDashboardActivity } from "./use-dashboard-activity";
-
-const timeAgo = (iso?: string): string => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime()) || date.getFullYear() < 1971) return "";
-  return formatDistanceToNow(date, { addSuffix: true });
-};
 
 export const DashboardRecentActivity = ({
   className,
@@ -69,9 +62,11 @@ export const DashboardRecentActivity = ({
                     {item.schema_name}
                   </span>
                   <span className="text-muted-foreground block truncate">
-                    {[actorLabel(item, names), timeAgo(item.created_at)]
-                      .filter(Boolean)
-                      .join(", ")}
+                    {actorLabel(item, names)},{" "}
+                    <Time
+                      value={item.created_at}
+                      format="relative"
+                    />
                   </span>
                 </span>
                 <ActionBadge action={item.action} />

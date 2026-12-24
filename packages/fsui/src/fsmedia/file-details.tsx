@@ -1,7 +1,7 @@
-import { format } from "date-fns";
 import { Trash2, Edit, Check, ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 
+import { Time } from "@/components/fsui/fscommon";
 import { ButtonCopy } from "@/components/fsui/fscommon/button-copy";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -68,9 +68,10 @@ export function FileDetails({
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Upload Date</span>
                   <span className="font-medium">
-                    {file.created_at
-                      ? format(new Date(file.created_at), "MMMM d, yyyy")
-                      : "Unknown"}
+                    <Time
+                      value={file.created_at}
+                      fallback="Unknown"
+                    />
                   </span>
                 </div>
                 <Separator />

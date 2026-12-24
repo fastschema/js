@@ -1,5 +1,4 @@
-import { formatDate } from "date-fns";
-
+import { Time } from "@/components/fsui/fscommon";
 import {
   Dialog,
   DialogContent,
@@ -74,9 +73,10 @@ export const ActivityDiffDialog = ({
             </span>
           </DialogTitle>
           <DialogDescription>
-            {row?.created_at
-              ? formatDate(new Date(row.created_at), "PP pp")
-              : ""}
+            <Time
+              value={row?.created_at}
+              format="datetime"
+            />
             {row?.actor_type ? ` · ${row.actor_type}` : ""}
             {row?.actor_id ? ` (${row.actor_id})` : ""}
           </DialogDescription>

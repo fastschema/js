@@ -1,9 +1,8 @@
 import { createLazyRoute } from "@tanstack/react-router";
-import { formatDate } from "date-fns";
 import { parseAsString, useQueryStates } from "nuqs";
 import { useMemo, useState } from "react";
 
-import { AlertError } from "@/components/fsui/fscommon";
+import { AlertError, Time } from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
 import { Button } from "@/components/ui/button";
@@ -110,9 +109,11 @@ export const ActivityPage = () => {
         size: 190,
         cell: ({ row }) => (
           <span className="whitespace-nowrap">
-            {row.original.created_at
-              ? formatDate(new Date(row.original.created_at), "PP pp")
-              : "—"}
+            <Time
+              value={row.original.created_at}
+              format="datetime"
+              fallback="-"
+            />
           </span>
         ),
       },
