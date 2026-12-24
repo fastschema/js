@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { createAdminApi } from '../fixtures/api';
 
 import type { Page } from '@playwright/test';
 
@@ -51,9 +51,9 @@ test('a rich text field keeps its height while the editor loads', async ({
 test('the colour picker opens without a jump and sets the colour', async ({
   authenticatedPage: page,
 }) => {
-  const admin = await connectAdmin();
+  const admin = await createAdminApi();
   const name = `paint${Date.now()}`;
-  await admin.send('POST', '/schema', {
+  await admin.call('POST', '/schema', {
     name,
     namespace: `${name}s`,
     label_field: 'title',
@@ -100,7 +100,7 @@ test('the colour picker opens without a jump and sets the colour', async ({
     await picker.locator('.saturation-black').click();
     await expect(input).not.toHaveValue(before);
   } finally {
-    await admin.send('DELETE', `/schema/${name}`);
-    await admin.close();
+    await admin.call('DELETE', `/schema/${name}`);
+    await admin.dispose();
   }
 });

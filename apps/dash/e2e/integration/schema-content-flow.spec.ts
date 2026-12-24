@@ -1,9 +1,9 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { type AdminApi, createAdminApi } from '../fixtures/api';
 import { ContentPage, SchemaPage } from '../pages';
 
 test.describe('Schema Content Flow Integration', () => {
-  let admin: Awaited<ReturnType<typeof connectAdmin>>;
+  let admin: AdminApi;
   let schema: string;
 
   const field = (name: string, label: string) => ({
@@ -14,9 +14,9 @@ test.describe('Schema Content Flow Integration', () => {
   });
 
   test.beforeEach(async () => {
-    admin = await connectAdmin();
+    admin = await createAdminApi();
     schema = `flow${Date.now()}${test.info().workerIndex}`;
-    await admin.send('POST', '/schema', {
+    await admin.call('POST', '/schema', {
       name: schema,
       namespace: `${schema}s`,
       label_field: 'title',
@@ -25,11 +25,11 @@ test.describe('Schema Content Flow Integration', () => {
   });
 
   test.afterEach(async () => {
-    const schemas: { name: string }[] = await admin.send('GET', '/schema');
+    const schemas: { name: string }[] = await admin.call('GET', '/schema');
     if (schemas.some((s) => s.name === schema)) {
-      await admin.send('DELETE', `/schema/${schema}`);
+      await admin.call('DELETE', `/schema/${schema}`);
     }
-    await admin.close();
+    await admin.dispose();
   });
 
   test('schema list displays available schemas', async ({
@@ -54,8 +54,11 @@ test.describe('Schema Content Flow Integration', () => {
   test('schema changes reflect in content form', async ({
     authenticatedPage: page,
   }) => {
-    const definition = await admin.send('GET', `/schema/${schema}`);
-    await admin.send('PUT', `/schema/${schema}`, {
+    const definition = await admin.call<{ fields: object[] }>(
+      'GET',
+      `/schema/${schema}`,
+    );
+    await admin.call('PUT', `/schema/${schema}`, {
       schema: {
         ...definition,
         fields: [...definition.fields, field('subtitle', 'Subtitle')],
@@ -70,8 +73,8 @@ test.describe('Schema Content Flow Integration', () => {
   test('delete schema affects content access', async ({
     authenticatedPage: page,
   }) => {
-    await admin.send('DELETE', `/schema/${schema}`);
+    await admin.call('DELETE', `/schema/${schema}`);
     await new ContentPage(page).navigateToSchema(schema);
-    await expect(page.getByText(`Schema not found: ${schema}`)).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText(`${schema} not found`);
   });
 });

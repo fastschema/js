@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { type AdminApi, createAdminApi } from '../fixtures/api';
 import { ContentPage } from '../pages';
 
 import type { Page } from '@playwright/test';
@@ -9,18 +9,23 @@ import type { Page } from '@playwright/test';
 test.describe('Content Relations', () => {
   let page: Page;
   let contentPage: ContentPage;
-  let admin: Awaited<ReturnType<typeof connectAdmin>>;
+  let admin: AdminApi;
   let category: { id: string; name: string };
   const posts: string[] = [];
 
   test.beforeAll(async () => {
-    admin = await connectAdmin();
-    category = (await admin.send('GET', '/content/category?limit=1')).items[0];
+    admin = await createAdminApi();
+    category = (
+      await admin.call<{ items: (typeof category)[] }>(
+        'GET',
+        '/content/category?limit=1',
+      )
+    ).items[0];
   });
 
   test.afterAll(async () => {
-    for (const id of posts) await admin.send('DELETE', `/content/post/${id}`);
-    await admin.close();
+    for (const id of posts) await admin.call('DELETE', `/content/post/${id}`);
+    await admin.dispose();
   });
 
   test.beforeEach(({ authenticatedPage }) => {
@@ -29,7 +34,7 @@ test.describe('Content Relations', () => {
   });
 
   const createPost = async (data: object = {}): Promise<string> => {
-    const { id } = await admin.send('POST', '/content/post', {
+    const { id } = await admin.call('POST', '/content/post', {
       title: 'Relation test',
       slug: `relation-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       ...data,
@@ -149,8 +154,11 @@ test.describe('Content Relations', () => {
     await dialog.getByRole('button', { name: 'Attach' }).click();
     await attached;
 
-    const post = await admin.send('GET', `/content/post/${id}?select=category`);
-    expect(post.category?.id).toBeTruthy();
+    const post = await admin.call<{ category?: typeof category }>(
+      'GET',
+      `/content/post/${id}?select=category`,
+    );
+    if (!post.category) throw new Error('The post has no category');
     await page.reload();
     await expect(categoryField()).toContainText(post.category.name);
   });
@@ -167,7 +175,10 @@ test.describe('Content Relations', () => {
     await dialog.getByRole('button', { name: 'Detach' }).click();
     await detached;
 
-    const post = await admin.send('GET', `/content/post/${id}?select=category`);
+    const post = await admin.call<{ category?: typeof category }>(
+      'GET',
+      `/content/post/${id}?select=category`,
+    );
     expect(post.category ?? null).toBeNull();
   });
 

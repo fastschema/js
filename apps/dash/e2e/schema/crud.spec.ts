@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { createAdminApi } from '../fixtures/api';
 import { SchemaPage } from '../pages';
 
 test.describe('Schema CRUD Operations', () => {
@@ -48,9 +48,9 @@ test.describe('Schema CRUD Operations', () => {
     await schemaPage.saveButton.click();
     await expect(authenticatedPage).toHaveURL(/\/schemas\/edit/);
 
-    const admin = await connectAdmin();
-    await admin.send('DELETE', `/schema/${testSchemaName}`);
-    await admin.close();
+    const admin = await createAdminApi();
+    await admin.call('DELETE', `/schema/${testSchemaName}`);
+    await admin.dispose();
   });
 
   test('should edit existing schema', async ({ authenticatedPage }) => {

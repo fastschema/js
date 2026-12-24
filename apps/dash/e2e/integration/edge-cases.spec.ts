@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { createAdminApi } from '../fixtures/api';
 import { ContentPage, SchemaPage } from '../pages';
 
 test.describe('Edge Cases', () => {
@@ -12,8 +12,8 @@ test.describe('Edge Cases', () => {
       test(`the list and the form show ${title} as it is`, async ({
         authenticatedPage: page,
       }) => {
-        const admin = await connectAdmin();
-        const { id } = await admin.send('POST', '/content/product', { name });
+        const admin = await createAdminApi();
+        const { id } = await admin.call('POST', '/content/product', { name });
         try {
           const filter = encodeURIComponent(JSON.stringify({ id: { $eq: id } }));
           await page.goto(`/dash/content/product?filter=${filter}`);
@@ -33,8 +33,8 @@ test.describe('Edge Cases', () => {
             name,
           );
         } finally {
-          await admin.send('DELETE', `/content/product/${id}`);
-          await admin.close();
+          await admin.call('DELETE', `/content/product/${id}`);
+          await admin.dispose();
         }
       });
     }
