@@ -248,6 +248,29 @@ describe("session", () => {
     });
   });
 
+  it.each([
+    [
+      "asks for a new email address",
+      "/auth/local/email/change",
+      (fs: FastSchema) =>
+        fs.auth().changeEmail({ new_email: "a@b.co", current_password: "x" }),
+      { new_email: "a@b.co", current_password: "x" },
+    ],
+    [
+      "confirms the new email address",
+      "/auth/local/email/confirm",
+      (fs: FastSchema) => fs.auth().confirmEmail("t1"),
+      { token: "t1" },
+    ],
+  ])("%s", async (_, path, send, body) => {
+    const calls = serve({ [path]: () => json({ message: "ok" }) });
+    const fs = new FastSchema("http://api.local", {
+      authStore: new SharedStore(jwt("jane")),
+    });
+    await expect(send(fs)).resolves.toEqual({ message: "ok" });
+    expect(JSON.parse(String(calls(path)[0][1].body))).toEqual(body);
+  });
+
   describe("a forgotten password", () => {
     const passwords = {
       password: "new-pass",
