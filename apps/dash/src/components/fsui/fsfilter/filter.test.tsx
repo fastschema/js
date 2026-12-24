@@ -54,8 +54,8 @@ describe("FsFilter", () => {
       },
     };
     open(filter);
-    expect(screen.getByText(/January 2nd, 2026/)).toBeTruthy();
-    expect(screen.getByText(/February 3rd, 2026/)).toBeTruthy();
+    expect(screen.getByText(/Jan 2, 2026/)).toBeTruthy();
+    expect(screen.getByText(/Feb 3, 2026/)).toBeTruthy();
     apply();
     expect(onChange).toHaveBeenCalledWith(filter);
   });

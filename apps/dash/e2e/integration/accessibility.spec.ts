@@ -96,7 +96,7 @@ test.describe('Accessibility', () => {
 
     test('buttons have accessible names', async ({ authenticatedPage: page }) => {
       await page.goto('/dash/schemas/edit?schema=product');
-      await page.getByRole('button', { name: 'Field settings' }).first().waitFor();
+      await page.getByRole('button', { name: /^Settings of field/ }).first().waitFor();
       const unnamed = await page
         .getByRole('main')
         .getByRole('button', { name: /^$/ })
