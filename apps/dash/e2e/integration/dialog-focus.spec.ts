@@ -22,6 +22,8 @@ test.describe("Focus after a dialog closes", () => {
   for (const [name, url] of [
     ["Select File", "/dash/content/product/create"],
     ["Filter", "/dash/content/product"],
+    ["From URL", "/dash/files"],
+    ["Details", "/dash/activity"],
   ]) {
     test(`returns to the "${name}" button`, async ({
       authenticatedPage: page,
@@ -29,7 +31,8 @@ test.describe("Focus after a dialog closes", () => {
       await page.goto(url);
       const opener = page
         .getByRole("main")
-        .getByRole("button", { name, exact: true });
+        .getByRole("button", { name, exact: true })
+        .first();
       await opener.click();
       await page.getByRole("dialog").waitFor();
       await page.keyboard.press("Escape");
