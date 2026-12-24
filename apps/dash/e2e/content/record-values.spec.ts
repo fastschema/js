@@ -17,7 +17,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([
+    const schema = await api.createSchema([
       { type: "string", name: "title" },
       { type: "int", name: "views" },
       { type: "int", name: "count", default: 5 },
@@ -59,7 +59,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([
+    const schema = await api.createSchema([
       { type: "string", name: "title" },
       { type: "text", name: "body" },
     ]);
@@ -85,7 +85,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([
+    const schema = await api.createSchema([
       { type: "string", name: "title" },
       { type: "int", name: "views" },
       { type: "string", name: "note" },
@@ -121,7 +121,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([
+    const schema = await api.createSchema([
       { type: "string", name: "title" },
       { type: "int64", name: "big" },
       { type: "json", name: "meta" },
@@ -152,7 +152,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([{ type: "string", name: "title" }]);
+    const schema = await api.createSchema([{ type: "string", name: "title" }]);
     await api.call("POST", `/content/${schema}`, { title: "One" });
 
     await page.goto(`/dash/content/${schema}`);
@@ -174,7 +174,7 @@ test.describe("Values of a record", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([{ type: "string", name: "title" }]);
+    const schema = await api.createSchema([{ type: "string", name: "title" }]);
     await page.goto(
       `/dash/content/${schema}/edit?id=019b0000-0000-7000-8000-000000000000`,
     );

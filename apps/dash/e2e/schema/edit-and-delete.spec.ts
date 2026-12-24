@@ -2,6 +2,11 @@ import { expect, test } from "../fixtures/api.fixture";
 
 import type { Page } from "@playwright/test";
 
+type SavedSchema = {
+  label_field: string;
+  fields: { name: string }[];
+};
+
 const openEditor = async (page: Page, schema: string) => {
   await page.goto(`/dash/schemas/edit?schema=${encodeURIComponent(schema)}`);
   await expect(
@@ -39,7 +44,7 @@ test.describe("Schema editor and schema list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     const { id } = await api.call("POST", `/content/${schema}`, {
       title: "One",
     });
@@ -49,7 +54,7 @@ test.describe("Schema editor and schema list", () => {
     await save(page);
     await expect(page.getByText("Unsaved changes")).toBeHidden();
 
-    const saved = await api.call("GET", `/schema/${schema}`);
+    const saved = await api.call<SavedSchema>("GET", `/schema/${schema}`);
     expect(saved.label_field).toBe("headline");
     expect(await api.call("GET", `/content/${schema}/${id}`)).toMatchObject({
       headline: "One",
@@ -60,15 +65,11 @@ test.describe("Schema editor and schema list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     await openEditor(page, schema);
     await editField(page, "Seats", "places", "Places");
-    const question = page.waitForEvent("dialog");
-    const click = page
-      .getByRole("link", { name: "Users", exact: true })
-      .click();
-    await (await question).dismiss();
-    await click;
+    await page.getByRole("link", { name: "Users", exact: true }).click();
+    await page.getByRole("button", { name: "Keep editing" }).click();
     await expect(page).toHaveURL(/schemas\/edit/);
   });
 
@@ -77,7 +78,7 @@ test.describe("Schema editor and schema list", () => {
     api,
   }) => {
     const name = `t${Date.now()}`;
-    api.cleanUp(name);
+    api.cleanUpSchema(name);
     await page.goto("/dash/schemas/new");
     for (const [input, value] of [
       ["schema name", name],
@@ -101,9 +102,9 @@ test.describe("Schema editor and schema list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     const renamed = `${schema}b`;
-    api.cleanUp(renamed);
+    api.cleanUpSchema(renamed);
     await openEditor(page, schema);
     await page.getByRole("button", { name: "Edit schema name" }).click();
     await page.getByRole("textbox", { name: "schema name" }).fill(renamed);
@@ -126,14 +127,14 @@ test.describe("Schema editor and schema list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const name = await api.schema(fields, { name: `my-page-${Date.now()}` });
+    const name = await api.createSchema(fields, {
+      name: `my-page-${Date.now()}`,
+    });
     await openEditor(page, name);
     await editField(page, "Seats", "places", "Places");
     await save(page);
-    const saved = await api.call("GET", `/schema/${name}`);
-    expect(saved.fields.map((f: { name: string }) => f.name)).toContain(
-      "places",
-    );
+    const saved = await api.call<SavedSchema>("GET", `/schema/${name}`);
+    expect(saved.fields.map((f) => f.name)).toContain("places");
   });
 
   test("an unknown schema is reported on the page", async ({
@@ -149,8 +150,8 @@ test.describe("Schema editor and schema list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const target = await api.schema([fields[0]]);
-    const other = await api.schema([
+    const target = await api.createSchema([fields[0]]);
+    const other = await api.createSchema([
       fields[0],
       {
         type: "relation",
@@ -165,7 +166,7 @@ test.describe("Schema editor and schema list", () => {
       },
     ]);
     await page.goto("/dash/schemas");
-    await page.getByRole("button", { name: "Content" }).click();
+    await page.getByRole("button", { name: "Content", exact: true }).click();
     const sidebarLink = page.locator(`a[href$="/content/${target}"]`);
     await expect(sidebarLink).toHaveCount(1);
     await expect(
@@ -185,9 +186,7 @@ test.describe("Schema editor and schema list", () => {
       page.getByRole("button", { name: `Delete schema ${target}` }),
     ).toHaveCount(0);
     await expect(sidebarLink).toHaveCount(0);
-    const saved = await api.call("GET", `/schema/${other}`);
-    expect(saved.fields.map((f: { name: string }) => f.name)).not.toContain(
-      "target",
-    );
+    const saved = await api.call<SavedSchema>("GET", `/schema/${other}`);
+    expect(saved.fields.map((f) => f.name)).not.toContain("target");
   });
 });

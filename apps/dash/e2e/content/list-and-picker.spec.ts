@@ -1,6 +1,6 @@
 import { expect, test } from "../fixtures/api.fixture";
 
-import type { Api } from "../fixtures/api.fixture";
+import type { AdminApi } from "../fixtures/api.fixture";
 import type { Page } from "@playwright/test";
 
 const fields = [
@@ -9,7 +9,7 @@ const fields = [
 ];
 
 /** Records with 1 to `count` views, in an order that differs from the values. */
-const fill = async (api: Api, schema: string, count: number) => {
+const fill = async (api: AdminApi, schema: string, count: number) => {
   for (let i = 0; i < count; i++) {
     const views = ((i * 7) % count) + 1;
     await api.call("POST", `/content/${schema}`, {
@@ -34,7 +34,7 @@ test.describe("Content list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     await fill(api, schema, 12);
     await page.goto(`/dash/content/${schema}?page=2`);
     await expect(titles(page)).toHaveCount(2);
@@ -59,7 +59,7 @@ test.describe("Content list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     await fill(api, schema, 11);
     await page.goto(`/dash/content/${schema}?page=2`);
     await expect(titles(page)).toHaveCount(1);
@@ -77,7 +77,7 @@ test.describe("Content list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema(fields);
+    const schema = await api.createSchema(fields);
     await fill(api, schema, 5);
     const button = page.getByRole("button", { name: /^Filter/ });
     const dialog = page.getByRole("dialog");
@@ -108,7 +108,7 @@ test.describe("Content list", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const schema = await api.schema([
+    const schema = await api.createSchema([
       ...fields,
       { type: "time", name: "starts_at", filterable: true },
     ]);
@@ -124,7 +124,7 @@ test.describe("Content list", () => {
     );
     await expect(titles(page)).toHaveText(["item-1"]);
     await page.getByRole("button", { name: /^Filter/ }).click();
-    const from = page.getByRole("button", { name: /March 1st, 2026/ });
+    const from = page.getByRole("button", { name: /Mar 1, 2026/ });
     await from.click();
     await expect(page.locator('input[type="time"]')).toBeVisible();
   });
@@ -136,9 +136,9 @@ test.describe("Relation picker", () => {
     context,
     api,
   }) => {
-    const target = await api.schema(fields);
+    const target = await api.createSchema(fields);
     await fill(api, target, 12);
-    const owner = await api.schema([
+    const owner = await api.createSchema([
       { type: "string", name: "title" },
       {
         type: "relation",
@@ -192,7 +192,7 @@ test.describe("Relation picker", () => {
     authenticatedPage: page,
     api,
   }) => {
-    const target = await api.schema([{ type: "string", name: "name" }]);
+    const target = await api.createSchema([{ type: "string", name: "name" }]);
     const relation = (name: string, type: string) => ({
       type: "relation",
       name,
@@ -205,7 +205,7 @@ test.describe("Relation picker", () => {
         optional: true,
       },
     });
-    const owner = await api.schema([
+    const owner = await api.createSchema([
       { type: "string", name: "title" },
       relation("many", "m2m"),
       relation("single", "o2m"),
@@ -249,10 +249,10 @@ test.describe("Relation picker", () => {
     await expect(
       page.getByRole("button", { name: "Detach first" }),
     ).toHaveCount(2);
-    const saved = await api.call(
-      "GET",
-      `/content/${owner}/${id}?select=many.name,single.name`,
-    );
+    const saved = await api.call<{
+      single: { name: string };
+      many: object[];
+    }>("GET", `/content/${owner}/${id}?select=many.name,single.name`);
     expect(saved.single.name).toBe("first");
     expect(saved.many).toHaveLength(2);
   });

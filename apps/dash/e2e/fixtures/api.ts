@@ -19,6 +19,10 @@ export interface TestPermission {
   modifier?: string;
 }
 
+export type TestField = { type: string; name: string } & Record<string, unknown>;
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
 export const TEST_PASSWORD = 'Test-pass-123';
 
 const PIXEL = Buffer.from(
@@ -49,21 +53,25 @@ export const createAdminApi = async () => {
   const { token } = await apiLogin(api, 'admin', '123');
   const headers = { Authorization: `Bearer ${token}` };
 
-  const call = async <T = { id: string }>(
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-    path: string,
-    data?: unknown,
-  ): Promise<T> => {
+  const send = async (method: Method, path: string, data?: unknown) => {
     const res = await api.fetch(`${apiBase}/api${path}`, {
       method,
-      headers,
-      data,
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      // A string is sent as it is.
+      data: typeof data === 'string' ? Buffer.from(data) : data,
     });
     if (!res.ok()) {
       throw new Error(`${method} ${path}: ${res.status()} ${await res.text()}`);
     }
-    return (await res.json()).data as T;
+    return res;
   };
+  const call = async <T = { id: string }>(
+    method: Method,
+    path: string,
+    data?: unknown,
+  ): Promise<T> => (await (await send(method, path, data)).json()).data as T;
+
+  const schemas: string[] = [];
 
   // Other specs expect the first page of the lists to show the seed records.
   const created: string[] = [];
@@ -95,6 +103,29 @@ export const createAdminApi = async () => {
         active: true,
         roles: roleIds.map((id) => ({ id })),
       }),
+    /** The response body as text, for numbers that JSON.parse would round. */
+    text: async (path: string) => (await send('GET', path)).text(),
+    /** Creates a schema with a unique name. */
+    createSchema: async (
+      fields: TestField[],
+      extra: Record<string, unknown> = {},
+    ): Promise<string> => {
+      const name = String(extra.name ?? uniqueName('t'));
+      await send('POST', '/schema', {
+        name,
+        namespace: `${name}s`,
+        label_field: fields[0].name,
+        fields: fields.map((f) => ({ label: f.name, optional: true, ...f })),
+        ...extra,
+      });
+      schemas.push(name);
+      return name;
+    },
+    /** Also deletes a schema that the test itself creates. */
+    cleanUpSchema: (name: string) => {
+      schemas.push(name);
+    },
+    /** Deletes what was created here. */
     dispose: async () => {
       for (const path of created.reverse()) {
         // The server keeps a role with permissions and a user with a root role.
@@ -102,6 +133,10 @@ export const createAdminApi = async () => {
           ? call('PUT', `/${path}`, { permissions: [] })
           : call('PUT', `/content/${path}`, { roles: { $clear: true } }));
         await call('DELETE', `/content/${path}`);
+      }
+      for (const name of schemas) {
+        // A test may have deleted or renamed it.
+        await api.delete(`${apiBase}/api/schema/${name}`, { headers });
       }
       await api.dispose();
     },

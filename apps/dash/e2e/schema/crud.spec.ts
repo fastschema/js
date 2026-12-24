@@ -78,41 +78,6 @@ test.describe('Schema CRUD Operations', () => {
     await expect(nameInput).toHaveAttribute('aria-invalid', 'true', { timeout: 3000 });
   });
 
-  test('should delete schema', async ({ authenticatedPage }) => {
-    // First create a schema to delete
-    const deleteTestSchema = `delete_test_${Date.now()}`;
-
-    await schemaPage.navigateToCreate();
-    await schemaPage.waitForLoad();
-    await schemaPage.setSchemaName(deleteTestSchema);
-    await schemaPage.setSchemaNamespace(deleteTestSchema + 's');
-
-    await schemaPage.saveButton.click();
-    await schemaPage.waitForLoad();
-
-    // Now navigate to list and delete
-    await schemaPage.navigate();
-    await schemaPage.waitForLoad();
-
-    // Setup dialog handler
-    authenticatedPage.once('dialog', async (dialog) => {
-      await dialog.accept();
-    });
-
-    // Find and click delete for our schema
-    const schemaRow = authenticatedPage.locator('tr').filter({ hasText: deleteTestSchema });
-    const deleteLink = schemaRow.getByRole('link', { name: /delete/i });
-
-    if (await deleteLink.isVisible()) {
-      await deleteLink.click();
-      await schemaPage.waitForLoad();
-
-      // Verify schema is removed from list
-      const deletedSchema = authenticatedPage.locator('tr').filter({ hasText: deleteTestSchema });
-      await expect(deletedSchema).toHaveCount(0);
-    }
-  });
-
   test('should navigate between schema list and edit', async ({ authenticatedPage }) => {
     await schemaPage.navigate();
     await authenticatedPage

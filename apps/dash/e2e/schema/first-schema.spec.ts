@@ -6,9 +6,9 @@ test("a first schema with a choice and a relation needs no second try", async ({
   authenticatedPage: page,
   api,
 }) => {
-  const category = await api.schema([{ type: "string", name: "name" }]);
+  const category = await api.createSchema([{ type: "string", name: "name" }]);
   const name = `e${randomUUID().slice(0, 8)}`;
-  api.cleanUp(name);
+  api.cleanUpSchema(name);
   const dialog = page.getByRole("dialog");
   const palette = (type: string) =>
     page.getByRole("button", { name: type, exact: true }).first().click();
@@ -52,9 +52,12 @@ test("a first schema with a choice and a relation needs no second try", async ({
 
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(new RegExp(`schema=${name}`));
-  const saved = await api.call("GET", `/schema/${name}`);
+  const saved = await api.call<{
+    namespace: string;
+    fields: { name: string }[];
+  }>("GET", `/schema/${name}`);
   expect(saved.namespace).toBe(name);
-  expect(saved.fields.map((f: { name: string }) => f.name)).toEqual(
+  expect(saved.fields.map((f) => f.name)).toEqual(
     expect.arrayContaining(["title", "status", "category"]),
   );
 });
