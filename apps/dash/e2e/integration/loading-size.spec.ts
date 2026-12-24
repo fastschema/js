@@ -86,7 +86,7 @@ test('the colour picker opens without a jump and sets the colour', async ({
       await held;
       await route.continue();
     });
-    await page.locator('div[data-slot="popover-trigger"]').click();
+    await page.getByRole('button', { name: 'Pick a color for Shade' }).click();
     const popover = page.locator('[data-slot="popover-content"]');
     await expect(popover.locator('[data-slot="skeleton"]')).toBeVisible();
     await page.waitForTimeout(400);

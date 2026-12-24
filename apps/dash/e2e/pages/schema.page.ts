@@ -13,7 +13,7 @@ export class SchemaPage extends BasePage {
     super(page);
     // Schema list uses CSS grid, not HTML table - look for the container with checkboxes
     this.schemaList = page.locator('[role="checkbox"][aria-label="Select all"]').locator('..').locator('..').locator('..');
-    this.createButton = page.getByRole('link', { name: /create schema/i });
+    this.createButton = page.getByRole('link', { name: 'Create', exact: true });
     this.searchInput = page.getByPlaceholder(/search/i);
     // The header Save is the only type=submit button; scope to it so the
     // selector never matches the type="button" Save inside an edit popover/modal.
