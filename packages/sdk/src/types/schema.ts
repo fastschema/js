@@ -2,6 +2,8 @@ import * as z from "zod";
 
 export const FIELD_NAME_REGEX = /^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
 export const FIELD_NAME_REGEX_OPTIONAL = /^$|^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
+/** The server's rule. A schema name may have characters a field name may not have. */
+export const SCHEMA_NAME_REGEX = /^[\p{L}\p{N}_][\p{L}\p{N}_ -]*$/u;
 
 export const primaryFieldTypes = [
   "uuid",
@@ -205,14 +207,14 @@ export const schemaDefinitionSchema = z
     name: z
       .string()
       .regex(
-        FIELD_NAME_REGEX,
-        "Schema name is required and must start with a letter or underscore, using only letters, numbers, or underscores.",
+        SCHEMA_NAME_REGEX,
+        "Schema name is required and must start with a letter, number or underscore, using only letters, numbers, spaces, hyphens, or underscores.",
       ),
     namespace: z
       .string()
       .regex(
-        FIELD_NAME_REGEX,
-        "Namespace is required and must start with a letter or underscore, using only letters, numbers, or underscores.",
+        SCHEMA_NAME_REGEX,
+        "Namespace is required and must start with a letter, number or underscore, using only letters, numbers, spaces, hyphens, or underscores.",
       ),
     primary_field: z
       .string()

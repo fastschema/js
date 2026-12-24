@@ -1,4 +1,4 @@
-import { FIELD_NAME_REGEX } from "fastschema";
+import { SCHEMA_NAME_REGEX } from "fastschema";
 import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
 
@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 import { useSchemaEditForm } from "./context";
 
 const validateName = (value: string) =>
-  FIELD_NAME_REGEX.test(value)
+  SCHEMA_NAME_REGEX.test(value)
     ? null
-    : "Use letters, numbers or underscore; must start with a letter or underscore.";
+    : "Use letters, numbers, spaces, hyphens or underscores; must not start with a space or hyphen.";
 
 /**
  * GitHub-style in-place editor for a schema identifier. The pencil turns the
