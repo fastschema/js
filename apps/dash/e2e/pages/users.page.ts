@@ -15,7 +15,6 @@ export interface UserFormData {
 export class UsersPage extends BasePage {
   readonly userList: Locator;
   readonly createButton: Locator;
-  readonly searchInput: Locator;
 
   // Form elements
   readonly usernameInput: Locator;
@@ -32,7 +31,6 @@ export class UsersPage extends BasePage {
     super(page);
     this.userList = page.locator('[data-slot="table"], [data-testid="user-list"], .user-list, table');
     this.createButton = page.getByRole('link', { name: /create/i });
-    this.searchInput = page.getByPlaceholder(/search/i);
 
     // Form fields
     this.usernameInput = page.locator('input[name="username"]');
@@ -56,10 +54,6 @@ export class UsersPage extends BasePage {
 
   async getUserRows(): Promise<Locator> {
     return this.userList.locator('[data-slot="table-row"], tbody tr');
-  }
-
-  async clickUser(username: string): Promise<void> {
-    await this.page.getByRole('link', { name: username }).first().click();
   }
 
   async goToCreate(): Promise<void> {
@@ -88,34 +82,7 @@ export class UsersPage extends BasePage {
     await this.waitForLoad();
   }
 
-  async deleteUser(id: number): Promise<void> {
-    // Click on the row's action menu
-    const row = this.page.locator(`table tbody tr`).filter({ hasText: String(id) });
-    await row.getByRole('button', { name: /open menu/i }).click();
-    await this.page.getByRole('menuitem', { name: /delete/i }).click();
-    // Confirm deletion in the popup
-    await this.page.getByRole('button', { name: /confirm|yes|delete/i }).click();
-  }
-
-  async openUserMenu(username: string): Promise<void> {
-    const row = this.page.locator('[data-slot="table-row"]').filter({ hasText: username });
-    await row.getByRole('button', { name: /open menu/i }).click();
-  }
-
-  async assignRole(userId: number, role: string): Promise<void> {
-    await this.editUser(userId);
-    // Click on roles field to open picker
-    const rolesSection = this.page.locator('text=Access & Roles').locator('..').locator('..');
-    await rolesSection.getByRole('button', { name: /select|add/i }).click();
-    await this.page.getByRole('option', { name: role }).click();
-    await this.submitButton.click();
-  }
-
   async expectUserInList(username: string): Promise<void> {
     await expect(this.page.getByRole('link', { name: username }).first()).toBeVisible();
-  }
-
-  async expectUserNotInList(username: string): Promise<void> {
-    await expect(this.page.getByText(username)).not.toBeVisible();
   }
 }

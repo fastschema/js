@@ -1,10 +1,19 @@
 import { useFastSchema } from "fastschema/react";
+import { lazy, Suspense } from "react";
 
-import { Editor } from "@/components/fsui/fseditor";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
+
+// The editor is larger than all other fields together, so only a form that has
+// a rich text field loads it.
+const Editor = lazy(() =>
+  import("@/components/fsui/fseditor").then((module) => ({
+    default: module.Editor,
+  })),
+);
 
 export type FieldEditorProps = BaseFieldProps;
 
@@ -31,11 +40,14 @@ export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
       fieldDef={fieldDef}
       fieldApi={fieldApi}
     >
-      <Editor
-        value={value}
-        onChange={(content: string) => fieldApi.handleChange(content)}
-        uploader={uploader}
-      />
+      {/* The height of an empty editor, so the fields below do not move. */}
+      <Suspense fallback={<Skeleton className="h-[122px] w-full" />}>
+        <Editor
+          value={value}
+          onChange={(content: string) => fieldApi.handleChange(content)}
+          uploader={uploader}
+        />
+      </Suspense>
     </FieldWrapper>
   );
 };

@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ComponentType } from "react";
 
 import { cn } from "@/lib/utils";
@@ -73,12 +72,12 @@ export const TabDialog = ({
             })}
           </nav>
         </aside>
-        <main className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-1 flex-col overflow-y-auto p-4">
             <ActiveComponent />
           </div>
           {children}
-        </main>
+        </div>
       </div>
     </FsDialog>
   );

@@ -1,4 +1,3 @@
-
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+
+import { useReturnFocus } from "./use-return-focus";
 
 export interface FsDialogProps {
   title: ReactNode;
@@ -45,6 +46,7 @@ export const FsDialog = ({
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = useState<boolean>(false);
   const open = isControlled ? controlledOpen : internalOpen;
+  const returnFocus = useReturnFocus(open);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!isControlled) {
@@ -66,7 +68,7 @@ export const FsDialog = ({
           contentClassName,
         )}
         onCloseAutoFocus={(event) => {
-          event.preventDefault();
+          returnFocus(event);
           document.body.style.pointerEvents = "";
         }}
       >

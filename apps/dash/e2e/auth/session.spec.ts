@@ -13,24 +13,22 @@ test.describe('Session Management', () => {
     await expect(authenticatedPage).not.toHaveURL(/\/login/);
   });
 
-  test('should clear session on logout', async ({ authenticatedPage }) => {
-    // Click on the user button at the bottom of sidebar - it shows "admin" text
-    const userButton = authenticatedPage.getByRole('button', { name: /admin/i });
-    await userButton.click();
+  test.describe('Logout', () => {
+    // A logout ends the session on the server. Use one of its own, because all
+    // other tests share the session that global-setup stored.
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-    // Wait for dropdown to open
-    await authenticatedPage.waitForTimeout(300);
+    test('should clear session on logout', async ({ page, login }) => {
+      await login(page);
 
-    // Click logout menu item
-    const logoutItem = authenticatedPage.getByRole('menuitem', { name: /log out/i });
-    await expect(logoutItem).toBeVisible();
-    await logoutItem.click();
+      await page.getByRole('button', { name: /admin/i }).click();
+      await page.getByRole('menuitem', { name: /log out/i }).click();
+      await expect(page).toHaveURL(/\/login/);
 
-    // Wait for logout to complete and redirect
-    await authenticatedPage.waitForURL(/\/login/, { timeout: 10000 });
-
-    // Should be on login page
-    await expect(authenticatedPage).toHaveURL(/\/login/);
+      // The session is gone, not only the page.
+      await page.goto('/dash/users');
+      await expect(page).toHaveURL(/\/login/);
+    });
   });
 
   test('should redirect to login when accessing protected route without session', async ({
@@ -60,9 +58,6 @@ test.describe('Session Management', () => {
     const loginPage = new LoginPage(page);
     await loginPage.loginAndWait('admin', '123');
 
-    // Should redirect to intended page or dashboard
-    await page.waitForTimeout(1000);
-    const url = page.url();
-    expect(url.includes('/dash/users') || !url.includes('/login')).toBeTruthy();
+    await expect(page).toHaveURL(/\/dash\/users/);
   });
 });

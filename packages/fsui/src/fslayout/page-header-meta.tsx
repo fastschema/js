@@ -24,7 +24,8 @@ const parseTimestamp = (value?: string): Date | null => {
 
 /**
  * Secondary identification line under the page title: the record id, shortened
- * and copyable, followed by the record timestamps.
+ * and copyable, followed by the record timestamps. Always one line, cut at the
+ * end. It clips only sideways, because the copy button reaches out of the line.
  */
 export const PageHeaderMeta = ({
   id,
@@ -99,11 +100,11 @@ export const PageHeaderMeta = ({
   }
 
   return (
-    <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+    <div className="text-muted-foreground flex min-w-0 items-center gap-2 overflow-x-clip text-xs whitespace-nowrap">
       {parts.map((part, index) => (
         <span
           key={part.key}
-          className="flex items-center gap-2"
+          className="flex shrink-0 items-center gap-2 last:min-w-0 last:shrink"
         >
           {index > 0 && (
             <span
@@ -113,7 +114,11 @@ export const PageHeaderMeta = ({
               &middot;
             </span>
           )}
-          {part.node}
+          {part.key === "id" ? (
+            part.node
+          ) : (
+            <span className="truncate">{part.node}</span>
+          )}
         </span>
       ))}
     </div>

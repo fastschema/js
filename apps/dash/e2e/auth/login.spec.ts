@@ -43,7 +43,7 @@ test.describe("Login Authentication", () => {
     await loginPage.loginAndWait("admin", "123");
 
     // Should be on dashboard or main app area
-    await expect(page).toHaveURL(/\/(?!login)/);
+    await expect(page).toHaveURL(/\/dash\/$/);
   });
 
   test("should show error with invalid credentials", async ({ page }) => {
@@ -51,16 +51,8 @@ test.describe("Login Authentication", () => {
     await loginPage.navigate();
     await loginPage.login("invalid", "invalid");
 
-    // Wait for error response
-    await page.waitForTimeout(1000);
-
-    // Should stay on login page
+    await expect(page.getByText("Invalid login or password")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
-
-    // Should show error toast or message
-    const errorIndicator = page.getByText(/invalid|error|failed/i);
-    await errorIndicator.isVisible().catch(() => false);
-    // Error may be shown via toast
   });
 
   test("should show error with wrong password", async ({ page }) => {
@@ -68,7 +60,7 @@ test.describe("Login Authentication", () => {
     await loginPage.navigate();
     await loginPage.login("admin", "wrongpassword");
 
-    await page.waitForTimeout(1000);
+    await expect(page.getByText("Invalid login or password")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -77,7 +69,7 @@ test.describe("Login Authentication", () => {
     await loginPage.navigate();
     await loginPage.login("nonexistentuser12345", "somepassword");
 
-    await page.waitForTimeout(1000);
+    await expect(page.getByText("Invalid login or password")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 

@@ -12,6 +12,7 @@ import { FieldPassword } from "./field-password";
 import { FieldRelation } from "./field-relation";
 import { FieldTextarea } from "./field-textarea";
 import { FieldTime } from "./field-time";
+import { initializeFieldRenderers } from "./init";
 import { fieldRegistry } from "./registry";
 
 import type { FieldApiOnChangeType } from "../../fsform/fsform";
@@ -21,6 +22,10 @@ import type {
   RendererOptions,
 } from "../types";
 import type { FieldDefinition, RelationFieldDefinition } from "fastschema";
+
+// Registered where the renderers are used, so an app does not have to load all
+// of them at its start. Calling it again is harmless.
+initializeFieldRenderers();
 
 export interface ContentFieldProps {
   fieldName: string;

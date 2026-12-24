@@ -120,17 +120,11 @@ test.describe('User Management', () => {
     expect(count).toBeGreaterThan(0);
   });
 
-  test('should filter users with search', async ({ authenticatedPage }) => {
-    const usersPage = new UsersPage(authenticatedPage);
-
-    // If search is available
-    if (await usersPage.searchInput.isVisible()) {
-      await usersPage.searchInput.fill('admin');
-      await authenticatedPage.waitForTimeout(500);
-
-      // Admin should still be visible
-      await usersPage.expectUserInList('admin');
-    }
+  test('should filter users', async ({ authenticatedPage: page }) => {
+    await page.goto('/dash/users?filter={"username":{"$eq":"admin"}}');
+    const rows = page.getByRole('main').locator('[data-slot="table-row"]');
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('admin@');
   });
 });
 

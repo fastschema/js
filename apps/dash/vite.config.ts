@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { analyzer } from "vite-bundle-analyzer";
 
+import { darkVariantCheck } from "./scripts/dark-variant-check";
+
 // https://vitejs.dev/config/
 export default defineConfig({
   // Dashboard is embedded under /dash by the core server; the router basepath
@@ -22,6 +24,7 @@ export default defineConfig({
     //   autoCodeSplitting: true,
     // }),
     tailwindcss(),
+    darkVariantCheck(),
     // Bundle analyzer opens a server on every build; gate it so normal/CI
     // builds stay non-interactive. Enable with ANALYZE=1.
     ...(process.env.ANALYZE
@@ -34,9 +37,11 @@ export default defineConfig({
       : []),
   ],
   resolve: {
-    alias: {
-      "@": resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: resolve(__dirname, "./src") },
+      // The colour picker asks for both packages. They hold the same functions.
+      { find: /^lodash-es\/(.*)$/, replacement: "lodash/$1" },
+    ],
   },
   server: {
     proxy: {

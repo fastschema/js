@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,7 @@ export const PopConfirm = ({
   onCancel?: () => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const titleId = useId();
 
   const handleCancel = () => {
     onCancel?.();
@@ -47,11 +48,16 @@ export const PopConfirm = ({
         sideOffset={0}
         alignOffset={0}
         align="end"
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        aria-labelledby={titleId}
       >
         <div className="space-y-4 text-sm">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 font-medium">{title}</div>
+            <div
+              id={titleId}
+              className="flex items-center gap-2 font-medium"
+            >
+              {title}
+            </div>
             {description && (
               <p className="text-muted-foreground text-sm">{description}</p>
             )}

@@ -1,143 +1,87 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { SchemaPage, ContentPage, UsersPage } from '../pages';
+import { connectAdmin } from '../fixtures/test-data';
+import { ContentPage, SchemaPage } from '../pages';
 
 test.describe('Edge Cases', () => {
-  test.describe('Long Text Handling', () => {
-    test('search input accepts long text', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
+  test.describe('Unusual text', () => {
+    for (const [title, name] of [
+      ['long text', 'Long '.repeat(60).trim()],
+      ['special characters', `<b>bold</b> & "quoted" 'text' ${Date.now()}`],
+      ['unicode characters', `Tiếng Việt 日本語 ${Date.now()}`],
+    ]) {
+      test(`the list and the form show ${title} as it is`, async ({
+        authenticatedPage: page,
+      }) => {
+        const admin = await connectAdmin();
+        const { id } = await admin.send('POST', '/content/product', { name });
+        try {
+          const filter = encodeURIComponent(JSON.stringify({ id: { $eq: id } }));
+          await page.goto(`/dash/content/product?filter=${filter}`);
+          await expect(
+            page.getByRole('link', { name, exact: true }),
+          ).toBeVisible();
+          expect(
+            await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ).toBe(0);
 
-      if (await schemaPage.searchInput.isVisible()) {
-        const longText = 'A'.repeat(200);
-        await schemaPage.searchInput.fill(longText);
-        const value = await schemaPage.searchInput.inputValue();
-        expect(value.length).toBeGreaterThan(100);
-      }
-    });
-
-    test('schema names handle long text display', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Verify page handles display of potentially long names
-      await expect(authenticatedPage).toHaveURL(/\/schemas/);
-    });
+          await new ContentPage(page).navigateToEdit('product', id);
+          await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(
+            name,
+          );
+        } finally {
+          await admin.send('DELETE', `/content/product/${id}`);
+          await admin.close();
+        }
+      });
+    }
   });
 
-  test.describe('Special Characters', () => {
-    test('search input handles special characters', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // If search input exists, test special chars
-      if (await schemaPage.searchInput.isVisible()) {
-        await schemaPage.searchInput.fill('test<>&"\'');
-        const value = await schemaPage.searchInput.inputValue();
-        expect(value).toBeDefined();
-      }
-    });
-
-    test('unicode characters are supported', async ({ authenticatedPage }) => {
-      const usersPage = new UsersPage(authenticatedPage);
-      await usersPage.navigate();
-      await usersPage.waitForLoad();
-
-      if (await usersPage.searchInput.isVisible()) {
-        const unicodeText = 'Hello World Test';
-        await usersPage.searchInput.fill(unicodeText);
-        const value = await usersPage.searchInput.inputValue();
-        expect(value).toContain('Hello');
-      }
-    });
+  test('a filter without a match shows an empty state', async ({
+    authenticatedPage: page,
+  }) => {
+    const filter = encodeURIComponent('{"name":{"$eq":"no such product"}}');
+    await page.goto(`/dash/content/product?filter=${filter}`);
+    await expect(
+      page.getByText('No records match the current filter'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(new ContentPage(page).rows.first()).toBeVisible();
   });
 
-  test.describe('Empty States', () => {
-    test('content page handles no schemas', async ({ authenticatedPage }) => {
-      const contentPage = new ContentPage(authenticatedPage);
-      await contentPage.navigate();
-      await contentPage.waitForLoad();
-
-      // Should show empty state or schema list
-      await expect(authenticatedPage).toHaveURL(/\/content/);
-    });
-
-    test('schema list handles empty state', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Either shows schemas or empty state
-      await expect(authenticatedPage).toHaveURL(/\/schemas/);
-    });
-
-    test('users list loads correctly', async ({ authenticatedPage }) => {
-      const usersPage = new UsersPage(authenticatedPage);
-      await usersPage.navigate();
-      await usersPage.waitForLoad();
-
-      // Should show user list
-      await expect(authenticatedPage).toHaveURL(/\/users/);
-    });
-  });
-
-  test.describe('Network Error Handling', () => {
-    test('page loads despite slow network', async ({ authenticatedPage }) => {
-      // Simulate slow network by adding delay
-      await authenticatedPage.route('**/*', async (route) => {
+  test.describe('Network', () => {
+    test('page loads despite slow network', async ({
+      authenticatedPage: page,
+    }) => {
+      await page.route('**/*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         await route.continue();
       });
-
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-
-      // Page should still load
-      await expect(authenticatedPage).toHaveURL(/\/schemas/);
-    });
-
-    test('handles API timeout gracefully', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      // Page should be functional even if API calls are slow
-      await expect(authenticatedPage).toHaveURL(/\/schemas/);
+      await new SchemaPage(page).navigate();
+      await expect(
+        page.getByRole('link', { name: 'Create Schema' }),
+      ).toBeVisible();
     });
   });
 
-  test.describe('Concurrent Operations', () => {
-    test('rapid navigation does not break UI', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      const contentPage = new ContentPage(authenticatedPage);
-
-      // Rapid navigation
-      await schemaPage.navigate();
-      await contentPage.navigate();
-      await schemaPage.navigate();
-      await contentPage.navigate();
-
-      // Final page should be loaded
-      await authenticatedPage.waitForLoadState('networkidle');
-      await expect(authenticatedPage).toHaveURL(/\/content|\/schemas/);
-    });
-
-    test('multiple input changes are handled', async ({ authenticatedPage }) => {
-      const schemaPage = new SchemaPage(authenticatedPage);
-      await schemaPage.navigate();
-      await schemaPage.waitForLoad();
-
-      if (await schemaPage.searchInput.isVisible()) {
-        // Rapid input changes
-        await schemaPage.searchInput.fill('First');
-        await schemaPage.searchInput.fill('Second');
-        await schemaPage.searchInput.fill('Third');
-
-        const value = await schemaPage.searchInput.inputValue();
-        expect(value).toBe('Third');
-      }
-    });
+  test('rapid navigation ends on the last page', async ({
+    authenticatedPage: page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    for (const name of ['Schemas', 'Users', 'Files', 'Activity', 'Users']) {
+      await page
+        .locator('[data-slot="sidebar"]')
+        .getByRole('link', { name, exact: true })
+        .click({ noWaitAfter: true });
+    }
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Users' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/dash\/users/);
+    expect(errors).toEqual([]);
   });
 });
