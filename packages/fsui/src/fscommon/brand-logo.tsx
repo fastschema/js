@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 import { FastSchemaLogoIcon } from "./icons";
 import { sanitizeSvg } from "./sanitize-svg";
 
@@ -35,7 +37,8 @@ export const BrandLogo = ({
     }
     return (
       <span
-        className={className}
+        // An SVG with only a viewBox takes its size from the box around it.
+        className={cn("block size-full [&>svg]:size-full", className)}
         // Inline SVG sanitized above (script/on*/external refs stripped).
         dangerouslySetInnerHTML={{ __html: clean }}
       />

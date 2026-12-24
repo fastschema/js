@@ -1,5 +1,6 @@
 import { rootRoute } from "./_root";
 import { privateRoute } from "./private/_private";
+import { accountRoute } from "./private/account";
 import { activityRoute } from "./private/activity";
 import { contentRoute } from "./private/content";
 import { contentCreateRoute } from "./private/content/create";
@@ -8,6 +9,7 @@ import { contentListRoute } from "./private/content/list";
 import { filesRoute } from "./private/files";
 import { filesListRoute } from "./private/files/list";
 import { indexRoute } from "./private/index/index";
+import { notFoundRoute } from "./private/not-found";
 import { rolesRoute } from "./private/roles";
 import { rolesCreateRoute } from "./private/roles/create";
 import { rolesEditRoute } from "./private/roles/edit";
@@ -41,6 +43,8 @@ export const routeTree = rootRoute.addChildren([
     rolesRoute.addChildren([rolesListRoute, rolesCreateRoute, rolesEditRoute]),
     usersRoute.addChildren([usersListRoute, usersCreateRoute, usersEditRoute]),
     activityRoute,
+    accountRoute,
+    notFoundRoute,
   ]),
   publicRoute.addChildren([loginRoute, setupRoute]),
 ]);

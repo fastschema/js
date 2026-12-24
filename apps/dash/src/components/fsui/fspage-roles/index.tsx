@@ -7,11 +7,8 @@ export {
   useRoleEditContext,
   useRoleEditForm,
 } from "./context";
-export type {
-  RoleEditContextType,
-  RoleEditProviderProps,
-  PermissionState,
-} from "./context";
+export type { RoleEditContextType, RoleEditProviderProps } from "./context";
+export type { PermissionMode, PermissionState } from "./permission-value";
 
 export { RoleFields as RoleConfigurationSection } from "./_components/role-fields";
 export { RoleGlobalRuleField as GlobalLogicSection } from "./_components/global-rule-field";

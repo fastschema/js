@@ -1,5 +1,5 @@
-
 import {
+  FILE_COLUMNS,
   type FsFile,
   type FileTypeFilter,
   type FileListViewMode,
@@ -79,6 +79,7 @@ export function useFilePickerTab({
   const { result, isLoading, isFetching, error, reFetch } =
     useContentList<FsFile>({
       schemaName: "file",
+      select: FILE_COLUMNS,
       page,
       limit,
       filter,
@@ -97,9 +98,8 @@ export function useFilePickerTab({
   }, [open, isEditMode]);
 
   // File operations hook
-  const { handleUpload, handleDelete } = useFileOperations({
+  const { handleUpload, handleDelete, deleteDialog } = useFileOperations({
     selectionMode,
-    selectedFiles,
     setSelectedFiles,
     onRefetch: reFetch,
   });
@@ -267,5 +267,6 @@ export function useFilePickerTab({
     handleSelectClick,
     handleUpload,
     handleDelete,
+    deleteDialog,
   };
 }

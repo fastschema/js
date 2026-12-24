@@ -1,17 +1,14 @@
-
+import { FILE_COLUMNS, createFileTypeFilter } from "fastschema";
 import { useContentList } from "fastschema/react";
-import { Loader2 } from "lucide-react";
-import { useState, useMemo, useCallback, useEffect } from "react";
-
-import { AlertError } from "@/components/fsui/fscommon";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 
 import { AddUrlDialog } from "./add-url-dialog";
+import { FileDeleteDialog } from "./file-delete-dialog";
 import { FileDetails } from "./file-details";
-import { FileGrid } from "./file-grid";
-import { FileList as FileListView } from "./file-list";
 import { FileToolbar } from "./file-toolbar";
 import { FileUpload } from "./file-upload";
 import { useFileOperations } from "./hooks/use-file-operations";
+import { MediaFiles } from "./media-files";
 import { Pagination } from "./pagination";
 
 import type {
@@ -40,14 +37,6 @@ export interface MediaLibraryProps {
   onTotalChange?: (total: number) => void;
 }
 
-const typeMap: Record<FileTypeFilter, string> = {
-  all: "",
-  image: "image/",
-  video: "video/",
-  audio: "audio/",
-  document: "application/",
-};
-
 export function MediaLibrary({
   page = 1,
   limit = 20,
@@ -73,51 +62,21 @@ export function MediaLibrary({
   );
 
   const selectedFiles = controlledSelectedFiles ?? internalSelectedFiles;
-  const selectedFile =
-    selectionMode === "single" ? selectedFiles[0] || null : null;
+  // The details describe one file; with several selected there is none to show.
+  const selectedFile = selectedFiles.length === 1 ? selectedFiles[0] : null;
   const combinedFilter: Filter | undefined = useMemo(() => {
-    const filters: Filter[] = [];
-
-    // Add base filter if provided
-    if (filter) {
-      filters.push(filter);
-    }
-
-    // Add file type filter
-    if (fileTypeFilter !== "all") {
-      const typePrefix = typeMap[fileTypeFilter];
-      filters.push({
-        type: {
-          $like: `${typePrefix}%`,
-        },
-      });
-    }
-
-    // Add search filter
-    if (search) {
-      filters.push({
-        name: {
-          $like: `%${search}%`,
-        },
-      });
-    }
-
-    if (filters.length === 0) {
-      return undefined;
-    }
-
-    if (filters.length === 1) {
-      return filters[0];
-    }
-
-    return {
-      $and: filters,
-    };
+    const filters = [
+      filter,
+      createFileTypeFilter(fileTypeFilter),
+      search ? { name: { $like: `%${search}%` } } : undefined,
+    ].filter((f): f is Filter => f !== undefined);
+    return filters.length > 1 ? { $and: filters } : filters[0];
   }, [fileTypeFilter, filter, search]);
 
   const { result, isLoading, isFetching, error, reFetch } =
     useContentList<FsFile>({
       schemaName: "file",
+      select: FILE_COLUMNS,
       page,
       limit,
       filter: combinedFilter,
@@ -131,34 +90,44 @@ export function MediaLibrary({
     }
   }, [total, onTotalChange]);
 
-  const { handleUpload, handleDelete, handleRegisterURL } = useFileOperations({
-    selectionMode,
-    selectedFiles,
-    setSelectedFiles: setInternalSelectedFiles,
-    onRefetch: reFetch,
-  });
+  // An upload ends long after it started; it must add to the selection of now.
+  const latestSelection = useRef(selectedFiles);
+  useEffect(() => {
+    latestSelection.current = selectedFiles;
+  }, [selectedFiles]);
+
+  const updateSelectedFiles = useCallback(
+    (next: FsFile[] | ((prev: FsFile[]) => FsFile[])) => {
+      const files =
+        typeof next === "function" ? next(latestSelection.current) : next;
+      setInternalSelectedFiles(files);
+      onSelectedFilesChange?.(files);
+    },
+    [onSelectedFilesChange],
+  );
+
+  const { handleUpload, handleDelete, handleRegisterURL, deleteDialog } =
+    useFileOperations({
+      selectionMode,
+      setSelectedFiles: updateSelectedFiles,
+      onRefetch: reFetch,
+    });
 
   const handleFileSelect = useCallback(
     (file: FsFile) => {
       if (selectionMode === "single") {
-        const newSelection = [file];
-        setInternalSelectedFiles(newSelection);
+        updateSelectedFiles([file]);
         onFileSelect?.(file);
-        onSelectedFilesChange?.(newSelection);
-      } else {
-        const isSelected = selectedFiles.some((f) => f.id === file.id);
-        let newSelection: FsFile[];
-        if (isSelected) {
-          newSelection = selectedFiles.filter((f) => f.id !== file.id);
-        } else {
-          newSelection = [...selectedFiles, file];
-        }
-        setInternalSelectedFiles(newSelection);
-        onFileSelect?.(newSelection);
-        onSelectedFilesChange?.(newSelection);
+        return;
       }
+      const isSelected = selectedFiles.some((f) => f.id === file.id);
+      const newSelection = isSelected
+        ? selectedFiles.filter((f) => f.id !== file.id)
+        : [...selectedFiles, file];
+      updateSelectedFiles(newSelection);
+      onFileSelect?.(newSelection);
     },
-    [onFileSelect, onSelectedFilesChange, selectionMode, selectedFiles],
+    [onFileSelect, selectionMode, selectedFiles, updateSelectedFiles],
   );
 
   const handlePageChange = useCallback(
@@ -168,25 +137,34 @@ export function MediaLibrary({
     [limit, onPaginationChange],
   );
 
-  if (error) {
-    return <AlertError error={error} />;
-  }
+  // The current page can disappear, for example when its last files are deleted.
+  const lastPage = result ? Math.max(result.last_page, 1) : undefined;
+  useEffect(() => {
+    if (lastPage !== undefined && page > lastPage) handlePageChange(lastPage);
+  }, [handlePageChange, lastPage, page]);
 
-  const files = result?.items ?? [];
+  // A narrower list can have fewer pages than the current one.
+  const fromFirstPage =
+    <T,>(apply: (value: T) => void) =>
+    (value: T) => {
+      apply(value);
+      if (page !== 1) handlePageChange(1);
+    };
+
   const totalPages = result?.last_page ?? 1;
   const currentPage = result?.current_page ?? 1;
 
   const toolbar = (
     <FileToolbar
       search={search}
-      onSearchChange={setSearch}
+      onSearchChange={fromFirstPage(setSearch)}
       viewMode={viewMode}
       onViewModeChange={setViewMode}
       fileTypeFilter={fileTypeFilter}
-      onFileTypeFilterChange={setFileTypeFilter}
+      onFileTypeFilterChange={fromFirstPage(setFileTypeFilter)}
       onAddURLClick={() => setUrlDialogOpen(true)}
       sort={sort}
-      onSortChange={setSort}
+      onSortChange={fromFirstPage(setSort)}
     />
   );
 
@@ -198,35 +176,28 @@ export function MediaLibrary({
     />
   );
 
+  const files = (
+    <MediaFiles
+      files={result?.items ?? []}
+      viewMode={viewMode}
+      selectionMode={selectionMode}
+      selectedFiles={selectedFiles}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      error={error}
+      onFileSelect={handleFileSelect}
+      onFileDelete={handleDelete}
+    />
+  );
+
   if (mode === "modal") {
     return (
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_350px]">
-        <div className="flex flex-col overflow-hidden border-r">
-          <div className="flex-1 overflow-y-auto p-4">
-            {isLoading ? (
-              <div className="text-muted-foreground flex min-h-[200px] items-center justify-center gap-2">
-                <Loader2 className="size-5 animate-spin" />
-                <span className="text-sm">Loading...</span>
-              </div>
-            ) : viewMode === "grid" ? (
-              <FileGrid
-                files={files}
-                selectedFileId={selectedFile?.id}
-                onFileSelect={handleFileSelect}
-                isLoading={isFetching}
-              />
-            ) : (
-              <FileListView
-                files={files}
-                selectedFileId={selectedFile?.id}
-                onFileSelect={handleFileSelect}
-                onFileDelete={handleDelete}
-                isLoading={isFetching}
-              />
-            )}
-          </div>
+        <div className="flex flex-col overflow-hidden lg:border-r">
+          <div className="relative flex-1 overflow-y-auto p-4">{files}</div>
         </div>
 
+        <FileDeleteDialog {...deleteDialog} />
         {showDetailsSidebar && (
           <aside className="w-full flex-shrink-0 overflow-hidden border-l">
             <FileDetails
@@ -254,10 +225,11 @@ export function MediaLibrary({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {urlDialog}
+      <FileDeleteDialog {...deleteDialog} />
       <div className="p-4">{toolbar}</div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_350px]">
-        <div className="flex flex-col overflow-hidden border-r">
+        <div className="flex flex-col overflow-hidden lg:border-r">
           {showUploadOnTop && (
             <div className="flex-shrink-0 border-b p-4">
               <div className="flex flex-col gap-4">
@@ -269,41 +241,7 @@ export function MediaLibrary({
               </div>
             </div>
           )}
-          <div className="flex-1 overflow-y-auto p-4">
-            {isLoading ? (
-              <div className="text-muted-foreground flex min-h-[200px] items-center justify-center gap-2">
-                <Loader2 className="size-5 animate-spin" />
-                <span className="text-sm">Loading...</span>
-              </div>
-            ) : viewMode === "grid" ? (
-              <FileGrid
-                files={files}
-                selectedFileId={selectedFile?.id}
-                selectedFileIds={
-                  selectionMode === "multiple"
-                    ? selectedFiles.map((f) => f.id as number).filter(Boolean)
-                    : undefined
-                }
-                onFileSelect={handleFileSelect}
-                isLoading={isFetching}
-                selectionMode={selectionMode}
-              />
-            ) : (
-              <FileListView
-                files={files}
-                selectedFileId={selectedFile?.id}
-                selectedFileIds={
-                  selectionMode === "multiple"
-                    ? selectedFiles.map((f) => f.id as number).filter(Boolean)
-                    : undefined
-                }
-                onFileSelect={handleFileSelect}
-                onFileDelete={handleDelete}
-                isLoading={isFetching}
-                selectionMode={selectionMode}
-              />
-            )}
-          </div>
+          <div className="relative flex-1 overflow-y-auto p-4">{files}</div>
 
           {/* Pagination */}
           {totalPages > 1 && (
@@ -316,6 +254,19 @@ export function MediaLibrary({
             </div>
           )}
         </div>
+        {showDetailsSidebar && (
+          <aside className="border-t lg:border-t-0">
+            <FileDetails
+              file={selectedFile}
+              onDelete={handleDelete}
+              emptyText={
+                selectedFiles.length > 1
+                  ? `${selectedFiles.length} files selected`
+                  : undefined
+              }
+            />
+          </aside>
+        )}
       </div>
     </div>
   );

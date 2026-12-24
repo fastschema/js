@@ -4,6 +4,12 @@ import { BaseAuthStore } from "./base";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
+const cookieAttributes = (expires: number): Cookies.CookieAttributes => ({
+  expires,
+  sameSite: "lax",
+  secure: globalThis.location?.protocol === "https:",
+});
+
 /**
  * Whole days from now until `expires` (rounded up, min 1). Falls back to
  * `fallbackDays` when no expiry date is supplied — js-cookie expects a day count.
@@ -28,9 +34,11 @@ export class BrowserStore extends BaseAuthStore {
   private cookie = Cookies;
 
   setToken(token: string, expires?: string, key?: string): Promise<void> {
-    this.cookie.set(key ?? this.defaultKey, token, {
-      expires: daysUntil(expires, 1),
-    });
+    this.cookie.set(
+      key ?? this.defaultKey,
+      token,
+      cookieAttributes(daysUntil(expires, 1)),
+    );
     return Promise.resolve();
   }
 
@@ -45,7 +53,7 @@ export class BrowserStore extends BaseAuthStore {
 
   setRefreshToken(token: string, expires?: string, key?: string): Promise<void> {
     const refreshKey = `${key ?? this.defaultKey}_refresh`;
-    this.cookie.set(refreshKey, token, { expires: daysUntil(expires, 7) });
+    this.cookie.set(refreshKey, token, cookieAttributes(daysUntil(expires, 7)));
     return Promise.resolve();
   }
 

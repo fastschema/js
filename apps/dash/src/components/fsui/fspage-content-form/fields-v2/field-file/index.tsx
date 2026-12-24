@@ -1,4 +1,5 @@
 import {
+  FILE_COLUMNS,
   getFileTypeLabel,
   type FileTypeFilter,
   type FsFile,
@@ -44,6 +45,7 @@ export const FieldFile = ({
   const backRef = fastschema.getBackRefField(schemaDef.name, fieldDef);
   const attachedFilesQuery = useContentList<FsFile>({
     schemaName: "file",
+    select: FILE_COLUMNS,
     limit: PREVIEW_LIMIT,
     filter: backRef?.name ? { [backRef.name]: { $eq: pkValue } } : undefined,
     dummy: !isEditMode || !backRef,
@@ -194,7 +196,9 @@ export const FieldFile = ({
           ))}
 
         {isLoadingFiles ? (
-          <Loading />
+          <div className="relative min-h-24">
+            <Loading size="small" />
+          </div>
         ) : (
           displayFiles.length > 0 && (
             <div

@@ -1,8 +1,8 @@
-
 import { format } from "date-fns";
-import { Trash2, Edit, Check } from "lucide-react";
+import { Trash2, Edit, Check, ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 
+import { ButtonCopy } from "@/components/fsui/fscommon/button-copy";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -17,6 +17,7 @@ interface FileDetailsProps {
   onEdit?: (file: FsFile) => void;
   onSelect?: (file: FsFile) => void;
   showSelectButton?: boolean;
+  emptyText?: string;
   uploadComponent?: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export function FileDetails({
   onEdit,
   onSelect,
   showSelectButton = false,
+  emptyText = "Select a file to view details",
   uploadComponent,
 }: FileDetailsProps) {
   return (
@@ -43,7 +45,7 @@ export function FileDetails({
                   <img
                     src={file.url}
                     alt={file.name}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </div>
               )}
@@ -58,8 +60,8 @@ export function FileDetails({
                 <Separator />
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">File Type</span>
-                  <span className="font-medium capitalize">
-                    {file.type.split("/")[0]}
+                  <span className="text-right font-medium break-all">
+                    {file.type || "Unknown"}
                   </span>
                 </div>
                 <Separator />
@@ -78,19 +80,38 @@ export function FileDetails({
                     {formatFileSize(file.size)}
                   </span>
                 </div>
-                {isImageFile(file) && file.url && (
+                {file.url && (
                   <Fragment>
                     <Separator />
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">URL</span>
-                      <a
-                        href={file.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary text-right font-medium break-all hover:underline"
-                      >
-                        View
-                      </a>
+                      <span className="flex items-center gap-1">
+                        <Button
+                          asChild
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7"
+                        >
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink />
+                            Open
+                          </a>
+                        </Button>
+                        <ButtonCopy
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7"
+                          content={file.url}
+                        >
+                          Copy
+                        </ButtonCopy>
+                      </span>
                     </div>
                   </Fragment>
                 )}
@@ -135,7 +156,7 @@ export function FileDetails({
             </Fragment>
           ) : (
             <div className="text-muted-foreground flex flex-col items-center justify-center py-12 text-center">
-              <p>Select a file to view details</p>
+              <p>{emptyText}</p>
             </div>
           )}
         </div>

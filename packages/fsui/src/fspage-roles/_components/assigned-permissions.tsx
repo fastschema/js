@@ -13,13 +13,8 @@ import { PermissionItem } from "./permission-item";
 import { ResourcePicker } from "./resource-picker";
 
 export const AssignedRolePermissions = () => {
-  const {
-    permissions,
-    addPermission,
-    removePermission,
-    updatePermissionModifier,
-    togglePermissionExpanded,
-  } = useRoleEditContext();
+  const { permissions, addPermission, removePermission, updatePermission } =
+    useRoleEditContext();
 
   const [searchQuery, setSearchQuery] = useState("");
   const filteredPermissions = permissions.filter((p) =>
@@ -56,6 +51,7 @@ export const AssignedRolePermissions = () => {
                     size="icon-sm"
                     variant="ghost"
                     className="gap-1"
+                    aria-label="Add permissions"
                   >
                     <PlusCircleIcon className="size-4" />
                   </Button>
@@ -96,9 +92,8 @@ export const AssignedRolePermissions = () => {
                   <PermissionItem
                     key={permission.resource}
                     permission={permission}
-                    onToggleExpand={togglePermissionExpanded}
+                    onChange={updatePermission}
                     onRemove={removePermission}
-                    onModifierChange={updatePermissionModifier}
                   />
                 ))
               )}

@@ -14,9 +14,12 @@ export class FsRequestError extends Error {
   // HTTP status code when the error originates from a non-ok response.
   // Undefined for network/parse failures that never reached a response.
   public status?: number;
-  constructor(message: string, status?: number) {
+  // Seconds to wait before the next try, from the Retry-After header.
+  public retryAfter?: number;
+  constructor(message: string, status?: number, retryAfter?: number) {
     super(message);
     this.status = status;
+    this.retryAfter = retryAfter;
     this.isNetworkError = message.includes("Failed to fetch");
   }
 }

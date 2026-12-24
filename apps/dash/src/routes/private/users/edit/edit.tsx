@@ -1,6 +1,7 @@
 import {
   createLazyRoute,
   getRouteApi,
+  useNavigate,
   useRouter,
 } from "@tanstack/react-router";
 import { getErrorMessage } from "fastschema";
@@ -24,6 +25,7 @@ export const UsersEditPage = () => {
   const { fastschema } = useFastSchema();
   const router = useRouter();
   const editUserRoute = getRouteApi(usersEditRouteId);
+  const navigate = useNavigate();
   const { user, userSchema, error } = editUserRoute.useLoaderData();
 
   useSetPageInfo(
@@ -44,7 +46,13 @@ export const UsersEditPage = () => {
         actions: <ContentFormActions isEditing />,
         saveState: "saved" as const,
       }),
-      [user?.id, user?.username, user?.email, user?.created_at, user?.updated_at],
+      [
+        user?.id,
+        user?.username,
+        user?.email,
+        user?.created_at,
+        user?.updated_at,
+      ],
     ),
   );
 
@@ -59,6 +67,13 @@ export const UsersEditPage = () => {
         .request()
         .put<User>(`/content/user/${user.id}`, { data });
       markFormSaved();
+      // A new password ends all sessions of the user, also this one.
+      if (data.password && user.id === fastschema.state().authUser?.id) {
+        await fastschema.logout();
+        toast.success("Password changed. Sign in with the new password.");
+        await navigate({ to: "/login" });
+        return;
+      }
       toast.success("User updated successfully");
       await router.invalidate();
     } catch (error_) {

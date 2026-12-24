@@ -1,4 +1,4 @@
-import type { FsFile } from "fastschema";
+import type { FsFile, FsFileUploadError } from "fastschema";
 
 export function formatFileSize(bytes: number): string {
   if (bytes === 0) return "0 Bytes";
@@ -47,4 +47,16 @@ export function getFileIcon(type: string): string {
 
 export function isImageFile(file: FsFile): boolean {
   return getFileTypeCategory(file.type) === "image";
+}
+
+const MAX_LISTED_ERRORS = 5;
+
+/** One line per refused file, with the reason that the server gave. */
+export function describeUploadErrors(errors: FsFileUploadError[]): string {
+  const lines = errors
+    .slice(0, MAX_LISTED_ERRORS)
+    .map(({ name, error }) => `${name}: ${error || "The upload failed"}`);
+  const rest = errors.length - lines.length;
+  if (rest > 0) lines.push(`and ${rest} more`);
+  return lines.join("\n");
 }

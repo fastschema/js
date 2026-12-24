@@ -7,9 +7,12 @@ import {
 } from "fastschema";
 
 import { ContentEditContext } from "../fspage-content-form";
-import { CONTENT_FORM_ID } from "../fspage-content-form/use-content-form-handle";
+import { useContentFormDirty } from "../fspage-content-form/use-content-form-dirty";
+import {
+  CONTENT_FORM_ID,
+  useSyncContentFormHandle,
+} from "../fspage-content-form/use-content-form-handle";
 import { useCreateContentForm } from "../fspage-content-form/use-create-content-form";
-import { usePublishFormActions } from "../fspage-content-form/use-publish-form-actions";
 
 import { AccessRoles } from "./_components/access-roles";
 import { AccountInfo } from "./_components/account-info";
@@ -31,27 +34,29 @@ export const UserEditPage = ({
   initialData,
   onSubmit,
 }: UserEditPageProps) => {
-  const { form, pkValue, getField } = useCreateContentForm({
-    schemaDef,
-    initialData: (initialData || {
-      active: true,
-    }) as UserFormValues | undefined,
-    withFiles: true,
-    mutableFields: USER_MUTABLE_FIELDS as readonly string[],
-    zodSchema: userFormSchema,
-    onSubmit: (data) => {
-      delete data.password_confirmation;
-      if (!data.password) {
-        delete data.password;
-      }
-      onSubmit(data as UserFormValues);
-    },
-  });
+  const { form, pkValue, getField, isDirty, isSubmitting, canSubmit, reset } =
+    useCreateContentForm({
+      schemaDef,
+      initialData: (initialData || {
+        active: true,
+        provider: "local",
+      }) as UserFormValues | undefined,
+      withFiles: true,
+      mutableFields: USER_MUTABLE_FIELDS as readonly string[],
+      zodSchema: userFormSchema,
+      // The form keeps the input if the returned promise is rejected.
+      onSubmit: ({ password_confirmation: _, password, ...data }) =>
+        onSubmit((password ? { ...data, password } : data) as UserFormValues),
+    });
 
-  usePublishFormActions(
-    form as unknown as UseFormReturnOnChangeType,
-    Boolean(pkValue),
-  );
+  useSyncContentFormHandle({
+    isDirty,
+    isSubmitting,
+    canSubmit,
+    hasErrors: false,
+    reset,
+  });
+  useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
 
   return (
     <ContentEditContext.Provider
@@ -66,7 +71,8 @@ export const UserEditPage = ({
         id={CONTENT_FORM_ID}
         onSubmit={(e) => {
           e.preventDefault();
-          form.handleSubmit();
+          // The page that handles the submit has already shown the error.
+          form.handleSubmit().catch(() => undefined);
         }}
       >
         <div className="flex flex-col gap-6">

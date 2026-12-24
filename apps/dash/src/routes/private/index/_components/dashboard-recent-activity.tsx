@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -10,8 +9,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUserNames } from "@/hooks/use-user-names";
 import { cn } from "@/lib/utils";
 import { ActionBadge } from "@/routes/private/activity/activity-action-badge";
+import { actorLabel } from "@/routes/private/activity/activity-links";
 
 import { useDashboardActivity } from "./use-dashboard-activity";
 
@@ -22,18 +23,13 @@ const timeAgo = (iso?: string): string => {
   return formatDistanceToNow(date, { addSuffix: true });
 };
 
-const actorLabel = (actorType?: string, actorId?: string): string => {
-  if (actorType && actorType !== "user") return actorType;
-  if (actorId) return actorId.slice(0, 8);
-  return actorType ?? "—";
-};
-
 export const DashboardRecentActivity = ({
   className,
 }: {
   className?: string;
 }) => {
   const { items, loading, error } = useDashboardActivity(8);
+  const names = useUserNames(items.map(({ actor_id }) => actor_id));
 
   // Access is enforced at the API layer; on failure (e.g. 403) hide the widget.
   if (error) return null;
@@ -68,20 +64,17 @@ export const DashboardRecentActivity = ({
                 to="/activity"
                 className="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5"
               >
-                <span className="flex min-w-0 items-center gap-2 text-sm">
-                  <ActionBadge action={item.action} />
-                  <span className="truncate font-mono text-xs">
+                <span className="min-w-0 text-xs">
+                  <span className="block truncate font-mono">
                     {item.schema_name}
                   </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <Badge variant="outline">
-                    {actorLabel(item.actor_type, item.actor_id)}
-                  </Badge>
-                  <span className="text-muted-foreground text-xs">
-                    {timeAgo(item.created_at)}
+                  <span className="text-muted-foreground block truncate">
+                    {[actorLabel(item, names), timeAgo(item.created_at)]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                 </span>
+                <ActionBadge action={item.action} />
               </Link>
             ))}
           </div>

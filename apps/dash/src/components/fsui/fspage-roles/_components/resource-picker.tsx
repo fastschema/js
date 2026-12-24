@@ -14,6 +14,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { FsDialog } from "@/components/fsui/fscommon/dialog";
 
+import {
+  filterResources,
+  groupPermission,
+  isResourceGroup,
+} from "../resource-tree";
+
 import type { Resource } from "fastschema";
 import type { ReactNode } from "react";
 
@@ -33,18 +39,25 @@ const ResourceTreeItem = ({
   resource,
   selectedIds,
   onToggle,
+  isSearching,
+  label,
   level = 0,
   parentPath = "",
 }: {
   resource: Resource;
   selectedIds: Set<string>;
   onToggle: (id: string) => void;
+  isSearching: boolean;
+  label?: string;
   level?: number;
   parentPath?: string;
 }) => {
-  const [isOpen, setIsOpen] = useState(level < 2);
-  const isGroup = resource.group && resource.resources?.length;
+  const [isExpanded, setIsOpen] = useState(level < 2);
+  // The matches of a search would be hidden in closed groups.
+  const isOpen = isSearching || isExpanded;
+  const isGroup = isResourceGroup(resource);
   const isSelected = selectedIds.has(resource.id);
+  const groupId = groupPermission(resource);
   const isPublic = isPublicResource(resource);
   const uniqueKey = parentPath ? `${parentPath}/${resource.id}` : resource.id;
 
@@ -58,8 +71,11 @@ const ResourceTreeItem = ({
         return acc + (selectedIds.has(r.id) ? 1 : 0);
       }, 0);
     };
-    return countSelected(resource.resources || []);
-  }, [isGroup, selectedIds, resource.resources]);
+    return (
+      countSelected(resource.resources || []) +
+      (selectedIds.has(groupId) ? 1 : 0)
+    );
+  }, [groupId, isGroup, selectedIds, resource.resources]);
 
   if (isGroup) {
     return (
@@ -98,12 +114,22 @@ const ResourceTreeItem = ({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="border-border ml-4 space-y-1 border-l pl-2">
+            <ResourceTreeItem
+              resource={{ id: groupId, name: `All of ${resource.name}` }}
+              label="all, also what is added later"
+              selectedIds={selectedIds}
+              onToggle={onToggle}
+              isSearching={isSearching}
+              level={level + 1}
+              parentPath={uniqueKey}
+            />
             {resource.resources?.map((child) => (
               <ResourceTreeItem
                 key={`${uniqueKey}/${child.id}`}
                 resource={child}
                 selectedIds={selectedIds}
                 onToggle={onToggle}
+                isSearching={isSearching}
                 level={level + 1}
                 parentPath={uniqueKey}
               />
@@ -129,7 +155,9 @@ const ResourceTreeItem = ({
           className="pointer-events-none"
         />
         <Globe className="size-4 text-green-500" />
-        <span className="font-mono text-xs">{resource.id}</span>
+        <span className="min-w-0 font-mono text-xs break-all">
+          {resource.id}
+        </span>
         <span className="text-muted-foreground ml-auto text-xs">Public</span>
       </div>
     );
@@ -146,7 +174,7 @@ const ResourceTreeItem = ({
         }
       }}
       className={cn(
-        "hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none",
+        "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none",
         level > 0 && "ml-4",
         isSelected && "bg-primary/5",
       )}
@@ -156,8 +184,9 @@ const ResourceTreeItem = ({
         onCheckedChange={() => onToggle(resource.id)}
         onClick={(e) => e.stopPropagation()}
       />
-      <Shield className="size-4 text-blue-500" />
-      <span className="font-mono text-xs">{resource.id}</span>
+      <Shield className="size-4 shrink-0 text-blue-500" />
+      <span className="min-w-0 font-mono text-xs break-all">{resource.id}</span>
+      {label && <span className="text-muted-foreground text-xs">{label}</span>}
       {isSelected && <Check className="text-primary ml-auto size-4" />}
     </div>
   );
@@ -201,44 +230,14 @@ export const ResourcePicker = ({
     setSearchQuery("");
   }, [localSelected, onSelect]);
 
-  const filterTree = useCallback(
-    (rs: Resource[]): Resource[] => {
-      const alreadySelected = new Set(selectedResources);
-
-      const filterRecursive = (items: Resource[]): Resource[] => {
-        return items
-          .map((item) => {
-            if (item.group && item.resources?.length) {
-              const filteredChildren = filterRecursive(item.resources);
-              if (filteredChildren.length > 0) {
-                return { ...item, resources: filteredChildren };
-              }
-              return null;
-            }
-            if (alreadySelected.has(item.id)) {
-              return null;
-            }
-
-            if (
-              searchQuery &&
-              !item.id.toLowerCase().includes(searchQuery.toLowerCase()) &&
-              !item.name.toLowerCase().includes(searchQuery.toLowerCase())
-            ) {
-              return null;
-            }
-            return item;
-          })
-          .filter((item): item is Resource => item !== null);
-      };
-
-      return filterRecursive(rs);
-    },
-    [selectedResources, searchQuery],
-  );
-
   const filteredTree = useMemo(
-    () => filterTree(appConfig?.resources || []),
-    [appConfig?.resources, filterTree],
+    () =>
+      filterResources(
+        appConfig?.resources ?? [],
+        new Set(selectedResources),
+        searchQuery,
+      ),
+    [appConfig?.resources, searchQuery, selectedResources],
   );
 
   return (
@@ -251,6 +250,7 @@ export const ResourcePicker = ({
         <div className="flex items-center gap-2">
           <Input
             type="text"
+            aria-label="Search resources"
             placeholder="Search resources..."
             name="search_resources"
             value={searchQuery}
@@ -278,7 +278,7 @@ export const ResourcePicker = ({
       }}
     >
       <div className="flex h-full flex-col">
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 [&>[data-slot=scroll-area-viewport]>div]:block!">
           <div className="space-y-1 p-4">
             {filteredTree.length === 0 ? (
               <div className="text-muted-foreground py-8 text-center">
@@ -293,6 +293,7 @@ export const ResourcePicker = ({
                   resource={resource}
                   selectedIds={localSelected}
                   onToggle={handleToggle}
+                  isSearching={searchQuery.trim() !== ""}
                   parentPath=""
                 />
               ))

@@ -9,6 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SubmitForm, SubmitButton } from "@/components/fsui/fsform/fsform";
 
+import { loadDashboard } from "./load-dashboard";
 import { otpVerifySchema } from "./schema";
 import { cliLoginOtp } from "./cli-login-client";
 
@@ -60,7 +61,10 @@ export function LoginOtpVerifyForm({
       // Normal mode: verify and persist token via auth store
       const response = await fastschema
         .request()
-        .post<AuthData, { session_id: string; otp: string }>("/auth/otp/verify", {
+        .post<
+          AuthData,
+          { session_id: string; otp: string }
+        >("/auth/otp/verify", {
           data: { session_id: sessionId, otp: value.otp },
         });
 
@@ -84,7 +88,7 @@ export function LoginOtpVerifyForm({
       fastschema.auth().useToken(response.token);
       const user = await fastschema.auth().me();
       if (user) setAuthUser(user as User);
-      await fastschema.sync();
+      await loadDashboard(fastschema);
       onLoginSuccess?.();
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -124,9 +128,7 @@ export function LoginOtpVerifyForm({
                     placeholder="123456"
                     autoComplete="one-time-code"
                   />
-                  {isInvalid && (
-                    <FieldError errors={field.state.meta.errors} />
-                  )}
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
               );
             }}

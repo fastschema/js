@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { loginUrl } from "@/lib/dash-path";
 
 let notify: (() => void) | undefined;
 
@@ -24,6 +26,7 @@ export const notifySessionExpired = () => notify?.();
  */
 export function SessionExpiredDialog() {
   const [open, setOpen] = useState(false);
+  const signIn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     notify = () => setOpen(true);
@@ -34,18 +37,28 @@ export function SessionExpiredDialog() {
 
   return (
     <AlertDialog open={open}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          signIn.current?.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Session expired</AlertDialogTitle>
           <AlertDialogDescription>
             Your session has expired and could not be renewed. Sign in again to
-            continue. Unsaved changes stay on this page until you leave it.
+            continue on this page. Unsaved changes are lost then, so stay here
+            first if you want to copy them.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setOpen(false)}>
+            Stay on this page
+          </AlertDialogCancel>
           <AlertDialogAction
+            ref={signIn}
             onClick={() => {
-              window.location.assign("/dash/login");
+              window.location.assign(loginUrl(window.location));
             }}
           >
             Sign in again

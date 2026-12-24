@@ -1,35 +1,78 @@
 import { createLazyRoute } from "@tanstack/react-router";
 import { formatDate } from "date-fns";
+import { parseAsString, useQueryStates } from "nuqs";
 import { useMemo, useState } from "react";
 
+import { AlertError } from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
 import { Button } from "@/components/ui/button";
-import { shortenUuid } from "@/lib/utils";
+import { usePaginationSearchParams } from "@/hooks/use-list-search-params";
+import { useUserNames } from "@/hooks/use-user-names";
 
 import { ActionBadge } from "./activity-action-badge";
 import { ActivityDiffDialog } from "./activity-diff-dialog";
 import { ActivityFilterBar } from "./activity-filter-bar";
+import { ActorLink, RecordLink } from "./activity-links";
 import { useActivity } from "./use-activity";
 
-import type { ActivityFilters, ActivityRow } from "./use-activity";
+import type { ActivityFilters } from "./activity-filters";
+import type { ActivityRow } from "./use-activity";
 import type { ColumnDef } from "@tanstack/react-table";
 
 const DEFAULT_PAGE_SIZE = 20;
 
-const shortActor = (row: ActivityRow): string => {
-  if (row.actor_type && row.actor_type !== "user") return row.actor_type;
-  if (row.actor_id) return `user · ${row.actor_id.slice(0, 8)}…`;
-  return row.actor_type ?? "—";
+const NO_FILTERS = {
+  schema: null,
+  action: null,
+  actor: null,
+  from: null,
+  to: null,
+};
+
+const useFiltersInUrl = () => {
+  const [params, setParams] = useQueryStates(
+    {
+      schema: parseAsString,
+      action: parseAsString,
+      actor: parseAsString,
+      from: parseAsString,
+      to: parseAsString,
+    },
+    { history: "push" },
+  );
+  const filters = useMemo<ActivityFilters>(
+    () =>
+      Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== null),
+      ),
+    [params],
+  );
+  const setFilters = (next: ActivityFilters) => {
+    const set = Object.entries(next).filter(([, value]) => value);
+    setParams({ ...NO_FILTERS, ...Object.fromEntries(set) });
+  };
+  return [filters, setFilters] as const;
 };
 
 export const ActivityPage = () => {
-  const [filters, setFilters] = useState<ActivityFilters>({});
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [filters, setFilters] = useFiltersInUrl();
+  const [{ page, limit: pageSize }, setPagination] =
+    usePaginationSearchParams(DEFAULT_PAGE_SIZE);
   const [selected, setSelected] = useState<ActivityRow | null>(null);
 
-  const { data, loading, forbidden } = useActivity(filters, page, pageSize);
+  const { data, loading, error, forbidden, reload } = useActivity(
+    filters,
+    page,
+    pageSize,
+  );
+  const rows = data?.items ?? [];
+  const names = useUserNames([
+    filters.actor,
+    ...rows.map((row) =>
+      (row.actor_type ?? "user") === "user" ? row.actor_id : undefined,
+    ),
+  ]);
 
   useSetPageInfo({
     title: "Activity",
@@ -56,7 +99,7 @@ export const ActivityPage = () => {
 
   const applyFilters = (next: ActivityFilters) => {
     setFilters(next);
-    setPage(1);
+    setPagination({ page: 1 });
   };
 
   const columns = useMemo<ColumnDef<ActivityRow>[]>(
@@ -75,10 +118,15 @@ export const ActivityPage = () => {
       },
       {
         accessorKey: "actor_id",
-        header: "Actor",
+        header: "User",
         size: 160,
         cell: ({ row }) => (
-          <span className="whitespace-nowrap">{shortActor(row.original)}</span>
+          <span className="block truncate">
+            <ActorLink
+              row={row.original}
+              names={names}
+            />
+          </span>
         ),
       },
       {
@@ -101,14 +149,7 @@ export const ActivityPage = () => {
         accessorKey: "record_id",
         header: "Record",
         size: 150,
-        cell: ({ row }) => (
-          <span
-            className="font-mono whitespace-nowrap"
-            title={row.original.record_id}
-          >
-            {shortenUuid(row.original.record_id ?? "")}
-          </span>
-        ),
+        cell: ({ row }) => <RecordLink row={row.original} />,
       },
       {
         id: "details",
@@ -126,15 +167,15 @@ export const ActivityPage = () => {
         ),
       },
     ],
-    [],
+    [names],
   );
-
-  const rows = data?.items ?? [];
 
   return (
     <div className="grid grid-cols-1 gap-4">
       <ActivityFilterBar
+        key={JSON.stringify(filters)}
         value={filters}
+        actorName={filters.actor && names[filters.actor]}
         onApply={applyFilters}
       />
 
@@ -142,27 +183,33 @@ export const ActivityPage = () => {
         <div className="text-muted-foreground rounded-md border p-6 text-center text-sm">
           You don&apos;t have permission to view the activity log.
         </div>
+      ) : error ? (
+        <div className="flex flex-col items-start gap-3">
+          <AlertError
+            title="The activity log could not be loaded"
+            error={error}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={reload}
+          >
+            Try again
+          </Button>
+        </div>
       ) : (
         <FsTable
           data={rows}
           columns={columns}
           isLoading={loading}
           getRowId={(row) => row.id}
-          actions={{
-            left: (
-              <span className="text-muted-foreground text-sm">
-                {data ? `${data.total} entries` : ""}
-              </span>
-            ),
-          }}
           pagination={{
             totalItems: data?.total ?? 0,
             itemsPerPage: pageSize,
             currentPage: page,
-            totalPages: data?.last_page ?? 1,
+            totalPages: Math.max(data?.last_page ?? 1, 1),
             onChange: (nextPage, nextLimit) => {
-              setPage(nextPage);
-              setPageSize(nextLimit);
+              setPagination({ page: nextPage, limit: nextLimit });
             },
           }}
         />

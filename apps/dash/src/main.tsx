@@ -7,12 +7,14 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 import { initializeFieldRenderers } from "@/components/fsui/fspage-content-form/fields-v2";
+import { RouteError, RouteNotFound } from "@/components/route-messages";
 import {
   notifySessionExpired,
   SessionExpiredDialog,
 } from "@/components/session-expired-dialog";
 
 import { appBaseUrl } from "./lib/api-base-url";
+import { DASH_BASE_PATH } from "./lib/dash-path";
 import reportWebVitals from "./lib/report-web-vitals";
 import { routeTree } from "./routes/_routes";
 
@@ -24,12 +26,14 @@ const fastschema = new FastSchema(appBaseUrl, {
 initializeFieldRenderers();
 
 export const router = createRouter({
-  basepath: "/dash",
+  basepath: DASH_BASE_PATH,
   routeTree,
   context: {
     fastschema,
   },
   defaultPreload: "intent",
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: RouteNotFound,
   scrollRestoration: true,
   defaultStructuralSharing: true,
   defaultPreloadStaleTime: 0,

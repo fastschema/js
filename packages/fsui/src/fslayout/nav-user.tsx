@@ -1,11 +1,5 @@
-
 import { useFastSchema } from "fastschema/react";
-import {
-  BadgeCheck,
-  ChevronsUpDown,
-  LifeBuoy,
-  LogOut,
-} from "lucide-react";
+import { BadgeCheck, ChevronsUpDown, LifeBuoy, LogOut } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -96,13 +90,7 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem
                 className="cursor-pointer"
-                onClick={() => {
-                  // Open the signed-in user's own record in the existing
-                  // user-edit screen; skip when the id is unavailable.
-                  if (authUser?.id !== undefined) {
-                    navigate(`/users/edit?id=${authUser.id}`);
-                  }
-                }}
+                onClick={() => navigate("/account")}
               >
                 <BadgeCheck />
                 Account
@@ -130,7 +118,7 @@ export function NavUser() {
             <DropdownMenuItem
               className="cursor-pointer"
               onClick={async () => {
-                await fastschema.auth().logout();
+                await fastschema.logout();
                 navigate("/login");
               }}
             >

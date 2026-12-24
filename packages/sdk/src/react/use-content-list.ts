@@ -6,6 +6,12 @@ import { useFastSchema } from "./use-fastschema";
 
 import type { Entity, ListOptions, Pagination } from "../types";
 
+/**
+ * How many related records a list loads with each record. A relation with this
+ * many records can have more.
+ */
+export const RELATION_PREVIEW_LIMIT = 3;
+
 export const useContentList = <T extends Entity>(
   props: ListOptions & { schemaName: string; dummy?: boolean },
 ) => {
@@ -50,7 +56,7 @@ export const useContentList = <T extends Entity>(
           const { selectableCols } = fastschema.relationInfo(field);
           if (selectableCols.length > 0) {
             _select.push(...selectableCols);
-            _selectOptions[field.name] = { limit: 3 };
+            _selectOptions[field.name] = { limit: RELATION_PREVIEW_LIMIT };
           }
         }
       }
@@ -58,16 +64,25 @@ export const useContentList = <T extends Entity>(
     })();
 
     (async () => {
-      const rs = await schema.get<T>({
-        ...rest,
-        select,
-        selectOptions,
-      });
-      if (!cancelled) {
-        setContent({
-          result: rs,
-          key: fetchKey,
+      try {
+        const rs = await schema.get<T>({
+          ...rest,
+          select,
+          selectOptions,
         });
+        if (!cancelled) {
+          setContent({
+            result: rs,
+            key: fetchKey,
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setContent({
+            error: error instanceof Error ? error : new Error(String(error)),
+            key: fetchKey,
+          });
+        }
       }
     })();
 

@@ -1,13 +1,14 @@
-
 import { useFastSchema } from "fastschema/react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { describeUploadErrors } from "../utils";
+
+import type { FileDeleteDialogProps } from "../file-delete-dialog";
 import type { FsFile } from "fastschema";
 
 export interface UseFileOperationsOptions {
   selectionMode?: "single" | "multiple";
-  selectedFiles?: FsFile[];
   setSelectedFiles?: (files: FsFile[] | ((prev: FsFile[]) => FsFile[])) => void;
   onRefetch?: () => void;
 }
@@ -22,18 +23,21 @@ export interface RegisterURLInput {
 export interface UseFileOperationsReturn {
   isUploading: boolean;
   handleUpload: (files: File[]) => Promise<void>;
-  handleDelete: (file: FsFile) => Promise<void>;
+  /** Asks for a confirmation. Render FileDeleteDialog with deleteDialog. */
+  handleDelete: (files: FsFile | FsFile[]) => void;
+  deleteDialog: FileDeleteDialogProps;
   handleRegisterURL: (input: RegisterURLInput) => Promise<boolean>;
 }
 
 export function useFileOperations({
   selectionMode = "single",
-  selectedFiles = [],
   setSelectedFiles,
   onRefetch,
 }: UseFileOperationsOptions): UseFileOperationsReturn {
   const { fastschema } = useFastSchema();
   const [isUploading, setIsUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [filesToDelete, setFilesToDelete] = useState<FsFile[]>([]);
 
   const handleUpload = useCallback(
     async (files: File[]) => {
@@ -55,7 +59,11 @@ export function useFileOperations({
           }
         }
         if (uploadResult.error.length > 0) {
-          toast.error(`Failed to upload ${uploadResult.error.length} file(s)`);
+          toast.error(`Failed to upload ${uploadResult.error.length} file(s)`, {
+            description: describeUploadErrors(uploadResult.error),
+            descriptionClassName: "break-words whitespace-pre-line",
+            duration: 10_000,
+          });
         }
       } catch (error) {
         toast.error(`Upload failed: ${(error as Error).message}`);
@@ -66,36 +74,28 @@ export function useFileOperations({
     [fastschema, onRefetch, selectionMode, setSelectedFiles],
   );
 
-  const handleDelete = useCallback(
-    async (file: FsFile) => {
-      if (!file.id) {
-        return;
-      }
+  const handleDelete = useCallback((files: FsFile | FsFile[]) => {
+    setFilesToDelete(Array.isArray(files) ? files : [files]);
+  }, []);
 
-      // eslint-disable-next-line no-alert
-      if (!confirm(`Are you sure you want to delete "${file.name}"?`)) {
-        return;
-      }
-
-      const wasSelected = selectedFiles.some((f) => f.id === file.id);
-      if (wasSelected && setSelectedFiles) {
-        setSelectedFiles((prev) => prev.filter((f) => f.id !== file.id));
-      }
-
-      try {
-        await fastschema.schema("file")?.delete(file.id);
-        toast.success("File deleted successfully");
-        onRefetch?.();
-      } catch (error) {
-        // Revert optimistic update on error
-        if (wasSelected && setSelectedFiles) {
-          setSelectedFiles((prev) => [...prev, file]);
-        }
-        toast.error(`Delete failed: ${(error as Error).message}`);
-      }
-    },
-    [fastschema, onRefetch, selectedFiles, setSelectedFiles],
-  );
+  const confirmDelete = useCallback(async () => {
+    const ids = filesToDelete.flatMap(({ id }) => (id === undefined ? [] : id));
+    const isDeleted = ({ id }: FsFile) => id !== undefined && ids.includes(id);
+    setIsDeleting(true);
+    try {
+      await fastschema.file().deleteFiles(ids);
+      toast.success(`Successfully deleted ${ids.length} file(s)`);
+    } catch (error) {
+      toast.error(`Delete failed: ${(error as Error).message}`);
+    } finally {
+      // The server can fail after it deleted a part of the files, so the list
+      // is loaded again and nothing deleted stays selected in both cases.
+      setSelectedFiles?.((prev) => prev.filter((f) => !isDeleted(f)));
+      setFilesToDelete([]);
+      setIsDeleting(false);
+      onRefetch?.();
+    }
+  }, [fastschema, filesToDelete, onRefetch, setSelectedFiles]);
 
   const handleRegisterURL = useCallback(
     async (input: RegisterURLInput): Promise<boolean> => {
@@ -123,6 +123,12 @@ export function useFileOperations({
     isUploading,
     handleUpload,
     handleDelete,
+    deleteDialog: {
+      files: filesToDelete,
+      isDeleting,
+      onCancel: () => setFilesToDelete([]),
+      onConfirm: confirmDelete,
+    },
     handleRegisterURL,
   };
 }

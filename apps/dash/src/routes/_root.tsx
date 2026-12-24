@@ -11,11 +11,11 @@ import { FastSchemaContext } from "fastschema/react";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 
 import {
-  AlertError,
   Loading,
   setGlobalLinkComponent,
   setGlobalNavigateFunction,
 } from "@/components/fsui/fscommon";
+import { StartError } from "@/components/start-error";
 import { Toaster } from "@/components/ui/sonner";
 import { applyBrandDocument } from "@/lib/apply-brand-document";
 import { logger } from "@/lib/logger";
@@ -80,7 +80,7 @@ export const RootLayout = () => {
   }
 
   if (fastschema.state().error) {
-    return <AlertError error={fastschema.state().error} />;
+    return <StartError fastschema={fastschema} />;
   }
 
   logger.info("RootLayout rendering main content");

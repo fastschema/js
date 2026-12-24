@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loading } from "@/components/fsui/fscommon";
+import { AlertError, Loading } from "@/components/fsui/fscommon";
 import { FsDialog } from "@/components/fsui/fscommon/dialog";
 import {
   RelationPickerList,
@@ -59,7 +59,13 @@ export const AssignedRoleUsers = () => {
     };
   }, [roleId]);
 
-  const { result, isLoading, isFetching, reFetch } = useContentList({
+  const {
+    result,
+    isLoading,
+    isFetching,
+    error: listError,
+    reFetch,
+  } = useContentList({
     schemaName: "user",
     filter: connectedFilter,
     page: pagination.page,
@@ -162,7 +168,10 @@ export const AssignedRoleUsers = () => {
                 name="search_assigned_users"
                 placeholder="Search assigned users..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPagination((prev) => ({ ...prev, page: 1 }));
+                }}
                 className="pl-10"
               />
             </div>
@@ -212,7 +221,14 @@ export const AssignedRoleUsers = () => {
           </div>
 
           <div className={isFetching ? "pointer-events-none opacity-50" : ""}>
-            {isLoading ? (
+            {listError ? (
+              <div className="p-4">
+                <AlertError
+                  title="The users of this role could not be loaded"
+                  error={listError}
+                />
+              </div>
+            ) : isLoading ? (
               <div className="p-8">
                 <Loading />
               </div>
@@ -221,7 +237,11 @@ export const AssignedRoleUsers = () => {
                 No users assigned to this role.
               </div>
             ) : (
-              <ScrollArea className="max-h-[300px]">
+              <ScrollArea
+                // Otherwise the content grows with a long name and pushes the
+                // button out of the card.
+                className="max-h-[300px] [&>[data-slot=scroll-area-viewport]>div]:block!"
+              >
                 <div className="divide-border divide-y">
                   {users.map((user) => (
                     <UserItem

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -7,8 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { useRoleEditContext } from "../context";
 
+import { ConfirmDialog } from "./confirm-dialog";
+
 export const RoleFields = () => {
   const { form, initialData } = useRoleEditContext();
+  const [confirmingRoot, setConfirmingRoot] = useState(false);
 
   return (
     <section className="space-y-6">
@@ -92,7 +97,19 @@ export const RoleFields = () => {
                 <Switch
                   id="root"
                   checked={(field.state.value as boolean) ?? false}
-                  onCheckedChange={(checked) => field.handleChange(checked)}
+                  onCheckedChange={(checked) =>
+                    checked
+                      ? setConfirmingRoot(true)
+                      : field.handleChange(false)
+                  }
+                />
+                <ConfirmDialog
+                  open={confirmingRoot}
+                  onOpenChange={setConfirmingRoot}
+                  title="Give this role root privileges?"
+                  description="Every user with this role can read and change everything, also users, roles and schemas. The permissions of the role no longer matter. It takes effect when you save."
+                  confirmLabel="Give root privileges"
+                  onConfirm={() => field.handleChange(true)}
                 />
               </div>
             )}

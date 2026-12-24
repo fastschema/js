@@ -1,8 +1,11 @@
 import { UserMinus } from "lucide-react";
+import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+import { ConfirmDialog } from "./confirm-dialog";
 
 import type { User } from "fastschema";
 
@@ -46,13 +49,14 @@ const getAvatarColor = (userId: number | string): string => {
 };
 
 export const UserItem = ({ user, onRemove }: UserItemProps) => {
+  const [confirming, setConfirming] = useState(false);
   const displayName = getDisplayName(user);
   const initials = getInitials(user);
   const avatarColor = getAvatarColor(user.id);
 
   return (
-    <div className="hover:bg-muted/30 group flex items-center justify-between p-4 transition-colors">
-      <div className="flex items-center gap-3">
+    <div className="hover:bg-muted/30 flex items-center justify-between gap-3 p-4 transition-colors">
+      <div className="flex min-w-0 items-center gap-3">
         <Avatar className="size-9">
           {user.provider_profile_image && (
             <AvatarImage
@@ -62,12 +66,16 @@ export const UserItem = ({ user, onRemove }: UserItemProps) => {
           )}
           <AvatarFallback className={avatarColor}>{initials}</AvatarFallback>
         </Avatar>
-        <div>
-          <p className="text-sm leading-none font-medium">{displayName}</p>
-          <p className="text-muted-foreground mt-1 text-xs">{user.email}</p>
+        <div className="min-w-0">
+          <p className="truncate text-sm leading-tight font-medium">
+            {displayName}
+          </p>
+          <p className="text-muted-foreground mt-1 truncate text-xs">
+            {user.email}
+          </p>
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         {user.active !== false && (
           <Badge
             variant="secondary"
@@ -81,13 +89,22 @@ export const UserItem = ({ user, onRemove }: UserItemProps) => {
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-muted-foreground hover:text-destructive opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
-            title="Detach User"
-            onClick={() => onRemove(user.id)}
+            className="text-muted-foreground hover:text-destructive"
+            title="Remove from this role"
+            aria-label={`Remove ${displayName} from this role`}
+            onClick={() => setConfirming(true)}
           >
             <UserMinus className="size-4" />
           </Button>
         )}
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Remove ${displayName} from this role?`}
+          description="The user loses the permissions of this role at once."
+          confirmLabel="Remove"
+          onConfirm={() => onRemove?.(user.id)}
+        />
       </div>
     </div>
   );

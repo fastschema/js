@@ -122,7 +122,17 @@ export class FastSchema {
     return this._request;
   }
 
+  /** Ends the session and forgets the user and the configuration. */
+  async logout(): Promise<void> {
+    await this._auth.logout();
+    this._appState.authUser = undefined;
+    this._appState.appConfig = undefined;
+    this._appState.error = undefined;
+  }
+
   async init(): Promise<void> {
+    this._appState.error = undefined;
+
     // Auth and brand run in parallel: brand is public and needed for guests
     // too, so it must not sit behind the authenticated sync() branch.
     const authFlow = (async () => {
@@ -135,9 +145,14 @@ export class FastSchema {
       } catch (error) {
         // A 401 means the visitor is simply not signed in (guest) — an expected
         // state during init, not an error. Only surface genuine failures
-        // (network, server errors, etc.).
-        if (!(error instanceof FsRequestError) || error.status !== 401) {
+        // (network, server errors, etc.), so that the app does not mistake them
+        // for a guest or for a server without schemas.
+        if (error instanceof FsRequestError && error.status === 401) {
+          this._appState.authUser = undefined;
+        } else {
           logger.error("FastSchema init error:", error);
+          this._appState.error =
+            error instanceof Error ? error : new Error(String(error));
         }
       }
     })();

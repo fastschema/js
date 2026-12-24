@@ -48,7 +48,10 @@ export const AccessRoles = () => {
             children={(fieldApi) => {
               return (
                 <FieldRelation
-                  fieldDef={fieldRoles as RelationFieldDefinition}
+                  // A user can be saved without a role.
+                  fieldDef={
+                    { ...fieldRoles, optional: true } as RelationFieldDefinition
+                  }
                   fieldApi={fieldApi as unknown as FieldApiOnChangeType}
                 />
               );
@@ -56,7 +59,8 @@ export const AccessRoles = () => {
           />
 
           <p className="text-muted-foreground text-xs">
-            Assign permissions by selecting roles from the list.
+            Assign permissions by selecting roles from the list. A user without
+            a role has no permissions.
           </p>
         </div>
       </CardContent>
