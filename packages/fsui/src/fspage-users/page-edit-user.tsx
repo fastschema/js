@@ -53,7 +53,6 @@ export const UserEditPage = ({
     isDirty,
     isSubmitting,
     canSubmit,
-    hasErrors: false,
     reset,
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });

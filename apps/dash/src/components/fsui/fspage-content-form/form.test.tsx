@@ -79,7 +79,9 @@ const open = async (record: Entity) => {
   return view;
 };
 
-beforeAll(() => {
+beforeAll(async () => {
+  // The editor field loads this on demand, which takes seconds on a busy machine.
+  await import("@/components/fsui/fseditor");
   initializeFieldRenderers();
   globalThis.ResizeObserver ??= class {
     observe() {}
