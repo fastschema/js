@@ -15,8 +15,13 @@ import { ContentRowActions } from "../row-actions";
 import { UuidCell } from "../uuid-cell";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import type { Entity, Schema } from "fastschema";
+import type { Entity, FieldDefinition, Schema } from "fastschema";
 import type { ReactNode } from "react";
+
+/** One value in one column of the table, so the server can sort by it. */
+const isSortableField = (field: FieldDefinition) =>
+  !["relation", "file", "json", "bytes"].includes(field.type) &&
+  !field.multiple;
 
 export const useContentListColumns = <T extends Entity>({
   schemaName,
@@ -40,7 +45,14 @@ export const useContentListColumns = <T extends Entity>({
   const activeListViewSettings = populateActiveListViewSettings(definition);
 
   if (createColumns) {
-    return createColumns(schema);
+    return createColumns(schema).map((column) => {
+      const name = (column as { accessorKey?: string }).accessorKey;
+      const field = definition.fields.find((f) => f.name === name);
+      // The server sorts, and it only knows the fields of the schema.
+      return field && isSortableField(field)
+        ? column
+        : { ...column, enableSorting: false };
+    });
   }
 
   const columns: ColumnDef<T>[] = [
@@ -234,7 +246,11 @@ export const useContentListColumns = <T extends Entity>({
     }
 
     columns.push({
-      enableSorting: colSetting.sortable || isPrimary,
+      enableSorting:
+        isSortableField(fieldDef) &&
+        (colSetting.sortable ||
+          isPrimary ||
+          ["created_at", "updated_at"].includes(fieldDef.name)),
       enableHiding: !isPrimary,
       enableResizing: true,
       accessorKey: fieldDef.name,

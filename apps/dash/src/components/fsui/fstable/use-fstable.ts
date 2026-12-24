@@ -33,7 +33,19 @@ export interface UseFsTableParams<TData, TValue> {
   getRowId?: (originalRow: TData, index: number, parent?: Row<TData>) => PKType;
   onRowSelectionChange?: (selectedRowIds: Record<PKType, boolean>) => void;
   multiSelection?: boolean;
+  initialRowSelection?: Record<PKType, boolean>;
+  /**
+   * Set when the server sorts, because this table only has one page of the rows.
+   * `sort` is the API's format: `field`, or `-field` for descending.
+   */
+  sorting?: {
+    sort?: string;
+    onChange: (sort: string | undefined) => void;
+  };
 }
+
+const parseSort = (sort?: string): SortingState =>
+  sort ? [{ id: sort.replace(/^[-+]/, ""), desc: sort.startsWith("-") }] : [];
 
 export const useFsTable = <TData, TValue>({
   pagination,
@@ -42,13 +54,15 @@ export const useFsTable = <TData, TValue>({
   getRowId,
   onRowSelectionChange,
   multiSelection = true,
+  initialRowSelection = {} as Record<PKType, boolean>,
+  sorting: serverSorting,
 }: UseFsTableParams<TData, TValue>) => {
-  const [rowSelection, setRowSelection] = useState<Record<PKType, boolean>>(
-    {} as Record<PKType, boolean>,
-  );
+  const [rowSelection, setRowSelection] =
+    useState<Record<PKType, boolean>>(initialRowSelection);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [localSorting, setLocalSorting] = useState<SortingState>([]);
+  const sorting = serverSorting ? parseSort(serverSorting.sort) : localSorting;
   const { currentPage = 1, itemsPerPage = 10 } = pagination || {};
 
   const handleRowSelectionChange = (
@@ -94,7 +108,7 @@ export const useFsTable = <TData, TValue>({
     pageCount: pagination?.totalPages,
     rowCount: pagination?.totalItems,
     onRowSelectionChange: handleRowSelectionChange,
-    onSortingChange: setSorting,
+    onSortingChange: setLocalSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
@@ -104,6 +118,16 @@ export const useFsTable = <TData, TValue>({
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
   };
+
+  if (serverSorting) {
+    tableOptions.manualSorting = true;
+    tableOptions.onSortingChange = (updater) => {
+      const [next] = typeof updater === "function" ? updater(sorting) : updater;
+      serverSorting.onChange(
+        next && (next.desc ? `-${next.id}` : String(next.id)),
+      );
+    };
+  }
 
   if (manualPagination) {
     const paginationState = {
