@@ -32,6 +32,7 @@ export const SchemaFieldRow = ({
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(field.name);
   const [labelDraft, setLabelDraft] = useState(field.label || "");
+  const [isOwnLabel, setIsOwnLabel] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
 
@@ -43,6 +44,7 @@ export const SchemaFieldRow = ({
   const start = (focus: "name" | "label") => {
     setNameDraft(field.name);
     setLabelDraft(field.label || "");
+    setIsOwnLabel(field.label !== slugToTitle(field.name));
     setEditing(true);
     requestAnimationFrame(() => {
       const el = focus === "name" ? nameRef.current : labelRef.current;
@@ -67,23 +69,24 @@ export const SchemaFieldRow = ({
         ? "A field with this name already exists."
         : null;
 
+  // The label follows the name until somebody writes a label of their own.
+  const labelFor = (name: string) =>
+    isOwnLabel && labelDraft.trim() ? labelDraft.trim() : slugToTitle(name);
+
   const cancel = () => setEditing(false);
   const commit = () => {
     if (nameError) return;
     setEditing(false);
     const name = nameDraft.trim();
     // Enter in the name input commits before its blur derives the label.
-    const label = labelDraft.trim() || slugToTitle(name);
+    const label = labelFor(name);
     if (name !== field.name || label !== (field.label || "")) {
       saveField({ ...field, name, label });
     }
   };
 
-  // When leaving the name input, derive a human label if none was entered yet.
   const onNameBlur = () => {
-    if (!labelDraft.trim() && nameDraft.trim()) {
-      setLabelDraft(slugToTitle(nameDraft.trim()));
-    }
+    if (nameDraft.trim()) setLabelDraft(labelFor(nameDraft.trim()));
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -117,7 +120,10 @@ export const SchemaFieldRow = ({
         <Input
           ref={labelRef}
           value={labelDraft}
-          onChange={(e) => setLabelDraft(e.target.value)}
+          onChange={(e) => {
+            setLabelDraft(e.target.value);
+            setIsOwnLabel(true);
+          }}
           onKeyDown={onKeyDown}
           placeholder="Display label"
           aria-label="Field label"
@@ -130,6 +136,7 @@ export const SchemaFieldRow = ({
           className="size-8 cursor-pointer disabled:cursor-not-allowed"
           disabled={Boolean(nameError)}
           tooltip={nameError ?? "Save"}
+          aria-label="Save field"
           disabledTooltip={nameError ?? "Save"}
           onClick={commit}
         >
@@ -181,6 +188,7 @@ export const SchemaFieldRow = ({
             variant="ghost"
             className="size-8 cursor-pointer"
             tooltip="Field settings"
+            aria-label={`Settings of field ${field.label || field.name}`}
             onClick={() => editingFieldStore.setState({ field })}
           >
             <Pencil className="size-4" />
@@ -195,6 +203,7 @@ export const SchemaFieldRow = ({
               variant="ghost"
               className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
               tooltip="Delete field"
+              aria-label={`Delete field ${field.label || field.name}`}
             >
               <Trash2 className="size-4" />
             </ButtonTooltip>

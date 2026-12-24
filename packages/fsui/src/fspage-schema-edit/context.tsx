@@ -34,3 +34,15 @@ export const useSchemasList = () => {
 
   return context.getSchemas();
 };
+
+/** The definition the server has. Without a name, the schema is a new one. */
+export const useSavedDefinition = () => {
+  const context = useContext(SchemaEditContext);
+  if (context === null) {
+    throw new Error(
+      "useSavedDefinition must be used within a SchemaEditContext.Provider",
+    );
+  }
+
+  return context.schemaDefinition;
+};

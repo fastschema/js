@@ -37,7 +37,8 @@ export const useFieldsTab = () => {
 
   const appendFieldType = useCallback(
     (type: FieldType) => {
-      // relation/file need a target schema; open the editor rather than append.
+      // relation/file need a target schema and enum needs its values; open the
+      // editor rather than append.
       if (configuredFieldTypes.includes(type)) {
         editingFieldStore.setState({ field: { ...fieldDefaultValues, type } });
         return;

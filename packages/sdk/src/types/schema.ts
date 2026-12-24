@@ -62,15 +62,20 @@ export const REFERENCE_OPTIONS = [
 ] as const;
 
 export const fieldRelationSchema = z.object({
-  schema: z.string().min(1, "Relation schema is required"),
+  schema: z
+    .string("Relation schema is required")
+    .min(1, "Relation schema is required"),
   field: z
-    .string()
+    .string("Relation field is required")
     .min(1, "Relation field is required")
     .regex(
       FIELD_NAME_REGEX,
       "Relation field must start with a letter or underscore, using only letters, numbers, or underscores.",
     ),
-  type: z.enum([RELATION_TYPE_O2O, RELATION_TYPE_O2M, RELATION_TYPE_M2M]),
+  type: z.enum(
+    [RELATION_TYPE_O2O, RELATION_TYPE_O2M, RELATION_TYPE_M2M],
+    "Choose a relation type",
+  ),
   owner: z.boolean().optional(),
   source_column: z
     .string()
@@ -182,7 +187,7 @@ export const fieldDefinitionSchema = z
     if (field.type === "relation" && !field.relation?.type) {
       ctx.addIssue({
         code: "custom",
-        message: "Relation fields must have a relation type",
+        message: "Choose a relation type",
         path: ["relation", "type"],
       });
     }

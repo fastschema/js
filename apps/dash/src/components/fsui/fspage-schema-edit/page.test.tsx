@@ -194,7 +194,8 @@ describe("SchemaEditPage save", () => {
     save();
     await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
 
-    editField("Name", { label: "Headline" });
+    // The label followed the name, because nobody had written another one.
+    editField("Headline", { label: "Title" });
     save();
     await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2));
     expect(mocks.update.mock.calls[1][1].rename_fields).toEqual([]);
