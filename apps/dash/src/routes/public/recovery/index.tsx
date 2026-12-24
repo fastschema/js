@@ -22,6 +22,12 @@ export const activateRoute = createRoute({
   validateSearch: (search) => tokenQueryStringSchema.parse(search),
 }).lazy(() => import("./activate").then((d) => d.activateLazyRoute));
 
+export const confirmEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/confirm-email",
+  validateSearch: (search) => tokenQueryStringSchema.parse(search),
+}).lazy(() => import("./confirm-email").then((d) => d.confirmEmailLazyRoute));
+
 export const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reset-password",

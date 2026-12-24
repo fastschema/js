@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setGlobalLinkComponent } from "@/components/fsui/fscommon";
 
 import { Activate } from "./activate";
+import { ConfirmEmail } from "./confirm-email";
 import { ForgotPasswordPage } from "./forgot-password";
 import { ResetPassword } from "./reset-password";
 
@@ -32,6 +33,9 @@ vi.mock("@tanstack/react-router", async (original) => ({
 
 const activate = vi.fn();
 const resendActivationLink = vi.fn();
+const confirmEmail = vi.fn();
+const me = vi.fn();
+const setAuthUser = vi.fn();
 const recover = vi.fn();
 const recoverCheck = vi.fn();
 const resetPassword = vi.fn();
@@ -47,6 +51,8 @@ const show = (page: ReactNode) => {
       auth: () => ({
         activate,
         resendActivationLink,
+        confirmEmail,
+        me,
         recover,
         recoverCheck,
         resetPassword,
@@ -57,6 +63,7 @@ const show = (page: ReactNode) => {
           Promise.resolve({ providers: [], local: true, otp: false, recovery }),
       }),
     },
+    setAuthUser,
   } as unknown as FastSchemaContextType;
   render(
     <FastSchemaContext.Provider value={context}>
@@ -86,6 +93,9 @@ beforeEach(() => {
   recovery = "link";
   authUser = undefined;
   for (const mock of [
+    confirmEmail,
+    me,
+    setAuthUser,
     activate,
     resendActivationLink,
     navigate,
@@ -274,5 +284,51 @@ describe("activate an account", () => {
     show(<Activate />);
     expect(screen.getByText("This link does not work")).toBeDefined();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("confirm a new email address", () => {
+  test("the button changes the address, also in the menu", async () => {
+    expect.hasAssertions();
+    authUser = { email: "old@example.com" };
+    const user = { email: "new@example.com" };
+    me.mockResolvedValue(user);
+    show(<ConfirmEmail token="t1" />);
+    expect(confirmEmail).not.toHaveBeenCalled();
+    click("Confirm");
+    await screen.findByText("Your email address has changed");
+    expect(confirmEmail).toHaveBeenCalledExactlyOnceWith("t1");
+    expect(setAuthUser).toHaveBeenCalledExactlyOnceWith(user);
+  });
+
+  test("works without a session, and if the user cannot be loaded", async () => {
+    expect.hasAssertions();
+    show(<ConfirmEmail token="t1" />);
+    click("Confirm");
+    await screen.findByText("Your email address has changed");
+    expect(me).not.toHaveBeenCalled();
+    cleanup();
+
+    authUser = {};
+    me.mockRejectedValue(new Error("offline"));
+    show(<ConfirmEmail token="t1" />);
+    click("Confirm");
+    await screen.findByText("Your email address has changed");
+    expect(me).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["Invalid token", "This link does not work"],
+    ["Token expired", "This link is too old"],
+    [
+      "This email address is not available",
+      "This email address is not available",
+    ],
+  ])("the error %s", async (message, text) => {
+    expect.hasAssertions();
+    confirmEmail.mockRejectedValue(new FsRequestError(message, 400));
+    show(<ConfirmEmail token="t1" />);
+    click("Confirm");
+    await expect(screen.findByText(text)).resolves.toBeDefined();
   });
 });

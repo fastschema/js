@@ -8,6 +8,7 @@ import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 
 import { useSetPageInfo } from "@/components/fsui/fslayout";
+import { useAuthMethods } from "@/components/fsui/fspage-login/use-auth-methods";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+import { ChangeEmailDialog } from "./change-email-dialog";
 import { ChangePasswordForm } from "./change-password-form";
 
 import type { ReactNode } from "react";
@@ -25,7 +27,7 @@ import type { ReactNode } from "react";
 const accountRouteId = "/privateRoute/account" as const;
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-4">
+  <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:gap-4">
     <dt className="text-muted-foreground w-32 shrink-0 text-sm">{label}</dt>
     <dd className="min-w-0 text-sm font-medium break-words">{children}</dd>
   </div>
@@ -37,6 +39,9 @@ export const AccountPage = () => {
   const navigate = useNavigate();
   const roles = user.roles ?? [];
   const isRoot = roles.some((role) => role.root);
+  const { methods } = useAuthMethods();
+  // Without a mailer the server cannot send the link.
+  const canChangeEmail = user.provider === "local" && !!methods?.recovery;
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
 
   useSetPageInfo({
@@ -71,7 +76,14 @@ export const AccountPage = () => {
           <dl className="divide-y">
             <Row label="Username">{user.username || "Not set"}</Row>
             {fullName && <Row label="Name">{fullName}</Row>}
-            <Row label="Email">{user.email || "Not set"}</Row>
+            <Row label="Email">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 break-words">
+                  {user.email || "Not set"}
+                </span>
+                {canChangeEmail && <ChangeEmailDialog />}
+              </span>
+            </Row>
             <Row label="Roles">
               {roles.length > 0 ? (
                 <span className="flex flex-wrap gap-1">
@@ -91,7 +103,8 @@ export const AccountPage = () => {
           </dl>
           {!isRoot && (
             <p className="text-muted-foreground pb-3 text-sm">
-              An administrator can change these details.
+              An administrator can change{" "}
+              {canChangeEmail ? "the other" : "these"} details.
             </p>
           )}
         </CardContent>

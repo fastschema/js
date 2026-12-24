@@ -3,7 +3,7 @@ import { useFastSchema } from "fastschema/react";
 import { toast } from "sonner";
 import * as z from "zod";
 
-import { RecoveryForm } from "./recovery-form";
+import { TextForm } from "@/components/text-form";
 
 const newPasswordSchema = z
   .object({
@@ -23,7 +23,7 @@ export const NewPasswordForm = (
   const navigate = useNavigate();
 
   return (
-    <RecoveryForm
+    <TextForm
       schema={newPasswordSchema}
       fields={[
         {
