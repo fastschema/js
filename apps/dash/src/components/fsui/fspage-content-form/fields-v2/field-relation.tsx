@@ -18,7 +18,7 @@ import { RelationPicker } from "@/components/fsui/fspage-content-list";
 import { AlertError } from "../../fscommon";
 import { useContentEditContext, useContentEditPKValue } from "../context";
 
-import { buttonControlProps } from "./control-props";
+import { buttonControlProps, SAVED_AT_ONCE } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -44,7 +44,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const backRef = fastschema.getBackRefField(schemaDefinition.name, fieldDef);
-  const control = buttonControlProps({ fieldDef, fieldApi });
+  const description = isEditMode ? SAVED_AT_ONCE : undefined;
+  const control = buttonControlProps({ fieldDef, fieldApi }, description);
   const { primaryCol, labelCol } = fastschema.relationInfo(fieldDef);
   const [selectedEntities, setSelectedEntities] = useState<Entity[]>([]);
   const relationPickerRef = useRef<RelationPickerRef>(null);
@@ -91,7 +92,6 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
     async (entity: Entity) => {
       if (isEditMode) {
         await relationPickerRef.current?.updateRelation("$clear", [entity]);
-        query.reFetch();
         return;
       }
 
@@ -101,7 +101,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
       commitValue(newEntities);
       setSelectedEntities(newEntities);
     },
-    [isEditMode, selectedEntities, commitValue, primaryCol, query],
+    [isEditMode, selectedEntities, commitValue, primaryCol],
   );
 
   if (!backRef) {
@@ -126,6 +126,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
       fieldDef={fieldDef}
       fieldApi={fieldApi}
       hideLabel
+      description={description}
     >
       <div className={fieldLabelClassNames}>
         {fieldDef.label}
@@ -200,6 +201,8 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               schemaName={schemaDefinition.name}
               pkValue={pkValue}
               relationField={fieldDef}
+              connectedRecords={displayItems}
+              onSuccess={() => query.reFetch()}
               onClose={() => query.reFetch()}
               availableRecordsFilter={{ [backRef.name]: { $neq: pkValue } }}
               connectedRecordsFilter={{ [backRef.name]: { $eq: pkValue } }}

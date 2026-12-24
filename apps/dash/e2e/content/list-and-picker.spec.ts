@@ -187,4 +187,73 @@ test.describe("Relation picker", () => {
     await expect(page).toHaveURL(/\/edit\?id=/);
     await expect(page.getByText("(3 items)")).toBeVisible();
   });
+
+  test("a detach and a replaced record can be undone", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const target = await api.schema([{ type: "string", name: "name" }]);
+    const relation = (name: string, type: string) => ({
+      type: "relation",
+      name,
+      label: name,
+      relation: {
+        schema: target,
+        field: `${name}_of`,
+        type,
+        owner: false,
+        optional: true,
+      },
+    });
+    const owner = await api.schema([
+      { type: "string", name: "title" },
+      relation("many", "m2m"),
+      relation("single", "o2m"),
+    ]);
+    const [first, second] = await Promise.all(
+      ["first", "second"].map((name) =>
+        api.call("POST", `/content/${target}`, { name }),
+      ),
+    );
+    const { id } = await api.call("POST", `/content/${owner}`, {
+      title: "One",
+      many: [{ id: first.id }, { id: second.id }],
+      single: { id: first.id },
+    });
+    const undo = () =>
+      page.getByRole("button", { name: "Undo" }).first().click();
+
+    await page.goto(`/dash/content/${owner}/edit?id=${id}`);
+    await expect(page.getByText(/are saved at once/)).toHaveCount(2);
+    const detach = page.getByRole("button", { name: "Detach second" });
+    await detach.click();
+    await expect(page.getByText("1 record detached")).toBeVisible();
+    await expect(detach).toBeHidden();
+    await undo();
+    await expect(page.getByText("1 record attached")).toBeVisible();
+    await expect(detach).toBeVisible();
+
+    await page.getByRole("button", { name: "Manage single" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .locator('[data-slot="table-row"]', { hasText: "second" })
+      .getByRole("checkbox")
+      .click();
+    await dialog.getByRole("button", { name: "Attach" }).click();
+    await expect(page.getByText("1 record attached")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Detach second" }),
+    ).toHaveCount(2);
+    await undo();
+    await expect(
+      page.getByRole("button", { name: "Detach first" }),
+    ).toHaveCount(2);
+    const saved = await api.call(
+      "GET",
+      `/content/${owner}/${id}?select=many.name,single.name`,
+    );
+    expect(saved.single.name).toBe("first");
+    expect(saved.many).toHaveLength(2);
+  });
 });

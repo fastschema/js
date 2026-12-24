@@ -4,6 +4,9 @@ export const labelId = (name: string) => `${name}-label`;
 export const descriptionId = (name: string) => `${name}-description`;
 export const errorId = (name: string) => `${name}-error`;
 
+/** Relations and files of an existing record do not wait for Update. */
+export const SAVED_AT_ONCE = "Changes to this field are saved at once.";
+
 /**
  * The attributes that tie the control of a field to its label, its help text and
  * its error. The form also uses the id to focus a field that needs attention.

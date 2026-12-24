@@ -9,7 +9,7 @@ import {
   SettingsIcon,
   SquareDashedMousePointerIcon,
 } from "lucide-react";
-import { forwardRef, useImperativeHandle } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -20,11 +20,18 @@ import { FsDialog } from "@/components/fsui/fscommon/dialog";
 import { AlertError } from "../fscommon";
 
 import { RelationPickerList } from "./relation-picker-list";
+import { undoOf } from "./relation-undo";
+
+import type { Entity } from "fastschema";
 
 export const RelationPicker = forwardRef<
   RelationPickerRef,
-  RelationPickerProps
->((props, ref) => {
+  RelationPickerProps & {
+    /** The records that are connected now, to go back to them with Undo. */
+    connectedRecords?: Entity[];
+  }
+>(({ connectedRecords = [], ...props }, ref) => {
+  const update = useRef<RelationPickerRef["updateRelation"]>(null);
   const {
     open,
     schema,
@@ -45,14 +52,35 @@ export const RelationPicker = forwardRef<
     setDetachableItems,
     setAttachableItems,
   } = useRelationContentPicker({
+    ...props,
     onSuccess: (action, items) => {
-      toast.success(`Successfully ${action}ed ${items.length} item(s)`);
+      const undo = undoOf(
+        action,
+        items,
+        props.relationField.relation,
+        connectedRecords,
+      );
+      toast.success(
+        `${items.length} ${items.length === 1 ? "record" : "records"} ${action}ed`,
+        undo && {
+          action: {
+            label: "Undo",
+            onClick: () => void update.current?.(undo.operation, undo.items),
+          },
+        },
+      );
+      props.onSuccess?.(action, items);
     },
     onError: (action, error) => {
       toast.error(`Failed to ${action} items: ${error.message}`);
+      props.onError?.(action, error);
     },
-    ...props,
   });
+
+  // The toast outlives the render it was made in.
+  useEffect(() => {
+    update.current = updateRelation;
+  }, [updateRelation]);
 
   // Expose updateRelation to parent via ref
   useImperativeHandle(
