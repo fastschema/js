@@ -201,6 +201,14 @@ describe("ContentList table", () => {
     expect(screen.getByText(/^a < b\s+and c > d$/)).toBeTruthy();
   });
 
+  test("says that a number too large for JavaScript is rounded", () => {
+    mocks.query.mockReturnValue(
+      page({ items: [{ id: "1", name: "one", views: 2 ** 60 }] }),
+    );
+    render(list());
+    expect(screen.getByText(`about ${2 ** 60}`)).toBeTruthy();
+  });
+
   test("shows a boolean as a word for screen readers", () => {
     render(list());
     expect(screen.getByRole("cell", { name: "Yes" })).toBeTruthy();

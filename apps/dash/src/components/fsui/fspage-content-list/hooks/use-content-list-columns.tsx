@@ -1,4 +1,4 @@
-import { isRelationField } from "fastschema";
+import { isRelationField, isUnsafeNumber } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 
 import { Badge } from "@/components/ui/badge";
@@ -118,7 +118,9 @@ export const useContentListColumns = <T extends Entity>({
       const display =
         value !== null && typeof value === "object"
           ? JSON.stringify(value)
-          : value;
+          : isUnsafeNumber(value) && !fieldDef.type.startsWith("float")
+            ? `about ${value as number}`
+            : value;
       return (
         <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
           {toPlainText(display) as ReactNode}
