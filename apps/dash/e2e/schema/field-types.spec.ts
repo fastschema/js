@@ -127,7 +127,7 @@ test.describe('Schema Field Types', () => {
   test('should remove field from schema', async () => {
     await addField('Short text', 'removable_field', 'Removable');
     await row('Removable').getByRole('button', { name: 'Delete field' }).click();
-    await page.getByRole('button', { name: 'Yes' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Removable')).toHaveCount(0);
   });
 

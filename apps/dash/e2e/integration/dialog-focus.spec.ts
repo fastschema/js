@@ -45,7 +45,7 @@ test.describe("Focus after a dialog closes", () => {
     const remove = page.getByRole("button", { name: "Delete field" }).first();
     await remove.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: "No" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(remove).toBeFocused();
   });

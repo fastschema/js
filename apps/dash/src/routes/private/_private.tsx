@@ -1,19 +1,10 @@
-import {
-  Block,
-  createRoute,
-  Outlet,
-  useLocation,
-} from "@tanstack/react-router";
+import { createRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { Fragment } from "react/jsx-runtime";
 
 import { BrandLogo } from "@/components/fsui/fscommon";
-import {
-  AppSidebar,
-  usePageInfo,
-  AppLayout,
-  useAppLayoutState,
-} from "@/components/fsui/fslayout";
+import { AppSidebar, AppLayout } from "@/components/fsui/fslayout";
+import { LeaveGuard } from "@/components/leave-guard";
 import { RequireAuth } from "@/hooks/use-require-auth";
 import { logger } from "@/lib/logger";
 
@@ -43,33 +34,6 @@ export const Sidebar = () => {
   );
 };
 
-export const PageBlocker = () => {
-  const { hasUnsavedChanges } = usePageInfo();
-
-  return (
-    <Block
-      enableBeforeUnload={!!hasUnsavedChanges}
-      shouldBlockFn={() => {
-        // Read the flag straight from the store, not this render's closure. A
-        // form that clears its dirty state and immediately navigates (create ->
-        // the new record's edit page) does both in one tick, before React can
-        // re-render this component; a stale closure would still block the
-        // intended redirect and pop a spurious confirm.
-        const dirty =
-          useAppLayoutState.getState().pageInfo.hasUnsavedChanges;
-        if (!dirty) {
-          return false;
-        }
-
-        // Router blocking is synchronous: shouldBlockFn must return a boolean
-        // now, so an async dialog (PopConfirm) cannot replace the native prompt.
-        // eslint-disable-next-line no-alert
-        return !confirm("Changes you made may not be saved.");
-      }}
-    />
-  );
-};
-
 export const PrivateRouteLayout = () => {
   logger.info("PrivateRouteLayout rendering");
   const { fastschema } = useFastSchema();
@@ -80,7 +44,7 @@ export const PrivateRouteLayout = () => {
           Sidebar={Sidebar}
           appName={fastschema.brand().name}
         >
-          <PageBlocker />
+          <LeaveGuard />
           <Outlet />
         </AppLayout>
       </Fragment>

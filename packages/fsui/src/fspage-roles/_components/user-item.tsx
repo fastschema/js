@@ -3,9 +3,8 @@ import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
-
-import { ConfirmDialog } from "./confirm-dialog";
 
 import type { User } from "fastschema";
 
