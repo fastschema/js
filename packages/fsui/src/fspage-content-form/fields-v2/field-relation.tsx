@@ -155,12 +155,12 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
                   <Badge
                     key={String(key)}
                     variant="secondary"
-                    className="max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="max-w-full gap-1"
                   >
-                    {String(label)}
+                    <span className="truncate">{String(label)}</span>
                     <button
                       type="button"
-                      className="hover:bg-muted-foreground/20 -mr-1 rounded-full p-0.5"
+                      className="hover:bg-muted-foreground/20 -mr-1 shrink-0 rounded-full p-0.5"
                       onClick={() => handleRemoveItem(item)}
                       aria-label={`Detach ${label}`}
                     >
@@ -175,12 +175,12 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
                   <Badge
                     key={e[primaryCol] as PKType}
                     variant="secondary"
-                    className="max-w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="max-w-full gap-1"
                   >
-                    {String(label)}
+                    <span className="truncate">{String(label)}</span>
                     <button
                       type="button"
-                      className="hover:bg-muted-foreground/20 -mr-1 rounded-full p-0.5"
+                      className="hover:bg-muted-foreground/20 -mr-1 shrink-0 rounded-full p-0.5"
                       onClick={() => handleRemoveItem(e)}
                       aria-label={`Remove ${label}`}
                     >
