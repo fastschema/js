@@ -164,7 +164,8 @@ export const RoleEditProvider = ({
         id={CONTENT_FORM_ID}
         onSubmit={(e) => {
           e.preventDefault();
-          form.handleSubmit();
+          // The page that handles the submit has already shown the error.
+          form.handleSubmit().catch(() => undefined);
         }}
       >
         {/* Mounted so that a change of the list runs the form validator. */}

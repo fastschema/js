@@ -13,7 +13,7 @@ import type { FieldApiOnChangeType } from "../../fsform/fsform";
 import type { FieldDefinition as FD } from "fastschema";
 
 export const AccountInfo = () => {
-  const { form, schemaDef } = useContentEditContext();
+  const { form, schemaDef, pkValue } = useContentEditContext();
   const formErrors = useStore(form.store, (state) => state.errors);
   const passwordField = getSchemaField(schemaDef, "password");
   const passwordConfirmField = {
@@ -54,6 +54,17 @@ export const AccountInfo = () => {
 
           <form.Field
             name="password"
+            listeners={{
+              // Untouched fields show no error, and Update would be disabled
+              // without a visible reason.
+              onBlur: ({ value }) => {
+                if (!value) return;
+                form.setFieldMeta("password_confirmation", (meta) => ({
+                  ...meta,
+                  isTouched: true,
+                }));
+              },
+            }}
             children={(field) => (
               <FieldRenderer
                 fieldDef={passwordField as FD}
@@ -75,6 +86,12 @@ export const AccountInfo = () => {
               );
             }}
           />
+          {pkValue && (
+            <p className="text-muted-foreground text-xs md:col-span-2">
+              Leave the password empty to keep it. A new password ends all
+              sessions of this user.
+            </p>
+          )}
         </CardContent>
       </Card>
     </section>
