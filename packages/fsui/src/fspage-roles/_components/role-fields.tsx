@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/fsui/fscommon";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -8,8 +9,6 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 import { useRoleEditContext } from "../context";
-
-import { ConfirmDialog } from "./confirm-dialog";
 
 export const RoleFields = () => {
   const { form, initialData } = useRoleEditContext();

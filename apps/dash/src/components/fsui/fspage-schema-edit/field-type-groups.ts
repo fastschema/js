@@ -11,8 +11,8 @@ type FieldTypeGroup = {
  * Field types arranged into the palette's labelled groups. The order here is the
  * order shown in the "Field Types" palette (two-column grid per group). Scalar
  * types append a field on click; `relation`/`file` need target-schema
- * configuration, so their click opens the field editor dialog pre-set to that
- * type instead of appending a blank field.
+ * configuration and `enum` needs its values, so their click opens the field
+ * editor dialog pre-set to that type instead of appending a blank field.
  */
 export const fieldTypeGroups: FieldTypeGroup[] = [
   // Quick access to the most-used types; these intentionally repeat below.
@@ -43,4 +43,8 @@ export const fieldTypeGroups: FieldTypeGroup[] = [
   { label: "Advanced", types: ["relation", "file", "json", "uuid", "time", "bytes"] },
 ];
 
-export const configuredFieldTypes: FieldType[] = ["relation", "file"];
+export const configuredFieldTypes: FieldType[] = [
+  "relation",
+  "file",
+  "enum",
+];

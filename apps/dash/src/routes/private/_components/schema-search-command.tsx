@@ -150,6 +150,11 @@ export const SchemaSearchCommand = ({
       // mx-2 matches the logo button's horizontal padding so the input's left
       // edge lines up with the logo content (header p-2 + button p-2).
       className={cn("relative", iconMode ? "flex justify-center" : "mx-2")}
+      onBlur={(event) => {
+        // A click in the list has no related target and must not close it.
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next)) setOpen(false);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           setOpen(false);

@@ -5,6 +5,7 @@ import {
   isUserProvidedPrimaryOnCreate,
 } from "../helpers";
 
+import { InvalidJson } from "./json";
 import {
   applyIntegerConstraints,
   defaultSchemaGeneratorOptions,
@@ -13,8 +14,17 @@ import {
 
 import type { FieldDefinition, FieldType, SchemaDefinition } from "../types";
 
+export * from "./json";
 export * from "./utils";
 export * from "./value";
+
+/** An empty number input is a missing value, not a value of a wrong type. */
+const numberError =
+  (messages: NonNullable<SchemaGeneratorOptions["messages"]>) =>
+  (issue: { input?: unknown }) =>
+    issue.input === null || issue.input === undefined
+      ? (messages.required ?? "This field is required")
+      : (messages.invalidType ?? "Must be a number");
 
 export function createBaseFieldZodSchema(
   field: FieldDefinition,
@@ -61,7 +71,7 @@ export function createBaseFieldZodSchema(
     case "uint32":
     case "uint64": {
       const intSchema = z.number({
-        error: messages.invalidType ?? "Must be a number",
+        error: numberError(messages),
       });
 
       return applyIntegerConstraints(type, intSchema);
@@ -70,7 +80,7 @@ export function createBaseFieldZodSchema(
     case "float32":
     case "float64": {
       return z.number({
-        error: messages.invalidType ?? "Must be a number",
+        error: numberError(messages),
       });
     }
 
@@ -87,21 +97,11 @@ export function createBaseFieldZodSchema(
     }
 
     case "json": {
-      return z.any().refine(
-        (val) => {
-          if (val === undefined || val === null) return true;
-          try {
-            if (typeof val === "object") return true;
-            if (typeof val === "string") {
-              JSON.parse(val);
-            }
-            return true;
-          } catch {
-            return false;
-          }
-        },
-        { message: messages.invalidJson ?? "Invalid JSON format" },
-      );
+      return z.any().superRefine((value, ctx) => {
+        if (value instanceof InvalidJson) {
+          ctx.addIssue({ code: "custom", message: value.message });
+        }
+      });
     }
 
     case "bytes": {

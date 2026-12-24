@@ -46,7 +46,10 @@ export function FsTablePagination<TData>({
                 table.setPageSize(Number(value));
               }}
             >
-              <SelectTrigger className="h-8 w-20 cursor-pointer">
+              <SelectTrigger
+                aria-label="Rows per page"
+                className="h-8 w-20 cursor-pointer"
+              >
                 <SelectValue
                   placeholder={table.getState().pagination.pageSize}
                 />

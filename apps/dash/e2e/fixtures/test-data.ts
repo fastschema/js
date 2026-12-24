@@ -1,11 +1,4 @@
-import { request } from "@playwright/test";
-
-const apiBase = process.env.VITE_BASE_API_URL ?? "http://localhost:8000";
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
-  "base64",
-);
+import { createAdminApi } from "./api";
 
 const field = (name: string, type: string, extra: object = {}) => ({
   name,
@@ -69,58 +62,31 @@ const RECORD_COUNT: Record<string, number> = {
   product: 12,
 };
 
-/** Calls the API as the admin, with a session apart from the browser's. */
-export async function connectAdmin() {
-  const ctx = await request.newContext({ baseURL: apiBase });
-  const login = await ctx.post("/api/auth/local/login", {
-    data: { login: "admin", password: "123" },
-  });
-  if (!login.ok()) throw new Error(`login: ${login.status()}`);
-  const headers = {
-    Authorization: `Bearer ${(await login.json()).data.token}`,
-  };
-
-  return {
-    send: async (method: string, path: string, data?: object) => {
-      const res = await ctx.fetch(`/api${path}`, { method, headers, data });
-      if (!res.ok()) {
-        throw new Error(`${method} ${path}: ${await res.text()}`);
-      }
-      return (await res.json()).data;
-    },
-    uploadPixel: async (name: string) => {
-      const res = await ctx.post("/api/file/upload", {
-        headers,
-        multipart: { file: { name, mimeType: "image/png", buffer: PIXEL } },
-      });
-      if (!res.ok()) throw new Error(`upload: ${await res.text()}`);
-    },
-    close: () => ctx.dispose(),
-  };
-}
-
 /** Adds what is missing and never changes data that is already there. */
 export async function ensureTestData(): Promise<void> {
-  const { send, uploadPixel, close } = await connectAdmin();
+  const { call, uploadPixel, dispose } = await createAdminApi();
   try {
     const existing = new Set(
-      (await send("GET", "/schema")).map((s: { name: string }) => s.name),
+      (await call<{ name: string }[]>("GET", "/schema")).map((s) => s.name),
     );
     for (const schema of SCHEMAS) {
-      if (!existing.has(schema.name)) await send("POST", "/schema", schema);
+      if (!existing.has(schema.name)) await call("POST", "/schema", schema);
 
-      const { total } = await send("GET", `/content/${schema.name}?limit=1`);
+      const { total } = await call<{ total: number }>(
+        "GET",
+        `/content/${schema.name}?limit=1`,
+      );
       for (let n = total; n < RECORD_COUNT[schema.name]; n++) {
-        await send(
+        await call(
           "POST",
           `/content/${schema.name}`,
           newRecord[schema.name](n),
         );
       }
     }
-    const files = await send("GET", "/content/file?limit=1");
+    const files = await call<{ total: number }>("GET", "/content/file?limit=1");
     if (files.total === 0) await uploadPixel("pixel.png");
   } finally {
-    await close();
+    await dispose();
   }
 }

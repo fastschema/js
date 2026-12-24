@@ -3,12 +3,7 @@ import { useState } from "react";
 
 import { getGlobalNavigateFunction } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import type { DashboardStats } from "./use-dashboard-stats";
 
@@ -42,7 +37,7 @@ const buildSteps = (stats: DashboardStats): ChecklistStep[] => {
       url: firstSchema ? `/content/${firstSchema}/create` : "/schemas/new",
     },
     {
-      label: "Invite a teammate",
+      label: "Add another user",
       done: stats.totalUsers > 1,
       url: "/users/create",
     },

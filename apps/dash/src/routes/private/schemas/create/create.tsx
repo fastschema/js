@@ -1,13 +1,10 @@
 import { createLazyRoute, useNavigate } from "@tanstack/react-router";
 import { schemaDefinitionDefaultValues } from "fastschema";
 import { useFastSchema } from "fastschema/react";
+import { useState } from "react";
 import { toast } from "sonner";
 
-import {
-  PageHeaderMeta,
-  setPageInfo,
-  useSetPageInfo,
-} from "@/components/fsui/fslayout";
+import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
 
 export const SchemaCreateRouteId = "/privateRoute/schemas/new";
@@ -15,9 +12,11 @@ export const SchemasCreatePage = () => {
   const { fastschema } = useFastSchema();
   const { appConfig } = fastschema.state();
   const navigate = useNavigate();
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const title = `Create Schema`;
-  const pageInfo = {
+  useSetPageInfo({
     title,
+    hasUnsavedChanges,
     metaItems: (
       <PageHeaderMeta>
         <span>New schema</span>
@@ -31,21 +30,14 @@ export const SchemasCreatePage = () => {
         href: `/schemas/create`,
       },
     ],
-  };
-  useSetPageInfo(pageInfo);
+  });
 
   return (
     <SchemaEditPage
       initialDefinition={schemaDefinitionDefaultValues}
       getSchemas={() => appConfig?.schemas ?? []}
-      onValuesChange={({ hasChanges }) => {
-        setPageInfo({
-          ...pageInfo,
-          hasUnsavedChanges: hasChanges,
-        });
-      }}
+      onValuesChange={({ hasChanges }) => setHasUnsavedChanges(!!hasChanges)}
       onSaved={({ definition }) => {
-        setPageInfo({ ...pageInfo, hasUnsavedChanges: false });
         toast.success(`Schema ${definition.name} saved successfully`);
         setTimeout(() => {
           navigate({ to: `/schemas/edit?schema=${definition.name}` });

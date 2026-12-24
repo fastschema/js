@@ -32,6 +32,7 @@ export interface FilterRowProps {
   onChange: (condition: FilterCondition) => void;
   onRemove: () => void;
   isFirst: boolean;
+  error?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -45,6 +46,7 @@ export function FilterRow({
   onChange,
   onRemove,
   isFirst,
+  error,
   disabled = false,
   className,
 }: FilterRowProps) {
@@ -130,6 +132,7 @@ export function FilterRow({
     <div
       className={cn(
         "bg-muted/30 flex items-center gap-2 rounded-md border p-2",
+        error && "border-destructive",
         className,
       )}
     >
@@ -205,6 +208,14 @@ export function FilterRow({
               Select a field first
             </span>
           </div>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="text-destructive mt-1 text-xs"
+          >
+            {error}
+          </p>
         )}
       </div>
 

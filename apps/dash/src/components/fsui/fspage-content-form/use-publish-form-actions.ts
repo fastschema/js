@@ -42,7 +42,6 @@ export const usePublishFormActions = (
     isDirty,
     isSubmitting,
     canSubmit,
-    hasErrors: false,
     reset: () => form.reset(loadedValues.current as never),
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing });

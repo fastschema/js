@@ -1,11 +1,16 @@
-import { createLazyRoute, getRouteApi } from "@tanstack/react-router";
+import {
+  createLazyRoute,
+  getRouteApi,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
 import {
   PageHeaderMeta,
-  setPageInfo,
+  patchPageInfo,
   useSetPageInfo,
 } from "@/components/fsui/fslayout";
 import { SchemaEditPage } from "@/components/fsui/fspage-schema-edit";
@@ -18,10 +23,13 @@ export const SchemasEditPage = () => {
   const schemaDefinition = appConfig?.schemas.find(
     (s) => s.name === schemaName,
   );
+  const navigate = useNavigate();
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const title = `Edit Schema ${slugToTitle(schemaName)}`;
   const fieldCount = schemaDefinition?.fields.length ?? 0;
-  const pageInfo = {
+  useSetPageInfo({
     title,
+    hasUnsavedChanges,
     metaItems: (
       <PageHeaderMeta>
         <span>{schemaName}</span>
@@ -37,8 +45,7 @@ export const SchemasEditPage = () => {
         href: `/schemas/edit?schema=${schemaName}`,
       },
     ],
-  };
-  useSetPageInfo(pageInfo);
+  });
 
   if (!schemaDefinition) {
     return <AlertError error={new Error(`Schema ${schemaName} not found`)} />;
@@ -46,17 +53,22 @@ export const SchemasEditPage = () => {
 
   return (
     <SchemaEditPage
+      key={schemaName}
       initialDefinition={schemaDefinition}
       getSchemas={() => appConfig?.schemas ?? []}
-      onValuesChange={({ hasChanges }) => {
-        setPageInfo({
-          ...pageInfo,
-          hasUnsavedChanges: hasChanges,
-        });
-      }}
+      onValuesChange={({ hasChanges }) => setHasUnsavedChanges(!!hasChanges)}
       onSaved={({ definition }) => {
-        setPageInfo({ ...pageInfo, hasUnsavedChanges: false });
         toast.success(`Schema ${definition.name} saved successfully`);
+        if (definition.name !== schemaName) {
+          // The old name is gone. Clear the flag first, or the page asks about
+          // unsaved changes on the way to the new address.
+          patchPageInfo({ hasUnsavedChanges: false });
+          void navigate({
+            to: "/schemas/edit",
+            search: { schema: definition.name },
+            replace: true,
+          });
+        }
       }}
     />
   );

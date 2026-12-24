@@ -25,6 +25,8 @@ import { FilterRow } from "./filter-row";
 export interface FilterGroupComponentProps {
   group: FilterGroup;
   fieldOptions: FieldOption[];
+  /** Messages for incomplete conditions, by condition ID. */
+  errors?: Record<string, string>;
   depth?: number;
   onChange: (group: FilterGroup) => void;
   onRemove?: () => void;
@@ -36,6 +38,7 @@ export interface FilterGroupComponentProps {
 export function FilterGroupComponent({
   group,
   fieldOptions,
+  errors,
   depth = 0,
   onChange,
   onRemove,
@@ -164,6 +167,7 @@ export function FilterGroupComponent({
                 key={item.id}
                 condition={item}
                 fieldOptions={fieldOptions}
+                error={errors?.[item.id]}
                 showLogicalOperator={!isNested && index > 0}
                 logicalOperator={group.logicalOperator}
                 onLogicalOperatorChange={
@@ -183,6 +187,7 @@ export function FilterGroupComponent({
                 key={item.id}
                 group={item}
                 fieldOptions={fieldOptions}
+                errors={errors}
                 depth={depth + 1}
                 onChange={(updated) => handleUpdateGroup(index, updated)}
                 onRemove={() => handleRemove(index)}

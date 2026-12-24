@@ -17,6 +17,7 @@ import { Loading } from "@/components/fsui/fscommon";
 import { FilePickerModal } from "@/components/fsui/fsmedia";
 
 import { useContentEditContext, useContentEditPKValue } from "../../context";
+import { buttonControlProps, SAVED_AT_ONCE } from "../control-props";
 import { FieldWrapper } from "../field-wrapper";
 
 import { FilePreview } from "./preview";
@@ -92,16 +93,25 @@ export const FieldFile = ({
   const handleRemove = useCallback(
     async (file: FsFile) => {
       if (isEditMode) {
+        const update = async (operation: "$add" | "$clear") => {
+          await fastschema.schema(schemaDef.name)?.update(pkValue as PKType, {
+            [fieldDef.name]: { [operation]: [{ id: file.id }] },
+          });
+          attachedFilesQuery.reFetch();
+        };
+        const undo = () =>
+          update("$add").then(
+            () => toast.success("File attached"),
+            (error: Error) =>
+              toast.error(`Failed to attach file: ${error.message}`),
+          );
+
         setIsRemoving(true);
         try {
-          const schema = fastschema.schema(schemaDef.name);
-          await schema?.update(pkValue as PKType, {
-            [fieldDef.name]: {
-              $clear: [{ id: file.id }],
-            },
+          await update("$clear");
+          toast.success("File detached", {
+            action: { label: "Undo", onClick: () => void undo() },
           });
-          toast.success("File detached successfully");
-          attachedFilesQuery.reFetch();
         } catch (error_) {
           toast.error(`Failed to detach file: ${(error_ as Error).message}`);
         } finally {
@@ -130,6 +140,8 @@ export const FieldFile = ({
     ],
   );
 
+  const description = isEditMode ? SAVED_AT_ONCE : undefined;
+  const control = buttonControlProps({ fieldDef, fieldApi }, description);
   const isLoadingFiles = isEditMode && attachedFilesQuery.isLoading;
 
   return (
@@ -137,6 +149,7 @@ export const FieldFile = ({
       fieldDef={fieldDef}
       fieldApi={fieldApi}
       hideLabel
+      description={description}
     >
       <FieldLabel asChild>
         <span className="flex items-center gap-1">
@@ -163,6 +176,7 @@ export const FieldFile = ({
         {!displayFiles?.length &&
           (variant === "dropzone" ? (
             <button
+              {...control}
               type="button"
               onClick={() => setModalOpen(true)}
               disabled={isLoadingFiles}
@@ -182,6 +196,7 @@ export const FieldFile = ({
             </button>
           ) : (
             <Button
+              {...control}
               type="button"
               variant="outline"
               onClick={() => setModalOpen(true)}

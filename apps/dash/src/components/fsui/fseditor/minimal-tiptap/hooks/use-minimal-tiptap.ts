@@ -1,4 +1,5 @@
 import * as React from "react";
+import type { AriaAttributes } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Content, UseEditorOptions } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -29,6 +30,8 @@ export interface UseMinimalTiptapEditorProps extends UseEditorOptions {
   onUpdate?: (content: Content) => void;
   onBlur?: (content: Content) => void;
   uploader?: (file: File) => Promise<string>;
+  /** Attributes of the element that holds the text, such as its label. */
+  contentProps?: AriaAttributes & { id?: string };
 }
 
 async function fakeuploader(file: File): Promise<string> {
@@ -49,6 +52,8 @@ export const createExtensions = ({
 }: {
   placeholder: string;
   uploader?: (file: File) => Promise<string>;
+  /** Attributes of the element that holds the text, such as its label. */
+  contentProps?: AriaAttributes & { id?: string };
 }) => [
   StarterKit.configure({
     blockquote: { HTMLAttributes: { class: "block-node" } },

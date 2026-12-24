@@ -36,11 +36,8 @@ const validateCondition = (
     return { id, message: "Please select an operator" };
   }
 
-  // Validate field exists
+  // A path that is not in the list, like "category.views", was typed by hand
   const field = fields.find((f) => f.value === fieldPath);
-  if (!field) {
-    return { id, message: "Invalid field selected" };
-  }
 
   // $null operator doesn't need a value validation (it's a boolean)
   if (operator === "$null") {
@@ -83,7 +80,7 @@ const validateCondition = (
   }
 
   // Type-specific validation
-  const fieldType = field.type;
+  const fieldType = field?.type ?? "";
   const integerTypes = [
     "int",
     "int8",

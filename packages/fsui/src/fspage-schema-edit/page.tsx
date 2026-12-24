@@ -1,6 +1,6 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { dequal as deepEqual } from "dequal/lite";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   logger,
   schemaDefinitionSchema,
@@ -68,6 +68,10 @@ const cleanupSchemaSettings = (
   return definition;
 };
 
+/** The definition with all settings the editor needs. The given one is not changed. */
+const prepareDefinition = (definition: SchemaDefinition) =>
+  cleanupSchemaSettings(ensureSchemaDefinition(structuredClone(definition)));
+
 /**
  * Describes the first problem of a schema that cannot be saved, naming the
  * field it belongs to.
@@ -99,6 +103,10 @@ export const SchemaEditPage = ({
   onSaved?: (props: { definition: SchemaDefinition; schema: Schema }) => void;
 }) => {
   const { fastschema } = useFastSchema();
+  // The definition the server has, as far as this page knows. A ref, because the
+  // form needs the new one in the same step in which it is reset.
+  const saved = useRef<SchemaDefinition>(null as never);
+  saved.current ??= prepareDefinition(initialDefinition);
 
   // Reset the transient auto-pick flag when (re)loading a schema so existing
   // label choices are respected and never auto-overridden.
@@ -108,21 +116,28 @@ export const SchemaEditPage = ({
 
   const onSubmit = async ({
     value: rawDefinition,
+    formApi,
   }: {
     value: SchemaDefinition;
+    formApi: { reset: (values: SchemaDefinition) => void };
   }) => {
-    const definition = cleanupSchemaSettings(rawDefinition);
+    const definition = cleanupSchemaSettings(structuredClone(rawDefinition));
+    const name = saved.current.name;
     const rename_fields: RenameItem[] = definition.fields
       .filter((f) => f.server_name && f.name !== f.server_name)
       .map((f) => ({ from: f.server_name as string, to: f.name }));
 
     try {
-      const schema = initialDefinition.name
-        ? await fastschema.schemas().update(initialDefinition.name, {
+      const schema = name
+        ? await fastschema.schemas().update(name, {
             schema: definition,
             rename_fields,
           })
         : await fastschema.schemas().create(definition);
+      // Go on from the stored definition. The field names are the server's names
+      // now, so the next save does not send the same renames again.
+      saved.current = prepareDefinition(schema.definition());
+      formApi.reset(saved.current);
       onSaved?.({ definition, schema });
     } catch (error) {
       logger.error("Failed to save schema", error);
@@ -130,12 +145,9 @@ export const SchemaEditPage = ({
     }
   };
 
-  initialDefinition = cleanupSchemaSettings(
-    ensureSchemaDefinition(initialDefinition),
-  );
   const form = useForm({
     onSubmit,
-    defaultValues: initialDefinition,
+    defaultValues: saved.current,
     validators: { onChange: schemaDefinitionSchema },
     // Fields are changed with setFieldValue, which does not validate the form
     // again. Always validate on submit instead of trusting the last result, and
@@ -144,22 +156,20 @@ export const SchemaEditPage = ({
     onSubmitInvalid: ({ value }) => {
       toast.error("Schema not saved: " + describeInvalidSchema(value));
     },
-    listeners: {
-      onChange: (state) => {
-        onValuesChange?.({
-          values: state.formApi.store.state.values,
-          hasChanges: !deepEqual(
-            initialDefinition,
-            state.formApi.store.state.values,
-          ),
-        });
-      },
-    },
   });
+
+  // From the store, not from a form listener: the listener is only called for
+  // values that have a mounted field.
+  const values = useStore(form.store, (state) => state.values);
+  const hasChanges = !deepEqual(saved.current, values);
+  useEffect(() => {
+    onValuesChange?.({ values, hasChanges });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values, hasChanges]);
 
   return (
     <SchemaEditContext.Provider
-      value={{ form, schemaDefinition: initialDefinition, getSchemas }}
+      value={{ form, schemaDefinition: saved.current, getSchemas }}
     >
       <form
         onSubmit={(e) => {
@@ -173,10 +183,10 @@ export const SchemaEditPage = ({
             staying invisible in light mode, producing inconsistent depth. */}
         <Card className="gap-3 border-0 bg-transparent p-0 px-1 pt-0 shadow-none">
           <CardHeader className="mt-0 space-y-0 p-0">
-            <SchemaEditHeader schemaDefinition={initialDefinition} />
+            <SchemaEditHeader schemaDefinition={saved.current} />
           </CardHeader>
           <CardContent className="p-0">
-            <SchemaEditContent schemaDefinition={initialDefinition} />
+            <SchemaEditContent schemaDefinition={saved.current} />
           </CardContent>
         </Card>
       </form>

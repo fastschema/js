@@ -1,6 +1,11 @@
 import { Info } from "lucide-react";
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Tooltip,
@@ -87,6 +92,10 @@ export const RelationFieldInput = ({
               placeholder="posts, profile, comments..."
               autoComplete="auto"
             />
+            <FieldDescription>
+              The name of this relation in the related schema. The server adds
+              the field there.
+            </FieldDescription>
             {isInvalid && <FieldError errors={f.state.meta.errors} />}
           </Field>
         );

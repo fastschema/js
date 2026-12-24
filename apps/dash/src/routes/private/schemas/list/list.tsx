@@ -1,7 +1,7 @@
-import { createLazyRoute, Link } from "@tanstack/react-router";
+import { createLazyRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
 import { CirclePlus, Workflow } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useReducer } from "react";
 
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
@@ -11,7 +11,22 @@ import { useSchemaColumns } from "../_components/columns";
 import { schemaCreateRoute } from "../create";
 
 export const SchemasPage = () => {
-  const columns = useSchemaColumns();
+  const navigate = useNavigate();
+  const [deletedCount, countDeleted] = useReducer((n: number) => n + 1, 0);
+  const columns = useSchemaColumns({
+    onDeleted: () => {
+      // The schemas live outside of React. Count, to draw this list again, and
+      // visit the same address again, to draw the sidebar again.
+      countDeleted();
+      void navigate({
+        to: ".",
+        search: true,
+        replace: true,
+        resetScroll: false,
+        state: { deletedCount: deletedCount + 1 } as object,
+      });
+    },
+  });
   const { fastschema } = useFastSchema();
   const { appConfig } = fastschema.state();
   const schemaCount = appConfig?.schemas.length ?? 0;

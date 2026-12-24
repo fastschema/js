@@ -46,7 +46,9 @@ export const FieldsList = ({ filter = "" }: { filter?: string }) => {
       </div>
       {visible.length === 0 && (
         <div className="text-muted-foreground py-10 text-center text-sm">
-          No fields match your filter.
+          {fields.length === 0
+            ? "No fields yet. Choose a type under Field Types to add one."
+            : "No fields match your filter."}
         </div>
       )}
     </div>

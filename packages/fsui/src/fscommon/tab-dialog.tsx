@@ -12,6 +12,8 @@ export type TabDialogItem = {
 
 export interface TabDialogProps extends FsDialogProps {
   tabs: TabDialogItem[];
+  /** Opens this tab. Pass a new object to open the same tab again. */
+  requestedTab?: { name: string };
 }
 
 export const TabDialog = ({
@@ -23,6 +25,7 @@ export const TabDialog = ({
   open: defaultOpen,
   onOpenChange,
   actions,
+  requestedTab,
 }: TabDialogProps) => {
   const [open, setOpen] = useState<boolean>(!!defaultOpen);
   const [activeTab, setActiveTab] = useState(tabs?.[0]?.name);
@@ -33,6 +36,10 @@ export const TabDialog = ({
   useEffect(() => {
     setOpen(!!defaultOpen);
   }, [defaultOpen]);
+
+  useEffect(() => {
+    if (requestedTab) setActiveTab(requestedTab.name);
+  }, [requestedTab]);
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);

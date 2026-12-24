@@ -134,13 +134,16 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
         </DialogContent>
       </Dialog>
 
-      <FilePickerModal
-        open={filePickerOpen}
-        onOpenChange={setFilePickerOpen}
-        onFileSelect={handleFileSelect}
-        selectionMode="multiple"
-        allowedFileType="image"
-      />
+      {/* Mounted only while it is open, because it loads the files at once. */}
+      {filePickerOpen && (
+        <FilePickerModal
+          open
+          onOpenChange={setFilePickerOpen}
+          onFileSelect={handleFileSelect}
+          selectionMode="multiple"
+          allowedFileType="image"
+        />
+      )}
     </React.Fragment>
   );
 };

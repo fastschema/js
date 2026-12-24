@@ -44,7 +44,7 @@ export const FilesListPage = () => {
   });
 
   useSetPageInfo({
-    title: "Media Library",
+    title: "Files",
     subtitle: "Manage your media files here.",
     breadcrumbs: [{ title: "Files", href: "/files" }],
     metaItems: (

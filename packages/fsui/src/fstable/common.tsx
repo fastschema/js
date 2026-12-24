@@ -1,4 +1,4 @@
-import { flexRender, type Table } from "@tanstack/react-table";
+import { flexRender, type Column, type Table } from "@tanstack/react-table";
 
 import { cn } from "@/lib/utils";
 
@@ -6,6 +6,13 @@ import { FsTableHeaderResizer } from "./column-header";
 import { FsTableSkeleton } from "./table-skeleton";
 
 import type { ReactNode } from "react";
+
+const ariaSort = <TData,>(column: Column<TData>) => {
+  if (!column.getCanSort()) return undefined;
+  const order = column.getIsSorted();
+  if (!order) return "none";
+  return order === "asc" ? "ascending" : "descending";
+};
 
 export const FsTableHead = <TData,>({
   table,
@@ -17,11 +24,13 @@ export const FsTableHead = <TData,>({
   return (
     <div
       data-slot="table-header"
+      role="rowgroup"
       className={cn("bg-muted/50", className)}
     >
       {table.getHeaderGroups().map((headerGroup) => (
         <div
           data-slot="table-header-row"
+          role="row"
           className="border-b"
           key={headerGroup.id}
         >
@@ -31,6 +40,8 @@ export const FsTableHead = <TData,>({
               <div
                 key={header.id}
                 data-slot="table-header-cell"
+                role="columnheader"
+                aria-sort={ariaSort(header.column)}
                 style={{
                   width: `calc(var(--header-${header?.id}-size) * 1px)`,
                 }}
@@ -67,6 +78,7 @@ export const FsTableBody = <TData,>({
   return (
     <div
       data-slot="table-body"
+      role="rowgroup"
       className={cn("[&_div:last-child]:border-0", className)}
     >
       {table.getRowModel().rows.map((row) => {
@@ -74,12 +86,14 @@ export const FsTableBody = <TData,>({
           <div
             key={row.id}
             data-slot="table-row"
+            role="row"
             data-state={row.getIsSelected() && "selected"}
             className="hover:bg-muted/50 data-[state=selected]:bg-muted odd:bg-background even:bg-muted/40 border-b transition-colors"
           >
             {row.getVisibleCells().map((cell) => (
               <div
                 data-slot="table-cell"
+                role="cell"
                 className="inline-flex items-center p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
                 key={cell.id}
                 style={{
@@ -194,6 +208,8 @@ export const FsTableWrapper = <TData,>({
       >
         <div
           data-slot="table"
+          role="table"
+          aria-busy={isLoading || isFetching || undefined}
           className="w-full caption-bottom text-sm"
           style={{
             ...columnSizeVars,

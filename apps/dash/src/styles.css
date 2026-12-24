@@ -235,3 +235,11 @@ code {
     @apply bg-background text-foreground;
   }
 }
+
+/* The coloured text of the light toasts of sonner is below 4.5 to 1. */
+html [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: hsl(140, 100%, 24%);
+  --info-text: hsl(210, 92%, 40%);
+  --warning-text: hsl(31, 92%, 33%);
+  --error-text: hsl(360, 100%, 40%);
+}

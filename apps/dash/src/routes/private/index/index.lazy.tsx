@@ -26,6 +26,7 @@ export const IndexPage = () => {
   useSetPageInfo(
     useMemo(
       () => ({
+        tabTitle: "Dashboard",
         title: `Welcome back, ${greetingName}`,
         subtitle: "Here's an overview of your project.",
       }),

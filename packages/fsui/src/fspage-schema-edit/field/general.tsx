@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { FieldTypeEnumSettings } from "./field-type-enum-settings";
 import { FieldTypeFileSettings } from "./field-type-file-settings";
 import { FieldTypeRelationSettings } from "./field-type-relation-settings";
+import { RelationOptions } from "./field-type-relation-settings/relation-options";
 import { FieldTypeSelector } from "./field-type-selector";
 
 import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform";
@@ -79,6 +80,10 @@ export const SchemaEditFieldGeneral = ({
               }}
             />
 
+            {fieldType === "relation" && (
+              <FieldTypeRelationSettings form={form} />
+            )}
+
             <form.Field
               name="name"
               children={(f) => {
@@ -129,7 +134,7 @@ export const SchemaEditFieldGeneral = ({
         </FieldSet>
         {fieldType === "enum" && <FieldTypeEnumSettings form={form} />}
         {fieldType === "file" && <FieldTypeFileSettings form={form} />}
-        {fieldType === "relation" && <FieldTypeRelationSettings form={form} />}
+        {fieldType === "relation" && <RelationOptions form={form} />}
       </FieldGroup>
     </FieldSet>
   );

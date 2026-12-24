@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
+import { buttonControlProps, controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -33,15 +34,11 @@ function parseDate(value: unknown): Date | undefined {
   return undefined;
 }
 
-/**
- * Format time for the time input (HH:mm)
- */
-function formatTimeInput(date: Date | undefined): string {
-  if (!date) return "";
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${hours}:${minutes}`;
-}
+const hasSeconds = (date: Date | undefined) =>
+  date !== undefined &&
+  (date.getSeconds() !== 0 || date.getMilliseconds() !== 0);
+
+const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
  * FieldTime - DateTime field with shadcn date-picker
@@ -57,13 +54,14 @@ export const FieldTime = ({
   rendererOptions,
 }: FieldTimeProps) => {
   const [open, setOpen] = useState(false);
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = parseDate(fieldApi.state.value);
 
   // Get format from rendererOptions, default to datetime
   const timeFormat = (rendererOptions?.format as TimeFormat) ?? "datetime";
   const showDate = timeFormat === "datetime" || timeFormat === "date_only";
+  // Without its seconds, a time could not be edited without losing them. This
+  // stays as it was at first, so that typing 00 does not remove the input.
+  const [withSeconds] = useState(() => hasSeconds(value));
   const showTime = timeFormat === "datetime" || timeFormat === "time_only";
 
   const handleDateSelect = (date: Date | undefined) => {
@@ -88,11 +86,9 @@ export const FieldTime = ({
     const timeStr = e.target.value;
     if (!timeStr) return;
 
-    const [hours, minutes] = timeStr.split(":").map(Number);
+    const [hours, minutes, seconds = 0] = timeStr.split(":").map(Number);
     const date = value ? new Date(value) : new Date();
-    date.setHours(hours);
-    date.setMinutes(minutes);
-    date.setSeconds(0);
+    date.setHours(hours, minutes, seconds, 0);
 
     fieldApi.handleChange(date.toISOString());
   };
@@ -101,10 +97,16 @@ export const FieldTime = ({
     fieldApi.handleChange(null);
   };
 
+  const description = showTime
+    ? `Your time zone: ${localTimeZone()}`
+    : undefined;
+  const field = { fieldDef, fieldApi };
+
   return (
     <FieldWrapper
       fieldDef={fieldDef}
       fieldApi={fieldApi}
+      description={description}
     >
       <div className="flex items-center gap-2">
         {/* Date Picker */}
@@ -116,12 +118,11 @@ export const FieldTime = ({
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
-                id={fieldApi.name}
+                {...buttonControlProps(field, description)}
                 className={cn(
                   "flex-1 justify-between font-normal",
                   !value && "text-muted-foreground",
                 )}
-                aria-invalid={isInvalid}
               >
                 <span className="flex items-center">
                   <CalendarIcon className="mr-2 h-4 w-4" />
@@ -149,15 +150,19 @@ export const FieldTime = ({
         {showTime && (
           <Input
             type="time"
-            id={showTime && !showDate ? fieldDef.name : undefined}
-            value={formatTimeInput(value)}
+            {...controlProps(field, description)}
+            id={showDate ? `${fieldDef.name}-time` : fieldDef.name}
+            aria-label={showDate ? `${fieldDef.label}, time` : undefined}
+            step={withSeconds ? 1 : undefined}
+            value={
+              value ? format(value, withSeconds ? "HH:mm:ss" : "HH:mm") : ""
+            }
             onChange={handleTimeChange}
             onBlur={fieldApi.handleBlur}
             className={cn(
               "bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none",
               showDate ? "w-[150px]" : "flex-1",
             )}
-            aria-invalid={isInvalid}
           />
         )}
 
@@ -170,6 +175,7 @@ export const FieldTime = ({
             onClick={handleClear}
             className="h-8 w-8 shrink-0"
             title="Clear"
+            aria-label={`Clear ${fieldDef.label}`}
           >
             <XIcon className="h-4 w-4" />
           </Button>

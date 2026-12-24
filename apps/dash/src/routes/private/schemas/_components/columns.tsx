@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 
 import { titleCase } from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
@@ -11,10 +12,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+import { DeleteSchema } from "./delete-schema";
+
 import type { ColumnDef } from "@tanstack/react-table";
 import type { FieldDefinition, SchemaDefinition } from "fastschema";
 
-export const useSchemaColumns = () => {
+export const useSchemaColumns = ({ onDeleted }: { onDeleted: () => void }) => {
   const columns: ColumnDef<SchemaDefinition>[] = [
     {
       id: "select",
@@ -141,13 +144,15 @@ export const useSchemaColumns = () => {
           >
             Edit
           </Link>
-          <Separator orientation="vertical" />
-          <Link
-            className="text-destructive hover:underline"
-            to={"/schemas"}
-          >
-            Delete
-          </Link>
+          {!row.original.is_system_schema && (
+            <Fragment>
+              <Separator orientation="vertical" />
+              <DeleteSchema
+                schema={row.original}
+                onDeleted={onDeleted}
+              />
+            </Fragment>
+          )}
         </div>
       ),
     },

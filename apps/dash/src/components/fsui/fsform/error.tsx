@@ -1,82 +1,65 @@
 import { CircleAlertIcon } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Fragment } from "react";
 
 import type { StandardSchemaV1Issue } from "@tanstack/react-form";
 
 export type FormError = Record<string, StandardSchemaV1Issue[]> | undefined;
 
-export const FormErrors = ({ errors }: { errors: FormError[] }) => {
-  const validErrors = errors.filter(
-    (error): error is Record<string, StandardSchemaV1Issue[]> =>
-      error !== undefined && error !== null && Object.keys(error).length > 0,
-  );
-
-  if (validErrors.length === 0) {
-    return null;
+/** The names of the fields that have an error, and what is wrong with each. */
+export const invalidFields = (errors: FormError[]): Map<string, string> => {
+  const fields = new Map<string, string>();
+  for (const [path, issues] of errors.flatMap((e) => Object.entries(e ?? {}))) {
+    // An error inside a value, such as tags[0].id, belongs to its field.
+    const name = path.split(/[.[]/)[0];
+    if (!fields.has(name)) fields.set(name, issues[0]?.message ?? "");
   }
+  return fields;
+};
+
+export interface FormErrorsProps {
+  errors: FormError[];
+  getLabel?: (name: string) => string | undefined;
+  /** Called when a name is chosen, to show the field. Default: focus it. */
+  onSelect?: (name: string) => void;
+}
+
+export const FormErrors = ({
+  errors,
+  getLabel,
+  onSelect = (name) => document.getElementById(name)?.focus(),
+}: FormErrorsProps) => {
+  const fields = Array.from(invalidFields(errors));
+  if (fields.length === 0) return null;
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant="destructive"
-          size="icon-sm"
-          className="cursor-pointer"
-        >
-          <CircleAlertIcon />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Form Errors</DialogTitle>
-          <DialogDescription>
-            The form contains the following errors:
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="max-h-[300px]">
-          <div className="space-y-4 pr-4">
-            {validErrors.map((errorRecord) => {
-              const recordKey = Object.keys(errorRecord).sort().join("-");
-              return (
-                <div
-                  key={recordKey}
-                  className="space-y-2"
-                >
-                  {Object.entries(errorRecord).map(([field, issues]) => (
-                    <div
-                      key={field}
-                      className="space-y-1"
-                    >
-                      <p className="text-sm font-medium capitalize">
-                        {field.replace(/_/g, " ")}
-                      </p>
-                      <ul className="text-destructive list-disc space-y-1 pl-4 text-sm">
-                        {issues.map((issue) => (
-                          <li
-                            key={`${field}-${issue.path?.join(".") ?? ""}-${issue.message}`}
-                          >
-                            {issue.message}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
+    <div
+      role="alert"
+      className="border-destructive/50 bg-destructive/5 flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+    >
+      <CircleAlertIcon
+        aria-hidden="true"
+        className="text-destructive mt-0.5 size-4 shrink-0"
+      />
+      <p>
+        {fields.length === 1
+          ? "1 field needs attention: "
+          : `${fields.length} fields need attention: `}
+        {fields.map(([name, message], index) => (
+          <Fragment key={name}>
+            {index > 0 && ", "}
+            <button
+              type="button"
+              className="cursor-pointer font-medium underline underline-offset-4"
+              onClick={() => onSelect(name)}
+            >
+              {getLabel?.(name) || name.replaceAll("_", " ")}
+            </button>
+            {message && (
+              <span className="text-muted-foreground"> ({message})</span>
+            )}
+          </Fragment>
+        ))}
+      </p>
+    </div>
   );
 };

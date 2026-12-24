@@ -3,6 +3,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
+import { buttonControlProps, errorId } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
@@ -23,6 +24,7 @@ const SwitchVariant = ({
   const value = (fieldApi.state.value as boolean) ?? false;
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
+  const control = buttonControlProps({ fieldDef, fieldApi });
 
   // Left label
   if (inlineLabel === "left") {
@@ -34,14 +36,19 @@ const SwitchVariant = ({
         <div className="flex items-center space-x-2">
           <Label htmlFor={fieldDef.name}>{fieldDef.label}</Label>
           <Switch
-            id={fieldDef.name}
+            {...control}
             name={fieldDef.name}
             checked={value}
             onCheckedChange={(checked) => fieldApi.handleChange(checked)}
             onBlur={fieldApi.handleBlur}
           />
         </div>
-        {isInvalid && <FieldError errors={fieldApi.state.meta.errors} />}
+        {isInvalid && (
+          <FieldError
+            id={errorId(fieldDef.name)}
+            errors={fieldApi.state.meta.errors}
+          />
+        )}
       </Field>
     );
   }
@@ -55,7 +62,7 @@ const SwitchVariant = ({
       >
         <div className="flex items-center space-x-2">
           <Switch
-            id={fieldDef.name}
+            {...control}
             name={fieldDef.name}
             checked={value}
             onCheckedChange={(checked) => fieldApi.handleChange(checked)}
@@ -63,7 +70,12 @@ const SwitchVariant = ({
           />
           <Label htmlFor={fieldDef.name}>{fieldDef.label}</Label>
         </div>
-        {isInvalid && <FieldError errors={fieldApi.state.meta.errors} />}
+        {isInvalid && (
+          <FieldError
+            id={errorId(fieldDef.name)}
+            errors={fieldApi.state.meta.errors}
+          />
+        )}
       </Field>
     );
   }
@@ -77,14 +89,20 @@ const SwitchVariant = ({
       >
         <div className="flex flex-row items-center justify-between rounded-lg border px-3 shadow-sm">
           <Switch
-            id={fieldDef.name}
+            aria-label={fieldDef.label}
+            {...control}
             name={fieldDef.name}
             checked={value}
             onCheckedChange={(checked) => fieldApi.handleChange(checked)}
             onBlur={fieldApi.handleBlur}
           />
         </div>
-        {isInvalid && <FieldError errors={fieldApi.state.meta.errors} />}
+        {isInvalid && (
+          <FieldError
+            id={errorId(fieldDef.name)}
+            errors={fieldApi.state.meta.errors}
+          />
+        )}
       </Field>
     );
   }
@@ -96,12 +114,11 @@ const SwitchVariant = ({
       fieldApi={fieldApi}
     >
       <Switch
-        id={fieldDef.name}
+        {...control}
         name={fieldDef.name}
         checked={value}
         onCheckedChange={(checked) => fieldApi.handleChange(checked)}
         onBlur={fieldApi.handleBlur}
-        aria-invalid={isInvalid}
       />
     </FieldWrapper>
   );
@@ -113,6 +130,7 @@ const SwitchVariant = ({
 const CheckboxVariant = ({ fieldDef, fieldApi, className }: FieldBoolProps) => {
   const isInvalid =
     fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
+  const control = buttonControlProps({ fieldDef, fieldApi });
   const value = (fieldApi.state.value as boolean) ?? false;
 
   return (
@@ -122,11 +140,10 @@ const CheckboxVariant = ({ fieldDef, fieldApi, className }: FieldBoolProps) => {
       orientation="horizontal"
     >
       <Checkbox
-        id={fieldDef.name}
+        {...control}
         checked={value}
         onCheckedChange={(checked) => fieldApi.handleChange(checked === true)}
         onBlur={fieldApi.handleBlur}
-        aria-invalid={isInvalid}
       />
       <FieldLabel
         htmlFor={fieldDef.name}
@@ -134,7 +151,12 @@ const CheckboxVariant = ({ fieldDef, fieldApi, className }: FieldBoolProps) => {
       >
         {fieldDef.label}
       </FieldLabel>
-      {isInvalid && <FieldError errors={fieldApi.state.meta.errors} />}
+      {isInvalid && (
+        <FieldError
+          id={errorId(fieldDef.name)}
+          errors={fieldApi.state.meta.errors}
+        />
+      )}
     </Field>
   );
 };

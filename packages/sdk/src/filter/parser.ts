@@ -14,25 +14,27 @@ import type {
 } from "./types";
 
 /**
- * Parse a single field condition from FastSchema filter
+ * Parse the conditions of a single field from FastSchema filter: one for every
+ * operator, except that $gte with $lte is shown as $between.
  */
-function parseFieldCondition(
+function parseFieldConditions(
   fieldPath: string,
   fieldValue: unknown,
   fields: FieldOption[],
-): FilterCondition | null {
+): FilterCondition[] {
   // Simple equality check: { field: value }
   if (
     typeof fieldValue !== "object" ||
     fieldValue === null ||
     fieldValue instanceof Date
   ) {
-    return createFilterCondition(fieldPath, "$eq", fieldValue);
+    return [createFilterCondition(fieldPath, "$eq", fieldValue)];
   }
 
   // Object with operator: { field: { $op: value } }
   const valueObj = fieldValue as Record<string, unknown>;
-  const operators = Object.keys(valueObj);
+  let operators = Object.keys(valueObj);
+  const conditions: FilterCondition[] = [];
 
   // Handle combined $gte + $lte as $between
   if (operators.includes("$gte") && operators.includes("$lte")) {
@@ -56,27 +58,25 @@ function parseFieldCondition(
         "float64",
       ];
       if (numericOrDateTypes.includes(field.type)) {
-        return createFilterCondition(fieldPath, "$between", [
-          valueObj.$gte,
-          valueObj.$lte,
-        ]);
+        conditions.push(
+          createFilterCondition(fieldPath, "$between", [
+            valueObj.$gte,
+            valueObj.$lte,
+          ]),
+        );
+        operators = operators.filter((op) => op !== "$gte" && op !== "$lte");
       }
     }
   }
 
-  // Single operator
-  if (operators.length === 1) {
-    const operator = operators[0] as ExtendedFilterOperator;
-    const value = valueObj[operator];
-    return createFilterCondition(fieldPath, operator, value);
-  }
-
-  // Multiple operators on same field - create individual conditions
-  // This shouldn't happen often, but handle it gracefully
-  return createFilterCondition(
-    fieldPath,
-    operators[0] as ExtendedFilterOperator,
-    valueObj[operators[0]],
+  return conditions.concat(
+    operators.map((operator) =>
+      createFilterCondition(
+        fieldPath,
+        operator as ExtendedFilterOperator,
+        valueObj[operator],
+      ),
+    ),
   );
 }
 
@@ -98,7 +98,12 @@ function parseFilterObject(
         const conditions: (FilterCondition | FilterGroup)[] = [];
         for (const item of value) {
           const parsed = parseFilterObject(item as Filter, fields);
-          conditions.push(...parsed);
+          // The conditions of one item belong together, also inside an OR.
+          if (key === "$or" && parsed.length > 1) {
+            conditions.push(createFilterGroup("$and", parsed));
+          } else {
+            conditions.push(...parsed);
+          }
         }
         if (conditions.length > 0) {
           result.push(createFilterGroup(key, conditions));
@@ -108,10 +113,7 @@ function parseFilterObject(
     }
 
     // Field condition
-    const condition = parseFieldCondition(key, value, fields);
-    if (condition) {
-      result.push(condition);
-    }
+    result.push(...parseFieldConditions(key, value, fields));
   }
 
   return result;

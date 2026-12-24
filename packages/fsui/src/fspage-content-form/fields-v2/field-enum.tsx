@@ -6,18 +6,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
 
 import type { BaseFieldProps } from "../types";
 
 export type FieldEnumProps = BaseFieldProps;
 
+// Radix Select has no item for an empty value, so this one stands for null.
+const NONE_VALUE = "__none__";
+
 /**
  * FieldEnum - Enum field using Select component
  */
 export const FieldEnum = ({ fieldDef, fieldApi }: FieldEnumProps) => {
-  const isInvalid =
-    fieldApi.state.meta.isTouched && !fieldApi.state.meta.isValid;
   const value = (fieldApi.state.value as string) ?? "";
   const enums = fieldDef.enums ?? [];
 
@@ -28,12 +30,13 @@ export const FieldEnum = ({ fieldDef, fieldApi }: FieldEnumProps) => {
     >
       <Select
         value={value}
-        onValueChange={(val) => fieldApi.handleChange(val)}
+        onValueChange={(val) =>
+          fieldApi.handleChange(val === NONE_VALUE ? null : val)
+        }
         name={fieldDef.name}
       >
         <SelectTrigger
-          id={fieldDef.name}
-          aria-invalid={isInvalid}
+          {...controlProps({ fieldDef, fieldApi })}
           className="w-full"
         >
           <SelectValue
@@ -41,6 +44,14 @@ export const FieldEnum = ({ fieldDef, fieldApi }: FieldEnumProps) => {
           />
         </SelectTrigger>
         <SelectContent>
+          {fieldDef.optional && (
+            <SelectItem
+              value={NONE_VALUE}
+              className="text-muted-foreground"
+            >
+              None
+            </SelectItem>
+          )}
           {enums.map((enumItem) => (
             <SelectItem
               key={enumItem.value}

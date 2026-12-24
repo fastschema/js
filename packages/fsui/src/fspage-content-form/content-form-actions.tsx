@@ -29,7 +29,6 @@ export const ContentFormActions = ({
   const isDirty = handle?.isDirty ?? false;
   const isSubmitting = handle?.isSubmitting ?? false;
   const canSubmit = handle?.canSubmit ?? false;
-  const hasErrors = handle?.hasErrors ?? false;
 
   return (
     <Fragment>
@@ -56,9 +55,8 @@ export const ContentFormActions = ({
         form={CONTENT_FORM_ID}
         // On create a record built entirely from defaults is still a valid
         // record, so only editing requires a change before saving.
-        disabled={
-          !canSubmit || isSubmitting || hasErrors || (isEditing && !isDirty)
-        }
+        // It works with errors too: the form then points out the first one.
+        disabled={!canSubmit || isSubmitting || (isEditing && !isDirty)}
       >
         {isSubmitting ? (
           <Fragment>

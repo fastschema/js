@@ -1,4 +1,4 @@
-import { isRelationField } from "fastschema";
+import { isRelationField, isUnsafeNumber } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,13 +10,20 @@ import {
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 
+import { BooleanCell } from "../boolean-cell";
 import { RelationBadges } from "../relation-badges";
 import { ContentRowActions } from "../row-actions";
+import { toPlainText } from "../utils";
 import { UuidCell } from "../uuid-cell";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import type { Entity, Schema } from "fastschema";
+import type { Entity, FieldDefinition, Schema } from "fastschema";
 import type { ReactNode } from "react";
+
+/** One value in one column of the table, so the server can sort by it. */
+const isSortableField = (field: FieldDefinition) =>
+  !["relation", "file", "json", "bytes"].includes(field.type) &&
+  !field.multiple;
 
 export const useContentListColumns = <T extends Entity>({
   schemaName,
@@ -40,7 +47,14 @@ export const useContentListColumns = <T extends Entity>({
   const activeListViewSettings = populateActiveListViewSettings(definition);
 
   if (createColumns) {
-    return createColumns(schema);
+    return createColumns(schema).map((column) => {
+      const name = (column as { accessorKey?: string }).accessorKey;
+      const field = definition.fields.find((f) => f.name === name);
+      // The server sorts, and it only knows the fields of the schema.
+      return field && isSortableField(field)
+        ? column
+        : { ...column, enableSorting: false };
+    });
   }
 
   const columns: ColumnDef<T>[] = [
@@ -104,10 +118,12 @@ export const useContentListColumns = <T extends Entity>({
       const display =
         value !== null && typeof value === "object"
           ? JSON.stringify(value)
-          : (value as ReactNode);
+          : isUnsafeNumber(value) && !fieldDef.type.startsWith("float")
+            ? `about ${value as number}`
+            : value;
       return (
         <span className="inline-block max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-          {display}
+          {toPlainText(display) as ReactNode}
         </span>
       );
     };
@@ -127,9 +143,9 @@ export const useContentListColumns = <T extends Entity>({
           <Link
             className="text-primary inline-block max-w-full min-w-0 overflow-hidden font-medium text-ellipsis whitespace-nowrap hover:underline"
             href={editLink}
-            title={`Edit ${row.original.name}`}
+            title={`Edit ${toPlainText(getValue())}`}
           >
-            {getValue<string>()}
+            {toPlainText(getValue()) as ReactNode}
           </Link>
         );
       };
@@ -159,11 +175,7 @@ export const useContentListColumns = <T extends Entity>({
 
     if (fieldDef.type === "bool") {
       cellRender = ({ getValue }) => (
-        <Checkbox
-          checked={!!getValue<boolean>()}
-          disabled
-          className="translate-y-[2px]"
-        />
+        <BooleanCell value={!!getValue<boolean>()} />
       );
     }
 
@@ -196,6 +208,8 @@ export const useContentListColumns = <T extends Entity>({
           : [relationValue];
         return (
           <RelationBadges
+            // A thumbnail is narrow, a label can fill the cell on its own.
+            limit={fieldDef.type === "file" ? 3 : 1}
             items={relationValues
               .map((rv) => {
                 const val = rv?.[relInfo.labelCol];
@@ -221,7 +235,8 @@ export const useContentListColumns = <T extends Entity>({
                   <Badge
                     key={val + relId}
                     variant="secondary"
-                    className="inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="inline-block max-w-full min-w-0 shrink overflow-hidden text-ellipsis whitespace-nowrap"
+                    title={val as string}
                   >
                     {val as string}
                   </Badge>
@@ -234,7 +249,11 @@ export const useContentListColumns = <T extends Entity>({
     }
 
     columns.push({
-      enableSorting: colSetting.sortable || isPrimary,
+      enableSorting:
+        isSortableField(fieldDef) &&
+        (colSetting.sortable ||
+          isPrimary ||
+          ["created_at", "updated_at"].includes(fieldDef.name)),
       enableHiding: !isPrimary,
       enableResizing: true,
       accessorKey: fieldDef.name,

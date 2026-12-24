@@ -1,5 +1,5 @@
-import { formatDate } from "date-fns";
-
+import { Time } from "@/components/fsui/fscommon";
+import { useReturnFocus } from "@/components/fsui/fscommon/use-return-focus";
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { shortenUuid } from "@/lib/utils";
 
 import { ActionBadge } from "./activity-action-badge";
@@ -53,6 +52,7 @@ export const ActivityDiffDialog = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
+  const returnFocus = useReturnFocus(open);
   const changes = parseChanges(row?.changes);
   const entries = Object.entries(changes);
 
@@ -61,7 +61,10 @@ export const ActivityDiffDialog = ({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="sm:max-w-2xl"
+        onCloseAutoFocus={returnFocus}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {row && <ActionBadge action={row.action} />}
@@ -74,15 +77,22 @@ export const ActivityDiffDialog = ({
             </span>
           </DialogTitle>
           <DialogDescription>
-            {row?.created_at
-              ? formatDate(new Date(row.created_at), "PP pp")
-              : ""}
+            <Time
+              value={row?.created_at}
+              format="datetime"
+            />
             {row?.actor_type ? ` · ${row.actor_type}` : ""}
             {row?.actor_id ? ` (${row.actor_id})` : ""}
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[60vh]">
+        <div
+          role="region"
+          aria-label="Changes"
+          // The keyboard can only scroll what has the focus.
+          tabIndex={0}
+          className="focus-visible:ring-ring max-h-[60vh] overflow-y-auto rounded-md outline-none focus-visible:ring-2"
+        >
           {entries.length === 0 ? (
             <p className="text-muted-foreground text-sm">No field changes.</p>
           ) : (
@@ -117,7 +127,7 @@ export const ActivityDiffDialog = ({
               ))}
             </div>
           )}
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

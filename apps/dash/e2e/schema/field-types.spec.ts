@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
-import { connectAdmin } from '../fixtures/test-data';
+import { createAdminApi } from '../fixtures/api';
 import { SchemaPage } from '../pages';
 
 import type { Page } from '@playwright/test';
@@ -127,7 +127,7 @@ test.describe('Schema Field Types', () => {
   test('should remove field from schema', async () => {
     await addField('Short text', 'removable_field', 'Removable');
     await row('Removable').getByRole('button', { name: 'Delete field' }).click();
-    await page.getByRole('button', { name: 'Yes' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Removable')).toHaveCount(0);
   });
 
@@ -141,12 +141,14 @@ test.describe('Schema Field Types', () => {
     await schemaPage.saveButton.click();
     await expect(page).toHaveURL(/schemas\/edit/);
 
-    const admin = await connectAdmin();
-    const saved = await admin.send('GET', `/schema/${name}`);
-    await admin.send('DELETE', `/schema/${name}`);
-    await admin.close();
+    const admin = await createAdminApi();
+    const saved = await admin.call<{
+      fields: { name: string; type: string }[];
+    }>('GET', `/schema/${name}`);
+    await admin.call('DELETE', `/schema/${name}`);
+    await admin.dispose();
     expect(
-      saved.fields.map((f: { name: string; type: string }) => [f.name, f.type]),
+      saved.fields.map((f) => [f.name, f.type]),
     ).toEqual(expect.arrayContaining([['title', 'string'], ['stock', 'int']]));
   });
 });

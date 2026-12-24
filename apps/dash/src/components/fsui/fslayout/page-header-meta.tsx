@@ -1,7 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { Children } from "react";
 
-import { shortenUuid } from "@/components/fsui/fscommon";
+import { formatDate, shortenUuid, Time } from "@/components/fsui/fscommon";
 import { useCopyToClipboard } from "@/components/fsui/fscommon/use-copy-to-clipboard";
 
 import type { PKType } from "fastschema";
@@ -13,14 +13,6 @@ export interface PageHeaderMetaProps {
   updatedAt?: string;
   children?: ReactNode;
 }
-
-const parseTimestamp = (value?: string): Date | null => {
-  if (!value) {
-    return null;
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
 
 /**
  * Secondary identification line under the page title: the record id, shortened
@@ -35,8 +27,6 @@ export const PageHeaderMeta = ({
 }: PageHeaderMetaProps) => {
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const idText = id === undefined || id === null ? "" : String(id);
-  const created = parseTimestamp(createdAt);
-  const updated = parseTimestamp(updatedAt);
 
   // Collected as a list so a middot only ever sits between two present items;
   // rendering the separators inline would print one for an absent timestamp.
@@ -77,17 +67,17 @@ export const PageHeaderMeta = ({
   }
 
   const timestamps = [
-    { key: "created", label: "Created", date: created },
-    { key: "updated", label: "Updated", date: updated },
+    { key: "created", label: "Created", value: createdAt },
+    { key: "updated", label: "Updated", value: updatedAt },
   ];
 
-  for (const { key, label, date } of timestamps) {
-    if (date) {
+  for (const { key, label, value } of timestamps) {
+    if (formatDate(value)) {
       parts.push({
         key,
         node: (
-          <span title={date.toLocaleString()}>
-            {label} {date.toLocaleDateString()}
+          <span>
+            {label} <Time value={value} />
           </span>
         ),
       });

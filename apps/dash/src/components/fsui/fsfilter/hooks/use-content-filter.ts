@@ -7,99 +7,36 @@ import {
   createFilterFieldOptions,
   parseFilterToState,
   validateFilterState,
-  type FieldOption,
   type Filter,
-  type FilterState,
+  type FilterGroup,
   type SchemaDefinition,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 export interface ContentFilterProps {
   schemaDefinition: SchemaDefinition;
-  storageKey?: string;
   initialFilter?: Filter;
   includeRelationFields?: boolean;
   allowCustomFields?: boolean;
-  persist?: "localStorage" | "none";
   onChange?: (filter: Filter | undefined) => void;
 }
 
-const STORAGE_PREFIX = "fsfilter_";
-
-export const syncStorageToFilterState = ({
-  fieldOptions,
-  storageKey,
-  initialFilter,
-  persist = "none",
-}: {
-  fieldOptions: FieldOption[];
-  storageKey?: string;
-  initialFilter?: Filter;
-  persist?: "localStorage" | "none";
-}) => {
-  if (storageKey && persist === "localStorage") {
-    try {
-      const stored = localStorage.getItem(STORAGE_PREFIX + storageKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        return parseFilterToState(parsed, fieldOptions);
-      }
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error(
-        `Failed to load filter state from localStorage for key: ${storageKey}`,
-        error,
-      );
-    }
-  }
-
-  return initialFilter
-    ? parseFilterToState(initialFilter, fieldOptions)
-    : createEmptyFilterState();
-};
-
-export const syncFilterStateToStorage = (
-  state: FilterState,
-  storageKey?: string,
-  persist: "localStorage" | "none" = "none",
-) => {
-  if (storageKey && persist === "localStorage") {
-    try {
-      const filter = buildContentListFilter(state);
-      if (filter) {
-        localStorage.setItem(
-          STORAGE_PREFIX + storageKey,
-          JSON.stringify(filter),
-        );
-      } else {
-        localStorage.removeItem(STORAGE_PREFIX + storageKey);
-      }
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error(
-        `Failed to save filter state to localStorage for key: ${storageKey}`,
-        error,
-      );
-    }
-  }
-};
-
-export const resetFilterStateStorage = (storageKey?: string) => {
-  if (storageKey) {
-    localStorage.removeItem(STORAGE_PREFIX + storageKey);
-  }
-};
+/** A row without a field is not filled in yet. That is not a mistake. */
+const withoutEmptyRows = (group: FilterGroup): FilterGroup => ({
+  ...group,
+  conditions: group.conditions
+    .filter((item) => item.type === "group" || item.fieldPath)
+    .map((item) => (item.type === "group" ? withoutEmptyRows(item) : item)),
+});
 
 export const useContentFilter = ({
   schemaDefinition,
   includeRelationFields,
   initialFilter,
-  storageKey,
-  persist = "none",
   onChange,
 }: ContentFilterProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setOpen] = useState(false);
   const { fastschema } = useFastSchema();
   const fieldOptions = useMemo(() => {
     return createFilterFieldOptions({
@@ -109,20 +46,38 @@ export const useContentFilter = ({
     });
   }, [schemaDefinition, fastschema, includeRelationFields]);
 
-  // Load initial state from localStorage or initialFilter
-  const [state, setState] = useState(
-    syncStorageToFilterState({
-      storageKey,
-      initialFilter,
-      fieldOptions,
-      persist,
-    }),
+  // What the list is filtered by now. The caller owns it (the content list keeps
+  // it in the URL), so the button always shows the filter of the list.
+  const applied = useMemo(
+    () =>
+      initialFilter
+        ? parseFilterToState(initialFilter, fieldOptions)
+        : createEmptyFilterState(),
+    [initialFilter, fieldOptions],
   );
 
-  // Save to localStorage when state changes
-  useEffect(() => {
-    syncFilterStateToStorage(state, storageKey, persist);
-  }, [state, storageKey, persist]);
+  // The draft in the dialog. It starts from the applied filter on every opening.
+  const [state, setState] = useState(applied);
+  const [showErrors, setShowErrors] = useState(false);
+  const setIsOpen = useCallback(
+    (open: boolean) => {
+      if (open) setState(applied);
+      setShowErrors(false);
+      setOpen(open);
+    },
+    [applied],
+  );
+
+  const errors = useMemo(
+    () =>
+      Object.fromEntries(
+        validateFilterState(
+          { root: withoutEmptyRows(state.root) },
+          fieldOptions,
+        ).map(({ id, message }) => [id, message]),
+      ),
+    [state, fieldOptions],
+  );
 
   const addCondition = () => {
     setState({
@@ -150,23 +105,20 @@ export const useContentFilter = ({
   // Reset all filters
   const resetFilter = useCallback(() => {
     setState(createEmptyFilterState());
-    resetFilterStateStorage(storageKey);
     onChange?.(undefined);
     setIsOpen(false);
-  }, [storageKey, onChange]);
+  }, [setIsOpen, onChange]);
 
   // Apply filter (build and call onChange)
   const applyFilter = useCallback(() => {
-    const validationErrors = validateFilterState(state, fieldOptions);
-    if (validationErrors.length > 0) {
-      // eslint-disable-next-line no-console
-      console.error("Filter validation errors:", validationErrors);
+    if (Object.keys(errors).length > 0) {
+      setShowErrors(true);
+      return;
     }
     const filter = buildContentListFilter(state);
     onChange?.(filter);
     setIsOpen(false);
-    return filter;
-  }, [state, fieldOptions, onChange]);
+  }, [state, errors, setIsOpen, onChange]);
 
   return {
     state,
@@ -176,7 +128,9 @@ export const useContentFilter = ({
     resetFilter,
     buildContentListFilter,
     applyFilter,
-    activeFilterCount: useMemo(() => countActiveFilters(state), [state]),
+    errors: showErrors ? errors : {},
+    activeFilterCount: useMemo(() => countActiveFilters(applied), [applied]),
+    canReset: countActiveFilters(applied) + countActiveFilters(state) > 0,
     fieldOptions,
     isOpen,
     setIsOpen,

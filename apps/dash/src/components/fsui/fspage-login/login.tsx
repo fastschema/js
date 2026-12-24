@@ -1,4 +1,9 @@
-import { useEffect, type ComponentProps, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useFastSchema } from "fastschema/react";
 
 import {
@@ -62,7 +67,7 @@ export const LoginPage = ({
   // URL fragment. Exchange it for the token (stored by the SDK auth store, so
   // the storage mechanism stays the SDK's concern) and continue.
   useEffect(() => {
-    const match = window.location.hash.match(/[#&]code=([^&]+)/);
+    const match = /[#&]code=([^&]+)/.exec(window.location.hash);
     if (!match) return;
     const code = decodeURIComponent(match[1]);
     // Drop the code from the URL so it is not left in history.
@@ -134,7 +139,7 @@ export const LoginPage = ({
               {loading ? (
                 <Loading />
               ) : (
-                <>
+                <Fragment>
                   {showLocal && (
                     <LoginLocalForm
                       cliCarrier={cli}
@@ -144,8 +149,8 @@ export const LoginPage = ({
                     />
                   )}
 
-                  {socialProviders.filter((p) => p !== "local").length > 0 && (
-                    <>
+                  {socialProviders.some((p) => p !== "local") && (
+                    <Fragment>
                       {showLocal && (
                         <FieldSeparator className="my-2">
                           Or continue with
@@ -156,11 +161,11 @@ export const LoginPage = ({
                         cliCarrier={cli}
                         apiBaseUrl={apiBaseUrl}
                       />
-                    </>
+                    </Fragment>
                   )}
 
                   {methods?.otp && (
-                    <>
+                    <Fragment>
                       <FieldSeparator className="my-2">
                         Or use one-time password
                       </FieldSeparator>
@@ -169,9 +174,9 @@ export const LoginPage = ({
                         onLoginSuccess={onLoginSuccess}
                         onLoginError={onLoginError}
                       />
-                    </>
+                    </Fragment>
                   )}
-                </>
+                </Fragment>
               )}
             </CardContent>
           </Card>

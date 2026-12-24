@@ -16,9 +16,7 @@ export interface FsFilterProps {
   value?: FilterType;
   disabled?: boolean;
   className?: string;
-  storageKey?: string;
   allowCustomFields?: boolean;
-  persist?: "localStorage" | "none";
   iconOnly?: boolean;
   onChange?: (filter: FilterType | undefined) => void;
 }
@@ -28,9 +26,7 @@ export function FsFilter({
   value,
   disabled = false,
   className,
-  storageKey,
   allowCustomFields = true,
-  persist = "none",
   iconOnly,
   onChange,
 }: FsFilterProps) {
@@ -39,7 +35,9 @@ export function FsFilter({
     setState,
     resetFilter,
     applyFilter,
+    errors,
     activeFilterCount,
+    canReset,
     fieldOptions,
     isOpen,
     setIsOpen,
@@ -47,11 +45,9 @@ export function FsFilter({
     addGroup,
   } = useContentFilter({
     schemaDefinition: schema,
-    storageKey,
     initialFilter: value,
     includeRelationFields: true,
     allowCustomFields,
-    persist,
     onChange,
   });
 
@@ -118,7 +114,7 @@ export function FsFilter({
                 variant="outline"
                 size="sm"
                 onClick={resetFilter}
-                disabled={disabled || activeFilterCount === 0}
+                disabled={disabled || !canReset}
                 className="gap-2 border-dashed"
               >
                 <RotateCcw className="h-4 w-4" />
@@ -142,6 +138,7 @@ export function FsFilter({
           <FilterGroupComponent
             group={state.root}
             fieldOptions={fieldOptions}
+            errors={errors}
             onChange={(root) => setState({ root })}
             disabled={disabled}
             showGroupControls={false}

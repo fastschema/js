@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { ConfirmDialog } from "./confirm-dialog";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { FsDialog } from "./dialog";
 import { PopConfirm } from "./pop-confirm";
@@ -111,9 +112,41 @@ test("a dialog opened from a menu gives the focus back to the menu button", asyn
   await focusOn(menuButton);
 });
 
+test("ConfirmDialog gives the focus back to its opener", async () => {
+  const Example = () => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Leave</button>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Leave?"
+          description="Your changes are lost."
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          onConfirm={() => setOpen(false)}
+        />
+      </>
+    );
+  };
+  render(<Example />);
+  const opener = screen.getByRole("button", { name: "Leave" });
+  opener.focus();
+  fireEvent.click(opener);
+  const cancel = await screen.findByRole("button", { name: "Keep editing" });
+  await focusOn(cancel);
+  fireEvent.click(cancel);
+  await focusOn(opener);
+});
+
 test("PopConfirm moves the focus to its safe answer and back", async () => {
   render(
-    <PopConfirm title="Delete field?">
+    <PopConfirm
+      title="Delete field?"
+      confirmLabel="Delete field"
+      cancelLabel="Keep it"
+    >
       <button>Delete</button>
     </PopConfirm>,
   );
@@ -121,7 +154,7 @@ test("PopConfirm moves the focus to its safe answer and back", async () => {
   trigger.focus();
   fireEvent.click(trigger);
   await screen.findByRole("dialog", { name: "Delete field?" });
-  await focusOn(screen.getByRole("button", { name: "No" }));
-  fireEvent.click(screen.getByRole("button", { name: "No" }));
+  await focusOn(screen.getByRole("button", { name: "Keep it" }));
+  fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
   await focusOn(trigger);
 });

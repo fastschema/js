@@ -8,7 +8,6 @@ export type ContentFormHandle = {
   isDirty: boolean;
   isSubmitting: boolean;
   canSubmit: boolean;
-  hasErrors: boolean;
   reset: () => void;
 };
 
@@ -33,11 +32,11 @@ export const useContentFormHandle = () =>
   useContentFormHandleStore((state) => state.handle);
 
 export const useSyncContentFormHandle = (handle: ContentFormHandle) => {
-  const { isDirty, isSubmitting, canSubmit, hasErrors, reset } = handle;
+  const { isDirty, isSubmitting, canSubmit, reset } = handle;
   const setHandle = useContentFormHandleStore((state) => state.setHandle);
 
   useEffect(() => {
-    setHandle({ isDirty, isSubmitting, canSubmit, hasErrors, reset });
+    setHandle({ isDirty, isSubmitting, canSubmit, reset });
     return () => setHandle(null);
-  }, [isDirty, isSubmitting, canSubmit, hasErrors, reset, setHandle]);
+  }, [isDirty, isSubmitting, canSubmit, reset, setHandle]);
 };
