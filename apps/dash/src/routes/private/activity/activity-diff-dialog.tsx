@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { shortenUuid } from "@/lib/utils";
 
 import { ActionBadge } from "./activity-action-badge";
@@ -63,7 +62,7 @@ export const ActivityDiffDialog = ({
       onOpenChange={onOpenChange}
     >
       <DialogContent
-        className="max-w-2xl"
+        className="sm:max-w-2xl"
         onCloseAutoFocus={returnFocus}
       >
         <DialogHeader>
@@ -87,7 +86,13 @@ export const ActivityDiffDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[60vh]">
+        <div
+          role="region"
+          aria-label="Changes"
+          // The keyboard can only scroll what has the focus.
+          tabIndex={0}
+          className="focus-visible:ring-ring max-h-[60vh] overflow-y-auto rounded-md outline-none focus-visible:ring-2"
+        >
           {entries.length === 0 ? (
             <p className="text-muted-foreground text-sm">No field changes.</p>
           ) : (
@@ -122,7 +127,7 @@ export const ActivityDiffDialog = ({
               ))}
             </div>
           )}
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );
