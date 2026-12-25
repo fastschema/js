@@ -1,3 +1,4 @@
+import { SearchParamError } from "@tanstack/react-router";
 import { FsRequestError } from "fastschema";
 
 export interface ErrorDescription {
@@ -37,7 +38,7 @@ export const describeError = (error: unknown): ErrorDescription => {
   }
 
   // The router validates the search parameters of a page with a schema.
-  if ((error as { routerCode?: string })?.routerCode === "VALIDATE_SEARCH") {
+  if (error instanceof SearchParamError) {
     return {
       title: "This address is not complete",
       text: "The address of the page has no record, or a value that is not valid.",

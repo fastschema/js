@@ -139,7 +139,8 @@ export const SubmitForm = <T extends z.ZodObject>(
       // onChange: formSchema,
       [validationMethod]: formSchema,
     },
-  }) as UseFormReturnOnSubmitType<T> & UseFormReturnOnChangeType<T>;
+  }) as unknown as UseFormReturnOnSubmitType<T> &
+    UseFormReturnOnChangeType<T>;
 
   if (error) {
     return <AlertError error={error} />;
