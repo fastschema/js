@@ -997,26 +997,6 @@
       "description": "Role and permission management",
       "files": [
         {
-          "path": "src/fspage-roles/context.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-roles/index.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-roles/page-edit-role.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-roles/permission-value.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "src/fspage-roles/resource-tree.ts",
-          "type": "registry:lib"
-        },
-        {
           "path": "src/fspage-roles/_components/assigned-permissions.tsx",
           "type": "registry:ui"
         },
@@ -1043,6 +1023,26 @@
         {
           "path": "src/fspage-roles/_components/user-item.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-roles/context.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-roles/index.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-roles/page-edit-role.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-roles/permission-value.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-roles/resource-tree.ts",
+          "type": "registry:lib"
         }
       ],
       "dependencies": [
@@ -1075,14 +1075,6 @@
       "title": "FS Page Schema Diagram",
       "description": "ER diagram visualization",
       "files": [
-        {
-          "path": "src/fspage-schema-diagram/index.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-schema-diagram/page.tsx",
-          "type": "registry:ui"
-        },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/constants.ts",
           "type": "registry:lib"
@@ -1134,6 +1126,14 @@
         {
           "path": "src/fspage-schema-diagram/_components/diagram/types.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-schema-diagram/index.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-diagram/page.tsx",
+          "type": "registry:ui"
         }
       ],
       "dependencies": [
@@ -1382,14 +1382,6 @@
       "description": "User management components",
       "files": [
         {
-          "path": "src/fspage-users/index.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fspage-users/page-edit-user.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fspage-users/_components/access-roles.tsx",
           "type": "registry:ui"
         },
@@ -1411,6 +1403,14 @@
         },
         {
           "path": "src/fspage-users/_components/profile-image.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-users/index.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-users/page-edit-user.tsx",
           "type": "registry:ui"
         }
       ],

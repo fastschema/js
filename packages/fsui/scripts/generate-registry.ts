@@ -163,7 +163,7 @@ function scanDomain(domainPath: string, allDomains: string[]): {
   };
 
   function scanDir(dir: string) {
-    const entries = readdirSync(dir);
+    const entries = readdirSync(dir).sort(); // The order depends on the system.
     for (const entry of entries) {
       const fullPath = join(dir, entry);
       const stat = statSync(fullPath);
