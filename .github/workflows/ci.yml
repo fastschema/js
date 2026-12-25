@@ -1,0 +1,39 @@
+name: tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The dashboard and the registry use the built SDK.
+      - name: Build the SDK
+        run: pnpm --filter fastschema build
+      - name: Check the types
+        run: pnpm --filter fastschema --filter dash check-types
+      - name: Lint
+        run: pnpm --filter fastschema --filter dash --filter @fastschema/fsui lint
+      - name: Test the SDK and the components
+        run: pnpm --filter fastschema --filter @fastschema/fsui test
+      - name: Test the dashboard
+        run: pnpm --filter dash test
+      - name: Build the dashboard
+        run: pnpm --filter dash exec vite build
+      - name: Check that the dashboard has the components of the registry
+        run: |
+          pnpm --filter @fastschema/fsui build
+          git diff --exit-code -- packages/fsui
+          ! diff -rq packages/fsui/src apps/dash/src/components/fsui | grep -v '^Only in'
