@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { shortenUuid } from "@/lib/utils";
+import { shortenUuid } from "@/components/fsui/fscommon";
 
 import type { ActivityRow } from "./use-activity";
 

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-import { formatFileSize, getFileIcon, isImageFile } from "./utils";
+import { formatFileSize, getFileIcon, isImageFile } from "./file-utils";
 
 import type { FsFile, PKType } from "fastschema";
 

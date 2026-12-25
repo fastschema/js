@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx scripts/watch-registry.ts",
     "build": "tsx scripts/generate-registry.ts && pnpm dlx shadcn@4.2.0 build",
+    "check-install": "bash scripts/check-install.sh",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",

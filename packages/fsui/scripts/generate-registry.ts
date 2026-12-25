@@ -20,12 +20,14 @@ import { join, basename } from "node:path/posix";
 const REGISTRY_ROOT = "src";
 const OUTPUT_FILE = "registry.json";
 
-// npm packages to exclude from dependencies (peer deps or workspace)
+// npm packages that a project with shadcn already has
 const EXCLUDED_PACKAGES = [
   "react", "react-dom", "react/jsx-runtime",
   "@types/react", "@types/react-dom",
-  "fastschema" // workspace dependency
 ];
+
+// The dashboard uses the components with these versions.
+const DASH_PACKAGE = "../../apps/dash/package.json";
 
 // Domain descriptions
 const DESCRIPTIONS: Record<string, string> = {
@@ -51,6 +53,8 @@ const DESCRIPTIONS: Record<string, string> = {
 
 interface RegistryFile {
   path: string;
+  /** Where the file is saved in the project of the user. */
+  target: string;
   type: "registry:ui" | "registry:hook" | "registry:lib";
 }
 
@@ -205,6 +209,34 @@ export function formatTitle(domainName: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/**
+ * Adds the versions of the dashboard to the packages, so that a new major
+ * version does not break the components, and finds their packages with types.
+ */
+export function withVersions(
+  packages: string[],
+  versions: Record<string, string>,
+): { dependencies: string[]; devDependencies: string[] } {
+  const withVersion = (name: string) => {
+    const version = versions[name];
+    return !version || version.startsWith("workspace:")
+      ? name
+      : `${name}@${version}`;
+  };
+  return {
+    dependencies: packages.map(withVersion),
+    devDependencies: packages
+      .map((name) => `@types/${name}`)
+      .filter((name) => versions[name])
+      .map(withVersion),
+  };
+}
+
+/** The components import each other from "@/components/fsui". */
+export function getTarget(filePath: string): string {
+  return filePath.replace(/^src\//, "components/fsui/");
+}
+
 export function getFileType(filePath: string): RegistryFile["type"] {
   if (filePath.includes("/hooks/") || basename(filePath).startsWith("use-")) {
     return "registry:hook";
@@ -233,6 +265,8 @@ function generateRegistry(checkOnly: boolean): void {
 
   console.log(`Found ${domains.length} domains\n`);
 
+  const dash = JSON.parse(readFileSync(DASH_PACKAGE, "utf-8"));
+  const versions = { ...dash.devDependencies, ...dash.dependencies };
   const items: RegistryItem[] = [];
 
   for (const domain of domains) {
@@ -244,6 +278,7 @@ function generateRegistry(checkOnly: boolean): void {
     // File paths relative to src/
     const registryFiles: RegistryFile[] = files.map((f) => ({
       path: f,
+      target: getTarget(f),
       type: getFileType(f),
     }));
 
@@ -263,8 +298,12 @@ function generateRegistry(checkOnly: boolean): void {
 
     // Only add non-empty arrays
     const npmDeps = Array.from(deps.npm).sort();
-    if (npmDeps.length > 0) {
-      item.dependencies = npmDeps;
+    const { dependencies, devDependencies } = withVersions(npmDeps, versions);
+    if (dependencies.length > 0) {
+      item.dependencies = dependencies;
+    }
+    if (devDependencies.length > 0) {
+      item.devDependencies = devDependencies;
     }
     if (registryDeps.length > 0) {
       item.registryDependencies = registryDeps;

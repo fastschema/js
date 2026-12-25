@@ -7,7 +7,11 @@ import {
 import { useFastSchema } from "fastschema/react";
 import { useMemo } from "react";
 
-import { AlertError, slugToTitle } from "@/components/fsui/fscommon";
+import {
+  AlertError,
+  shortenIfUuid,
+  slugToTitle,
+} from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import {
   ContentDeleteAction,
@@ -15,7 +19,6 @@ import {
   ContentFormActions,
 } from "@/components/fsui/fspage-content-form";
 import { toPlainText } from "@/components/fsui/fspage-content-list/utils";
-import { shortenIfUuid } from "@/lib/utils";
 
 const contentEditRouteId = "/privateRoute/content/$schemaName/edit" as const;
 export const ContentEditPage = () => {

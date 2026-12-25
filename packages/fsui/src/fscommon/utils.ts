@@ -47,3 +47,15 @@ export const mapEntries = <K extends string, V, R>(
   fn: (key: K, value: V) => [string, R],
 ): Record<string, R> =>
   Object.fromEntries(Object.entries(obj).map(([k, v]) => fn(k as K, v as V)));
+
+// Matches a canonical UUID (any version), used to decide when an id should be
+// compacted for display.
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (value: string): boolean => UUID_RE.test(value);
+
+// Compacts a value only when it is a UUID; leaves human-readable labels intact
+// (those rely on CSS truncation instead).
+export const shortenIfUuid = (value: string): string =>
+  isUuid(value) ? shortenUuid(value) : value;

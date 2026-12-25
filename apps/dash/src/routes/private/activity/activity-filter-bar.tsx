@@ -1,6 +1,7 @@
 import { useFastSchema } from "fastschema/react";
 import { useState, type FormEvent } from "react";
 
+import { isUuid } from "@/components/fsui/fscommon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { isUuid } from "@/lib/utils";
 
 import type { ActivityFilters } from "./activity-filters";
 import type { User } from "fastschema";

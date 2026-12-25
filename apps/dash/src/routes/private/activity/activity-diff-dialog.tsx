@@ -1,4 +1,4 @@
-import { Time } from "@/components/fsui/fscommon";
+import { shortenUuid, Time } from "@/components/fsui/fscommon";
 import { useReturnFocus } from "@/components/fsui/fscommon/use-return-focus";
 import {
   Dialog,
@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { shortenUuid } from "@/lib/utils";
 
 import { ActionBadge } from "./activity-action-badge";
 

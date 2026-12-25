@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { insertBefore, mapEntries, slugToTitle, titleCase } from "./utils";
+import {
+  insertBefore,
+  mapEntries,
+  shortenIfUuid,
+  slugToTitle,
+  titleCase,
+} from "./utils";
 
 describe("titleCase", () => {
   test("capitalizes the first letter of each space-separated word", () => {
@@ -66,4 +72,11 @@ describe("mapEntries", () => {
   test("returns an empty object for an empty input", () => {
     expect(mapEntries({}, (k, v) => [k, v])).toEqual({});
   });
+});
+
+test("shortenIfUuid shortens an id, and leaves a label as it is", () => {
+  expect(shortenIfUuid("0193f0a2-7b1c-7def-8123-456789abcdef")).toBe(
+    "0193f..bcdef",
+  );
+  expect(shortenIfUuid("A label that is longer")).toBe("A label that is longer");
 });

@@ -5,6 +5,8 @@ import {
   extractImports,
   formatTitle,
   getFileType,
+  getTarget,
+  withVersions,
 } from "./generate-registry";
 
 describe("extractImports", () => {
@@ -57,9 +59,9 @@ describe("categorizeImports", () => {
     expect([...deps.npm].sort()).toEqual(["@tanstack/react-table", "lucide-react"]);
   });
 
-  test("excludes peer/workspace packages and relative imports", () => {
+  test("leaves out React and relative imports", () => {
     const deps = categorizeImports(
-      ["react", "fastschema", "./local"],
+      ["react", "react-dom", "./local"],
       "fstable",
       domains,
     );
@@ -94,5 +96,23 @@ describe("getFileType", () => {
 
   test("types .tsx files as ui", () => {
     expect(getFileType("src/fscommon/alert.tsx")).toBe("registry:ui");
+  });
+});
+
+test("getTarget keeps the folders of the components", () => {
+  expect(getTarget("src/fstable/hooks/use-a.ts")).toBe(
+    "components/fsui/fstable/hooks/use-a.ts",
+  );
+});
+
+test("withVersions adds the versions and the types of the packages", () => {
+  const versions = {
+    dagre: "^0.8.5",
+    "@types/dagre": "^0.7.53",
+    fastschema: "workspace:*",
+  };
+  expect(withVersions(["dagre", "fastschema", "other"], versions)).toEqual({
+    dependencies: ["dagre@^0.8.5", "fastschema", "other"],
+    devDependencies: ["@types/dagre@^0.7.53"],
   });
 });
