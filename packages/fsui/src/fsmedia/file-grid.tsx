@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 import { Loading } from "../fscommon";
 
-import { isImageFile, getFileIcon } from "./utils";
+import { isImageFile, getFileIcon } from "./file-utils";
 
 import type { FsFile, PKType } from "fastschema";
 

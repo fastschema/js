@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
 
-import { Time } from "@/components/fsui/fscommon";
+import { shortenIfUuid, Time } from "@/components/fsui/fscommon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, shortenIfUuid } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 import { useDashboardRecent } from "./use-dashboard-recent";
 

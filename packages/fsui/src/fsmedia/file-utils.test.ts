@@ -8,7 +8,7 @@ import {
   getFileIcon,
   getFileTypeCategory,
   isImageFile,
-} from "./utils";
+} from "./file-utils";
 
 const fileOfType = (type: string) => ({ type }) as FsFile;
 

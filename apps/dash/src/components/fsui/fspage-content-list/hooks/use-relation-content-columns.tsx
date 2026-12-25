@@ -2,8 +2,10 @@ import { useFastSchema } from "fastschema/react";
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { shortenIfUuid } from "@/lib/utils";
-import { getGlobalLinkComponent } from "@/components/fsui/fscommon";
+import {
+  getGlobalLinkComponent,
+  shortenIfUuid,
+} from "@/components/fsui/fscommon";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 
 import type { ColumnDef } from "@tanstack/react-table";

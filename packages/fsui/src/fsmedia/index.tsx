@@ -12,4 +12,4 @@ export { FileDetails } from "./file-details";
 export { FileDeleteDialog } from "./file-delete-dialog";
 export { useFileOperations } from "./hooks/use-file-operations";
 export { useFileList } from "./hooks/use-file-list";
-export * from "./utils";
+export * from "./file-utils";

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
-import { formatFileSize, isImageFile } from "./utils";
+import { formatFileSize, isImageFile } from "./file-utils";
 
 import type { FsFile } from "fastschema";
 

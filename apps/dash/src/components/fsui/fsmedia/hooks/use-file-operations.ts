@@ -2,7 +2,7 @@ import { useFastSchema } from "fastschema/react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import { describeUploadErrors } from "../utils";
+import { describeUploadErrors } from "../file-utils";
 
 import type { FileDeleteDialogProps } from "../file-delete-dialog";
 import type { FsFile } from "fastschema";
