@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
-// import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { analyzer } from "vite-bundle-analyzer";
@@ -20,9 +19,6 @@ export default defineConfig({
       //   plugins: [["babel-plugin-react-compiler"]],
       // },
     }),
-    // tanstackRouter({
-    //   autoCodeSplitting: true,
-    // }),
     tailwindcss(),
     darkVariantCheck(),
     // Bundle analyzer opens a server on every build; gate it so normal/CI

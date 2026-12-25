@@ -6,7 +6,6 @@ import {
   Outlet,
   useNavigate,
 } from "@tanstack/react-router";
-// import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { FastSchemaContext } from "fastschema/react";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 
@@ -94,7 +93,6 @@ export const RootLayout = () => {
       >
         <HeadContent />
         <Outlet />
-        {/* <TanStackRouterDevtools position="bottom-right" /> */}
         <Toaster richColors />
       </FastSchemaContext.Provider>
     </NuqsAdapter>

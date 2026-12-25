@@ -7,6 +7,11 @@
 - `auth().changeEmail()` sends a link to a new email address of the signed in
   user, and `auth().confirmEmail()` confirms it with the token of the link.
 
+### Changed
+
+- `js-cookie` 3.0.8 and `ws` 8.23.4 are the lowest versions now. Older ones have
+  known vulnerabilities.
+
 ## 1.11.0
 
 ### Added
