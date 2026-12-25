@@ -1,3 +1,4 @@
+import { SearchParamError } from "@tanstack/react-router";
 import { FsRequestError } from "fastschema";
 import { expect, test } from "vitest";
 
@@ -12,11 +13,7 @@ test.each([
   ],
   [new FsRequestError("no entities found", 404), "Record not found", undefined],
   [new TypeError("Failed to fetch"), "Cannot reach the server", undefined],
-  [
-    Object.assign(new Error("[{...}]"), { routerCode: "VALIDATE_SEARCH" }),
-    "This address is not complete",
-    undefined,
-  ],
+  [new SearchParamError("[{...}]"), "This address is not complete", undefined],
   [new Error("boom"), "Something went wrong", "boom"],
 ])("explains %s", (error, title, detail) => {
   const description = describeError(error);
