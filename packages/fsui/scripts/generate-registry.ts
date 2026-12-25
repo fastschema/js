@@ -10,7 +10,8 @@
  */
 
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join, basename } from "node:path";
+// The paths in the registry have "/" on every system.
+import { join, basename } from "node:path/posix";
 
 // ============================================================================
 // Configuration
