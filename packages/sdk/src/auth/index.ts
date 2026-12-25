@@ -7,6 +7,7 @@ import type { IRequest } from "../request/base";
 import type { User } from "../types";
 import type { AuthStore } from "./store";
 import type {
+  ChangeEmailData,
   ChangePasswordData,
   LoginData,
   PasswordRecovery,
@@ -269,5 +270,15 @@ export class Auth {
   // the user, so call logout() afterwards to forget the tokens.
   async changePassword(data: ChangePasswordData): Promise<boolean> {
     return this.request.post<boolean>(`/auth/local/password/change`, { data });
+  }
+
+  // Send a link to the new email address of the signed in user. The address
+  // changes when confirmEmail() gets the token of the link.
+  async changeEmail(data: ChangeEmailData): Promise<{ message: string }> {
+    return this.request.post(`/auth/local/email/change`, { data });
+  }
+
+  async confirmEmail(token: string): Promise<{ message: string }> {
+    return this.request.post(`/auth/local/email/confirm`, { data: { token } });
   }
 }

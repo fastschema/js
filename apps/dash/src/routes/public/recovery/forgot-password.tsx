@@ -5,11 +5,11 @@ import * as z from "zod";
 
 import { Loading } from "@/components/fsui/fscommon";
 import { useAuthMethods } from "@/components/fsui/fspage-login/use-auth-methods";
+import { TextForm } from "@/components/text-form";
 import { Button } from "@/components/ui/button";
 
 import { NewPasswordForm } from "./new-password-form";
 import { RecoveryCard } from "./recovery-card";
-import { RecoveryForm } from "./recovery-form";
 
 const TITLE = "Forgot your password?";
 
@@ -70,7 +70,7 @@ export const ForgotPasswordPage = () => {
         title="Enter the code"
         description={`If an account uses ${email}, a code is on its way to it.`}
       >
-        <RecoveryForm
+        <TextForm
           key="code"
           schema={codeSchema}
           fields={[
@@ -114,7 +114,7 @@ export const ForgotPasswordPage = () => {
           : "Enter the email of your account to get a link."
       }
     >
-      <RecoveryForm
+      <TextForm
         key="email"
         schema={emailSchema}
         fields={[

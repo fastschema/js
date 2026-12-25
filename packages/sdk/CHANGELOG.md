@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `auth().changeEmail()` sends a link to a new email address of the signed in
+  user, and `auth().confirmEmail()` confirms it with the token of the link.
+
 ## 1.11.0
 
 ### Added

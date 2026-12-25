@@ -1,5 +1,5 @@
 import { FsRequestError } from "fastschema";
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { SubmitButton, SubmitForm } from "@/components/fsui/fsform/fsform";
 import { useCountdown } from "@/components/fsui/fspage-login/use-countdown";
@@ -17,7 +17,7 @@ interface TextFormField<Name extends string> {
   autoComplete: string;
 }
 
-interface RecoveryFormProps<Name extends string> {
+interface TextFormProps<Name extends string> {
   schema: z.ZodObject<Record<Name, z.ZodString>>;
   fields: TextFormField<Name>[];
   submitText: string;
@@ -26,13 +26,14 @@ interface RecoveryFormProps<Name extends string> {
 }
 
 /** A form of text fields that shows the errors of the server above its button. */
-export const RecoveryForm = <Name extends string>({
+export const TextForm = <Name extends string>({
   schema,
   fields,
   submitText,
   loadingText,
   onSubmit,
-}: RecoveryFormProps<Name>) => {
+}: TextFormProps<Name>) => {
+  const id = useId();
   const [error, setError] = useState<string>();
   const [waitSeconds, setWaitSeconds] = useCountdown();
 
@@ -69,9 +70,9 @@ export const RecoveryForm = <Name extends string>({
                   !field.state.meta.isValid;
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={name}>{label}</FieldLabel>
+                    <FieldLabel htmlFor={id + name}>{label}</FieldLabel>
                     <Input
-                      id={name}
+                      id={id + name}
                       name={name}
                       type={type}
                       autoComplete={autoComplete}
@@ -79,11 +80,13 @@ export const RecoveryForm = <Name extends string>({
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
-                      aria-describedby={isInvalid ? `${name}-error` : undefined}
+                      aria-describedby={
+                        isInvalid ? `${id + name}-error` : undefined
+                      }
                     />
                     {isInvalid && (
                       <FieldError
-                        id={`${name}-error`}
+                        id={`${id + name}-error`}
                         errors={field.state.meta.errors}
                       />
                     )}

@@ -27,6 +27,7 @@ import { publicRoute } from "./public/_public";
 import { loginRoute } from "./public/login";
 import {
   activateRoute,
+  confirmEmailRoute,
   forgotPasswordRoute,
   resetPasswordRoute,
 } from "./public/recovery";
@@ -57,6 +58,7 @@ export const routeTree = rootRoute.addChildren([
     loginRoute,
     setupRoute,
     activateRoute,
+    confirmEmailRoute,
     forgotPasswordRoute,
     resetPasswordRoute,
   ]),

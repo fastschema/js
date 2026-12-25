@@ -1,13 +1,12 @@
 import { createLazyRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { FsRequestError } from "fastschema";
 import { useFastSchema } from "fastschema/react";
-import { useState } from "react";
 
 import { SubmitButton } from "@/components/fsui/fsform/fsform";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 
 import { RecoveryCard } from "./recovery-card";
+import { useLinkAction } from "./use-link-action";
 
 type State = "ready" | "active" | "expired" | "sent" | "invalid";
 
@@ -28,34 +27,18 @@ const TEXTS: Record<State, [title: string, description: string]> = {
   ],
 };
 
-/** The page after an error of the server, if another page helps. */
-const stateOfError = (error: unknown): State | undefined => {
-  if (!(error instanceof FsRequestError) || error.status !== 400) return;
-  if (/expired/i.test(error.message)) return "expired";
-  return /already activated/i.test(error.message) ? "active" : "invalid";
+const stateOfError = (message: string): State => {
+  if (/expired/i.test(message)) return "expired";
+  return /already activated/i.test(message) ? "active" : "invalid";
 };
 
 export const Activate = ({ token }: { token?: string }) => {
   const { fastschema } = useFastSchema();
-  const [state, setState] = useState<State>(token ? "ready" : "invalid");
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
+  const { state, error, isPending, run } = useLinkAction<State>(
+    token ? "ready" : "invalid",
+    stateOfError,
+  );
   const [title, description] = TEXTS[state];
-
-  const run = async (request: () => Promise<unknown>, done: State) => {
-    setError(undefined);
-    setIsPending(true);
-    try {
-      await request();
-      setState(done);
-    } catch (error_) {
-      const next = stateOfError(error_);
-      if (next) setState(next);
-      else setError((error_ as Error).message);
-    } finally {
-      setIsPending(false);
-    }
-  };
 
   // Programs that check the links of mails open the page as well, so only the
   // button activates the account.

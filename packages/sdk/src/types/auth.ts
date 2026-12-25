@@ -83,6 +83,13 @@ export const changePasswordDataSchema = z
 
 export type ChangePasswordData = z.infer<typeof changePasswordDataSchema>;
 
+export const changeEmailDataSchema = z.object({
+  new_email: z.string().regex(z.regexes.email, "Enter a valid email address"),
+  current_password: z.string().min(1, "Current password is required"),
+});
+
+export type ChangeEmailData = z.infer<typeof changeEmailDataSchema>;
+
 export const userActivationStatusSchema = z.object({
   activation: z.enum(["auto", "manual", "email", "activated", "sent"]),
 });
