@@ -60,7 +60,7 @@ await fs.init();
 
 **Never use an API key in code that runs in a browser.** Everyone who opens the page can read it.
 
-`init()` loads the schemas, for which a role of the key needs the permission `api.config`. A key has no account, so the methods of `fs.auth()` do not work with it.
+`init()` loads the schemas, for which a role of the key needs the permission `api.config`. A key has no account, so the methods of `fs.auth()` and `fs.file().registerURL()` do not work with it.
 
 A signed in user with a root role can manage the keys:
 
