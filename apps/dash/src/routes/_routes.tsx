@@ -2,6 +2,7 @@ import { rootRoute } from "./_root";
 import { privateRoute } from "./private/_private";
 import { accountRoute } from "./private/account";
 import { activityRoute } from "./private/activity";
+import { apiKeysRoute } from "./private/api-keys";
 import { contentRoute } from "./private/content";
 import { contentCreateRoute } from "./private/content/create";
 import { contentEditRoute } from "./private/content/edit";
@@ -51,6 +52,7 @@ export const routeTree = rootRoute.addChildren([
     rolesRoute.addChildren([rolesListRoute, rolesCreateRoute, rolesEditRoute]),
     usersRoute.addChildren([usersListRoute, usersCreateRoute, usersEditRoute]),
     activityRoute,
+    apiKeysRoute,
     accountRoute,
     notFoundRoute,
   ]),

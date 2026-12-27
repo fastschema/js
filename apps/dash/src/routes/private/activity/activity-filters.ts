@@ -1,8 +1,9 @@
 export interface ActivityFilters {
   schema?: string;
   action?: string;
-  /** The ID of the user. */
+  /** The ID of the user or of the API key. */
   actor?: string;
+  actor_type?: string;
   /** Days as YYYY-MM-DD, in the time zone of the browser. */
   from?: string;
   to?: string;
@@ -29,7 +30,7 @@ export const toTimeRange = ({
 };
 
 export const buildActivityQuery = (
-  { schema, action, actor, from, to }: ActivityFilters,
+  { schema, action, actor, actor_type, from, to }: ActivityFilters,
   page: number,
   limit: number,
 ): string => {
@@ -37,7 +38,13 @@ export const buildActivityQuery = (
     page: String(page),
     limit: String(limit),
   });
-  const values = { schema, action, actor, ...toTimeRange({ from, to }) };
+  const values = {
+    schema,
+    action,
+    actor,
+    actor_type,
+    ...toTimeRange({ from, to }),
+  };
   for (const [key, value] of Object.entries(values)) {
     if (value) params.set(key, value);
   }
