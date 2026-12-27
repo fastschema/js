@@ -139,11 +139,11 @@ test.describe('File Navigation', () => {
     const filesPage = new FilesPage(page);
     await filesPage.navigate();
     await expect(filesPage.files.first()).toBeVisible();
-    await page.getByRole('main').getByRole('combobox').click();
+    await page.getByRole('main').getByLabel('Sort by').click();
     const option = page.getByRole('option').nth(1);
     const label = await option.innerText();
     await option.click();
-    await expect(page.getByRole('main').getByRole('combobox')).toHaveText(label);
+    await expect(page.getByRole('main').getByLabel('Sort by')).toHaveText(label);
     await expect(filesPage.files.first()).toBeVisible();
   });
 });

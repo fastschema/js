@@ -188,6 +188,8 @@ test.describe("webhooks", () => {
     await page.goto("/dash/webhooks");
     const row = rowsOf(page).filter({ hasText: webhook.name });
     const choose = async (item: string) => {
+      // The last menu gives the focus back when it is gone, which would close a new one.
+      await expect(page.getByRole("menu")).toHaveCount(0);
       await row
         .getByRole("button", { name: `Open menu of ${webhook.name}` })
         .click();
