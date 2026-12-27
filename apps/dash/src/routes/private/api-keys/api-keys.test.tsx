@@ -201,3 +201,30 @@ test.each([
   await screen.findByText(title);
   expect(screen.queryByRole("button", { name: "Create" })).toBeNull();
 });
+
+test("sorts the roles itself, because the server cannot sort them by name", async () => {
+  expect.hasAssertions();
+  roles.mockImplementation(({ sort, page }: { sort: string; page: number }) =>
+    sort === "id"
+      ? Promise.resolve({
+          last_page: 2,
+          items: [
+            {
+              id: `r${page}`,
+              name: page === 1 ? "Writer" : "Editor",
+              root: false,
+            },
+          ],
+        })
+      : Promise.reject(new Error(`column "${sort}" is not sortable`)),
+  );
+  await show();
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await screen.findByRole("checkbox", { name: "Writer" });
+  const [editor, writer] = ["Editor", "Writer"].map((name) =>
+    screen.getByRole("checkbox", { name }),
+  );
+  expect(
+    editor.compareDocumentPosition(writer) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});

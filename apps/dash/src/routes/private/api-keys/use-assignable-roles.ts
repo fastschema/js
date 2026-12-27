@@ -10,14 +10,15 @@ const loadRoles = async (fastschema: FastSchema): Promise<Role[]> => {
   for (let page = 1, last = 1; page <= last; page++) {
     const result = await fastschema.schema("role").get<Role>({
       select: ["id", "name", "description", "root"],
-      sort: "name",
+      sort: "id",
       page,
       limit: PAGE_SIZE,
     });
     roles.push(...result.items);
     last = result.last_page;
   }
-  return roles;
+  // The server cannot sort roles by name.
+  return roles.sort((a, b) => a.name.localeCompare(b.name));
 };
 
 /** The roles that a key can have. The server refuses root roles. */

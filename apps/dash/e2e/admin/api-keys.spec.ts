@@ -147,8 +147,9 @@ test.describe("API keys", () => {
     await expect(
       page.getByRole("button", { name: "Create", exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Users" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "API Keys" })).toHaveCount(0);
+    const menu = page.getByRole("navigation", { name: "Main" });
+    await expect(menu.getByRole("link", { name: "Users" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "API Keys" })).toHaveCount(0);
     await context.close();
   });
 });
