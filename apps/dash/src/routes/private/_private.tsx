@@ -29,7 +29,7 @@ export const Sidebar = () => {
       }}
       currentUrl={href}
       headerSlot={<SchemaSearchCommand schemas={schemas} />}
-      menus={getSidebarMenuGroups(schemas)}
+      menus={getSidebarMenuGroups(schemas, !!appState.appConfig?.webhooks)}
     />
   );
 };
