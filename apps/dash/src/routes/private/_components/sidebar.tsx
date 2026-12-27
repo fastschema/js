@@ -1,5 +1,6 @@
 import {
   Book,
+  CalendarClock,
   CircleGauge,
   DatabaseZap,
   FilePlay,
@@ -19,7 +20,11 @@ import type { SchemaDefinition } from "fastschema";
 
 export const getSidebarMenuGroups = (
   schemas: SchemaDefinition[],
-  { isRoot, hasWebhooks }: { isRoot: boolean; hasWebhooks: boolean },
+  {
+    isRoot,
+    hasWebhooks,
+    hasJobs,
+  }: { isRoot: boolean; hasWebhooks: boolean; hasJobs: boolean },
 ) => {
   const mainMenuGroups: MenuGroupData[] = [
     {
@@ -70,6 +75,9 @@ export const getSidebarMenuGroups = (
           : []),
         ...(hasWebhooks
           ? [{ title: "Webhooks", url: "/webhooks", icon: Webhook }]
+          : []),
+        ...(hasJobs
+          ? [{ title: "Jobs", url: "/jobs", icon: CalendarClock }]
           : []),
         {
           title: "Activity",

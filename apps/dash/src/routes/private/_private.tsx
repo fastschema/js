@@ -33,6 +33,7 @@ export const Sidebar = () => {
       menus={getSidebarMenuGroups(schemas, {
         isRoot,
         hasWebhooks: !!appState.appConfig?.webhooks,
+        hasJobs: !!appState.appConfig?.plugin_jobs,
       })}
     />
   );

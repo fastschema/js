@@ -8,6 +8,8 @@ export interface AppConfig {
   schemas: SchemaDefinition[];
   /** True for a root user if webhooks are on. */
   webhooks?: boolean;
+  /** True for a root user if a plugin has a job. */
+  plugin_jobs?: boolean;
 }
 
 // White-label branding served publicly so guests see the deployment's brand
