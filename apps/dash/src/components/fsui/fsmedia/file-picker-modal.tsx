@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { PinIcon, PinOffIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { FileGrid } from "./file-grid";
 import { FileList as FileListView } from "./file-list";
 import { FileToolbar } from "./file-toolbar";
 import { FileUpload } from "./file-upload";
+import { PRIVATE_IN_TEXT } from "./file-utils";
 import { useFilePickerTab } from "./hooks/use-file-picker-tab";
 import { Pagination } from "./pagination";
 
@@ -28,6 +30,8 @@ export interface FilePickerModalProps {
   fieldName?: string;
   backRefFieldName?: string;
   onAttachDetachComplete?: () => void;
+  /** Refuses private files, for a text that stores the URL of the file. */
+  publicOnly?: boolean;
 }
 
 export function FilePickerModal({
@@ -41,6 +45,7 @@ export function FilePickerModal({
   fieldName,
   backRefFieldName,
   onAttachDetachComplete,
+  publicOnly = false,
 }: FilePickerModalProps) {
   const tab = useFilePickerTab({
     open,
@@ -66,6 +71,11 @@ export function FilePickerModal({
       </FsDialog>
     );
   }
+
+  const selectError =
+    publicOnly && tab.selectedFiles.some(isPrivateFile)
+      ? PRIVATE_IN_TEXT
+      : undefined;
 
   const renderPagination = () => (
     <Pagination
@@ -98,6 +108,8 @@ export function FilePickerModal({
         <Button
           onClick={tab.handleSelectClick}
           size="sm"
+          disabled={!!selectError}
+          title={selectError}
         >
           Select {tab.selectedFiles.length} File
           {tab.selectedFiles.length > 1 ? "s" : ""}
@@ -183,6 +195,7 @@ export function FilePickerModal({
                 file={tab.selectedFile}
                 onDelete={tab.handleDelete}
                 onSelect={tab.handleFileClick}
+                selectError={selectError}
                 showSelectButton={!!tab.selectedFile && !tab.isEditMode}
                 uploadComponent={
                   tab.activeTab === "available" ? (
@@ -190,6 +203,7 @@ export function FilePickerModal({
                       onUpload={tab.handleUpload}
                       className="h-32"
                       multiple
+                      publicOnly={publicOnly}
                     />
                   ) : undefined
                 }

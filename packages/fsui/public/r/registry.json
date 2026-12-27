@@ -732,6 +732,11 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fsmedia/file-image.tsx",
+          "target": "components/fsui/fsmedia/file-image.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fsmedia/file-list.tsx",
           "target": "components/fsui/fsmedia/file-list.tsx",
           "type": "registry:ui"
@@ -772,6 +777,11 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/fsmedia/hooks/use-private-disks.ts",
+          "target": "components/fsui/fsmedia/hooks/use-private-disks.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/fsmedia/index.tsx",
           "target": "components/fsui/fsmedia/index.tsx",
           "type": "registry:ui"
@@ -789,6 +799,21 @@
         {
           "path": "src/fsmedia/pagination.tsx",
           "target": "components/fsui/fsmedia/pagination.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/private-file-links.tsx",
+          "target": "components/fsui/fsmedia/private-file-links.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/private-mark.tsx",
+          "target": "components/fsui/fsmedia/private-mark.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/upload-disk-select.tsx",
+          "target": "components/fsui/fsmedia/upload-disk-select.tsx",
           "type": "registry:ui"
         }
       ],

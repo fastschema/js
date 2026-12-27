@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { Trash2, Edit, Check, ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 
@@ -7,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
+import { FileImage } from "./file-image";
 import { formatFileSize, isImageFile } from "./file-utils";
+import { PrivateFileLinks } from "./private-file-links";
 
 import type { FsFile } from "fastschema";
 
@@ -19,6 +22,8 @@ interface FileDetailsProps {
   showSelectButton?: boolean;
   emptyText?: string;
   uploadComponent?: React.ReactNode;
+  /** Why the file can not be selected. */
+  selectError?: string;
 }
 
 export function FileDetails({
@@ -29,6 +34,7 @@ export function FileDetails({
   showSelectButton = false,
   emptyText = "Select a file to view details",
   uploadComponent,
+  selectError,
 }: FileDetailsProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -42,8 +48,8 @@ export function FileDetails({
             <Fragment>
               {isImageFile(file) && file.url && (
                 <div className="bg-muted aspect-video w-full overflow-hidden rounded-lg">
-                  <img
-                    src={file.url}
+                  <FileImage
+                    file={file}
                     alt={file.name}
                     className="h-full w-full object-contain"
                   />
@@ -81,7 +87,13 @@ export function FileDetails({
                     {formatFileSize(file.size)}
                   </span>
                 </div>
-                {file.url && (
+                {isPrivateFile(file) && (
+                  <Fragment>
+                    <Separator />
+                    <PrivateFileLinks file={file} />
+                  </Fragment>
+                )}
+                {file.url && !isPrivateFile(file) && (
                   <Fragment>
                     <Separator />
                     <div className="flex items-center justify-between">
@@ -118,9 +130,18 @@ export function FileDetails({
                 )}
               </div>
 
+              {selectError && (
+                <p
+                  role="alert"
+                  className="text-destructive text-sm"
+                >
+                  {selectError}
+                </p>
+              )}
+
               <div className="flex flex-col gap-3 pt-2">
                 <div className="grid grid-cols-2 gap-3">
-                  {showSelectButton && onSelect && (
+                  {showSelectButton && onSelect && !selectError && (
                     <Button
                       onClick={() => onSelect(file)}
                       className="w-full"

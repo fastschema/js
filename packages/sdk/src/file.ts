@@ -1,6 +1,15 @@
+import { FsRequestError } from "./request";
 import { Schema } from "./schema";
+import { isPrivateFile } from "./types";
 
-import type { FsFile, FsFilesUploadResult, PKType } from "./types";
+import type {
+  FsFile,
+  FsFileDisks,
+  FsFilesUploadResult,
+  FsFileUploadOptions,
+  FsFileURLOptions,
+  PKType,
+} from "./types";
 
 const FILE_TYPES: Record<string, string> = {
   avif: "image/avif",
@@ -43,18 +52,88 @@ export interface FsRegisterURLInput {
 }
 
 export class FsFileSchema extends Schema {
-  async upload(files: File[]): Promise<FsFilesUploadResult> {
+  async upload(
+    files: File[],
+    options?: FsFileUploadOptions,
+  ): Promise<FsFilesUploadResult> {
     const formData = new FormData();
     for (const file of files) {
       formData.append("file", file);
     }
 
-    return this._fs.request().post<FsFilesUploadResult>("/file/upload", {
-      data: formData,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const query = options?.disk
+      ? `?${new URLSearchParams({ disk: options.disk })}`
+      : "";
+    return this._fs
+      .request()
+      .post<FsFilesUploadResult>(`/file/upload${query}`, {
+        data: formData,
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+  }
+
+  /** The disks that the user can upload files to. */
+  async disks(): Promise<FsFileDisks> {
+    return this._fs.request().get<FsFileDisks>("/file/disks");
+  }
+
+  /**
+   * Returns the URL of a file as it is now. Use it when the link to a private
+   * file has expired.
+   */
+  async getURL(id: PKType, options?: FsFileURLOptions): Promise<string> {
+    const file = await this.readURL(id);
+    if (!file.url) throw new Error("The file has no URL");
+    return options?.download && isPrivateFile(file)
+      ? `${file.url}&download=1`
+      : file.url;
+  }
+
+  private async readURL(id: PKType): Promise<FsFile> {
+    try {
+      return await this._fs
+        .request()
+        .get<FsFile>(
+          `/content/file/${encodeURIComponent(id)}?select=disk,path`,
+        );
+    } catch (error) {
+      if (!(error instanceof FsRequestError) || error.status !== 403) {
+        throw error;
+      }
+      // A role can have only the permission to list files. Its rule can replace the
+      // filter, so the list can have other files.
+      const list = await this.get<FsFile>({
+        select: ["disk", "path"],
+        filter: { id },
+      }).catch(() => undefined);
+      const file = list?.items.find((item) => String(item.id) === String(id));
+      if (!file) throw error;
+      return file;
+    }
+  }
+
+  /**
+   * Reports whether a URL is a link of this server to a private file. For the
+   * record of a file, use `isPrivateFile`.
+   */
+  isPrivateURL(url?: string | null): boolean {
+    if (!url) return false;
+    try {
+      const api = new URL(
+        this._fs.request().baseApiUrl(),
+        globalThis.location?.href,
+      );
+      const { origin, pathname, searchParams } = new URL(url, api);
+      return (
+        origin === api.origin &&
+        pathname.startsWith(`${api.pathname}/file/content/`) &&
+        searchParams.has("signature")
+      );
+    } catch {
+      return false;
+    }
   }
 
   /**
