@@ -42,6 +42,7 @@ const schemaDef = {
       (name) => field(name),
     ),
     field("provider_username"),
+    field("provider_issuer"),
     field("active", "bool"),
     field("nickname"),
   ],
@@ -71,6 +72,7 @@ const Page = ({ onSubmit }: { onSubmit: (data: unknown) => Promise<void> }) => {
     id: "u1",
     username: "jane.doe",
     email: "a@example.com",
+    provider_issuer: "https://login.example.com",
     active: true,
   } as User);
   return (
@@ -92,6 +94,12 @@ const show = (onSubmit: (data: unknown) => Promise<void>) =>
 
 const input = (name: string) =>
   document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+
+test("the form has the issuer of an account", () => {
+  show(vi.fn());
+  expect(input("provider_issuer")).toBeDefined();
+  expect(input("provider_issuer").value).toBe("https://login.example.com");
+});
 
 test("a refused save keeps the input and the unsaved state", async () => {
   const onSubmit = vi.fn().mockRejectedValue(new Error("Email is taken"));

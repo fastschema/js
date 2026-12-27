@@ -3,6 +3,9 @@ import { useFastSchema } from "fastschema/react";
 
 export interface AuthMethods {
   providers: string[];
+  // The names of the providers that have their own, such as those with OpenID
+  // Connect. Undefined if there are none and for older servers.
+  provider_labels?: Record<string, string>;
   // Whether the username/password form should be shown. When false, the login
   // screen renders social buttons only (federated-only mode).
   local: boolean;
