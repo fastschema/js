@@ -1,6 +1,12 @@
 import { Schema } from "./schema";
 
-import type { FsFile, FsFilesUploadResult, PKType } from "./types";
+import type {
+  FsFile,
+  FsFileDisks,
+  FsFilesUploadResult,
+  FsFileUploadOptions,
+  PKType,
+} from "./types";
 
 const FILE_TYPES: Record<string, string> = {
   avif: "image/avif",
@@ -43,18 +49,43 @@ export interface FsRegisterURLInput {
 }
 
 export class FsFileSchema extends Schema {
-  async upload(files: File[]): Promise<FsFilesUploadResult> {
+  async upload(
+    files: File[],
+    options?: FsFileUploadOptions,
+  ): Promise<FsFilesUploadResult> {
     const formData = new FormData();
     for (const file of files) {
       formData.append("file", file);
     }
 
-    return this._fs.request().post<FsFilesUploadResult>("/file/upload", {
-      data: formData,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const query = options?.disk
+      ? `?${new URLSearchParams({ disk: options.disk })}`
+      : "";
+    return this._fs
+      .request()
+      .post<FsFilesUploadResult>(`/file/upload${query}`, {
+        data: formData,
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+  }
+
+  /** The private disks that the user can upload files to. */
+  async disks(): Promise<FsFileDisks> {
+    return this._fs.request().get<FsFileDisks>("/file/disks");
+  }
+
+  /**
+   * Returns the URL of a file as it is now. Use it when the link to a private
+   * file has expired.
+   */
+  async getURL(id: PKType): Promise<string> {
+    const { url } = await this._fs
+      .request()
+      .get<FsFile>(`/content/file/${encodeURIComponent(id)}?select=disk,path`);
+    if (!url) throw new Error("The file has no URL");
+    return url;
   }
 
   /**

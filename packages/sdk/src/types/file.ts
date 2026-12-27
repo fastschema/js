@@ -35,6 +35,31 @@ export interface FsFilesUploadResult {
   error: FsFileUploadError[];
 }
 
+/** The disks for private files that the server has. */
+export interface FsFileDisks {
+  private: string[];
+  /** Files that are uploaded without the name of a disk are private, too. */
+  default_private: boolean;
+}
+
+export interface FsFileUploadOptions {
+  /** The default disk, or a private disk of the server. */
+  disk?: string;
+}
+
+/**
+ * Reports whether a URL is a link to a private file. Such a link works only for
+ * a short time, so it must not be stored.
+ */
+export const isPrivateFileURL = (url?: string | null): boolean =>
+  /\/file\/content\/[^/?#]+\?(?:[^#]*&)?signature=/.test(url ?? "");
+
+/** Makes the link to a private file save the file instead of showing it. */
+export const toDownloadURL = (url: string): string =>
+  isPrivateFileURL(url) && !/[?&]download=/.test(url)
+    ? `${url}&download=1`
+    : url;
+
 /**
  * The plain columns of a file. Without them a list reads every relation of the
  * file schema, and the server refuses the whole request if the user may not

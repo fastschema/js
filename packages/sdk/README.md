@@ -175,6 +175,22 @@ const result = await fs.file().upload(files);
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
 
+#### Private files
+
+A server can have disks for private files. The URL of such a file is a link that works
+only for a short time, so do not store it. Store the id of the file and ask for a new
+link when you need one.
+
+```typescript
+const { private: disks } = await fs.file().disks();
+const { success } = await fs.file().upload(files, { disk: disks[0] });
+
+const url = await fs.file().getURL(success[0].id!);
+const download = toDownloadURL(url);
+```
+
+`isPrivateFileURL(url)` reports whether a URL is such a link.
+
 ## Realtime Updates
 
 FastSchema provides a way to listen to events in real-time.
