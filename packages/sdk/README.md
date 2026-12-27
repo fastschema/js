@@ -47,6 +47,36 @@ await fs.auth().login({
 await fs.init();
 ```
 
+## API keys
+
+A program can use an [API key](https://fastschema.com/docs/backend/api-keys) instead of a login:
+
+```typescript
+const fs = new FastSchema("https://localhost:8000", {
+  apiKey: process.env.FASTSCHEMA_API_KEY,
+});
+await fs.init();
+```
+
+**Never use an API key in code that runs in a browser.** Everyone who opens the page can read it.
+
+`init()` loads the schemas, for which a role of the key needs the permission `api.config`. A key has no account, so the methods of `fs.auth()` and `fs.file().registerURL()` do not work with it.
+
+A signed in user with a root role can manage the keys:
+
+```typescript
+const { items } = await fs.apiKeys().list({ page: 1, limit: 20 });
+
+const created = await fs.apiKeys().create({
+  name: "Nightly import",
+  role_ids: [roleId],
+  expires_at: new Date("2027-04-10"), // Optional, 90 days by default
+});
+console.log(created.key); // Only this answer contains the key
+
+await fs.apiKeys().revoke(created.id);
+```
+
 ## Schema operations
 
 ### Create schema
@@ -174,6 +204,32 @@ const result = await fs.file().upload(files);
 
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
+
+## Webhooks
+
+A signed in user with a root role can manage the [webhooks](https://fastschema.com/docs/backend/webhooks), if the server has them turned on:
+
+```typescript
+const created = await fs.webhooks().create({
+  name: "Search index",
+  url: "https://example.com/webhook",
+  schemas: ["tag"], // Or ["*"] for all
+  events: ["content.create", "content.update", "content.delete"],
+});
+console.log(created.secret); // Only this answer and that of rotate() have it
+
+const { status, error } = await fs.webhooks().test(created.id);
+
+const failed = await fs.webhooks().deliveries({
+  webhook: created.id,
+  status: "failed",
+});
+for (const { id } of failed.items) {
+  await fs.webhooks().resend(id);
+}
+```
+
+To verify the messages in your program, use a library of [Standard Webhooks](https://www.standardwebhooks.com).
 
 ## Realtime Updates
 

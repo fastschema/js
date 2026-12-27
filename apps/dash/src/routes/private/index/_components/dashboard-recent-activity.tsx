@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useApiKeyNames } from "@/hooks/use-api-key-names";
 import { useUserNames } from "@/hooks/use-user-names";
 import { cn } from "@/lib/utils";
 import { ActionBadge } from "@/routes/private/activity/activity-action-badge";
@@ -22,7 +23,15 @@ export const DashboardRecentActivity = ({
   className?: string;
 }) => {
   const { items, loading, error } = useDashboardActivity(8);
-  const names = useUserNames(items.map(({ actor_id }) => actor_id));
+  const userNames = useUserNames(
+    items.map(({ actor_id, actor_type }) =>
+      actor_type === "api_key" ? undefined : actor_id,
+    ),
+  );
+  const keyNames = useApiKeyNames(
+    items.some(({ actor_type }) => actor_type === "api_key"),
+  );
+  const names = { ...userNames, ...keyNames };
 
   // Access is enforced at the API layer; on failure (e.g. 403) hide the widget.
   if (error) return null;

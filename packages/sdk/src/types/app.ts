@@ -6,6 +6,8 @@ export interface AppConfig {
   version: string;
   resources: Resource[];
   schemas: SchemaDefinition[];
+  /** True for a root user if webhooks are on. */
+  webhooks?: boolean;
 }
 
 // White-label branding served publicly so guests see the deployment's brand

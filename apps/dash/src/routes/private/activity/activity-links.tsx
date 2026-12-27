@@ -10,6 +10,9 @@ export const actorLabel = (
   { actor_id, actor_type }: Pick<ActivityRow, "actor_id" | "actor_type">,
   names: Record<string, string>,
 ): string => {
+  if (actor_type === "api_key" && actor_id) {
+    return `API key ${names[actor_id] || shortenUuid(actor_id)}`;
+  }
   if (actor_type && actor_type !== "user") return actor_type;
   if (!actor_id) return actor_type ?? "Unknown";
   return names[actor_id] || `user ${shortenUuid(actor_id)}`;
@@ -24,6 +27,17 @@ export const ActorLink = ({
 }) => {
   const label = actorLabel(row, names);
   const isUser = (row.actor_type ?? "user") === "user";
+  if (row.actor_type === "api_key" && names[row.actor_id ?? ""]) {
+    return (
+      <Link
+        to="/api-keys"
+        className={LINK_CLASS}
+        title={row.actor_id}
+      >
+        {label}
+      </Link>
+    );
+  }
   // Without a name the user is deleted or may not be read.
   return isUser && row.actor_id && names[row.actor_id] ? (
     <Link
@@ -49,7 +63,9 @@ export const RecordLink = ({ row }: { row: ActivityRow }) => {
     </span>
   );
   // These schemas have no page for one record.
-  const hasPage = !["file", "permission", "session"].includes(schemaName ?? "");
+  const hasPage = !["file", "permission", "session", "_api_key"].includes(
+    schemaName ?? "",
+  );
   if (!id || !schemaName || action === "delete" || !hasPage) return label;
 
   if (schemaName === "user" || schemaName === "role") {

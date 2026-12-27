@@ -2,6 +2,7 @@ import { rootRoute } from "./_root";
 import { privateRoute } from "./private/_private";
 import { accountRoute } from "./private/account";
 import { activityRoute } from "./private/activity";
+import { apiKeysRoute } from "./private/api-keys";
 import { contentRoute } from "./private/content";
 import { contentCreateRoute } from "./private/content/create";
 import { contentEditRoute } from "./private/content/edit";
@@ -23,6 +24,11 @@ import { usersRoute } from "./private/users";
 import { usersCreateRoute } from "./private/users/create";
 import { usersEditRoute } from "./private/users/edit";
 import { usersListRoute } from "./private/users/list";
+import {
+  webhookDeliveriesRoute,
+  webhooksListRoute,
+  webhooksRoute,
+} from "./private/webhooks";
 import { publicRoute } from "./public/_public";
 import { loginRoute } from "./public/login";
 import {
@@ -50,7 +56,9 @@ export const routeTree = rootRoute.addChildren([
     filesRoute.addChildren([filesListRoute]),
     rolesRoute.addChildren([rolesListRoute, rolesCreateRoute, rolesEditRoute]),
     usersRoute.addChildren([usersListRoute, usersCreateRoute, usersEditRoute]),
+    webhooksRoute.addChildren([webhooksListRoute, webhookDeliveriesRoute]),
     activityRoute,
+    apiKeysRoute,
     accountRoute,
     notFoundRoute,
   ]),

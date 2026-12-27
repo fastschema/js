@@ -1,4 +1,6 @@
+import { ApiKeys } from "./api-keys";
 import { Auth, DefaultAuthStore } from "./auth";
+import { NodeStore } from "./auth/node";
 import { DEFAULT_BRAND } from "./constants/brand";
 import { FsFileSchema } from "./file";
 import { logger } from "./logger";
@@ -6,6 +8,7 @@ import { FsRequest, FsRequestError } from "./request";
 import { Schema } from "./schema";
 import { Schemas } from "./schemas";
 import { schemaDefinitionDefaultValues } from "./types";
+import { Webhooks } from "./webhooks";
 
 import type { AuthStore } from "./auth";
 import type { IRequest } from "./request";
@@ -15,6 +18,11 @@ import type { AppConfig, AppState, Brand, Entity } from "./types/app";
 export interface FastSchemaBaseOptions {
   request?: FsRequest;
   authKey?: string;
+  /**
+   * An API key for a program, instead of a login. Never use one in code that
+   * runs in a browser: everyone who opens the page can read it.
+   */
+  apiKey?: string;
   /**
    * Called once when a session that used to be valid can no longer be
    * refreshed. Not called for guests, and not called when the refresh only
@@ -55,12 +63,22 @@ function pruneEmpty<T extends object>(obj: T): Partial<T> {
   return out;
 }
 
+const checkApiKeyOptions = (opts: FastSchemaOptions) => {
+  if (!opts.apiKey) {
+    throw new Error("The option apiKey is empty");
+  }
+  if (opts.request || "authStore" in opts) {
+    throw new Error("The option apiKey excludes request and authStore");
+  }
+};
+
 export class FastSchema {
   private _request: IRequest;
   private _authStore: AuthStore;
   private _opts: FastSchemaOptions;
   private _auth: Auth;
   private _schemas: Schemas;
+  private _apiKeys: ApiKeys;
   private _file: FsFileSchema | undefined;
   private _appState: AppState = {};
 
@@ -70,8 +88,13 @@ export class FastSchema {
   ) {
     this.appUrl = appUrl;
     this._opts = { ...opts };
+    const { apiKey } = this._opts;
 
-    if ("authStore" in this._opts) {
+    if (apiKey !== undefined) {
+      checkApiKeyOptions(this._opts);
+      // Stays empty, and keeps the session cookies of a browser out.
+      this._authStore = new NodeStore("token");
+    } else if ("authStore" in this._opts) {
       this._authStore = this._opts.authStore;
     } else {
       this._authStore = new DefaultAuthStore(this._opts.authKey);
@@ -80,16 +103,20 @@ export class FastSchema {
     this._request =
       opts?.request ??
       new FsRequest(this.appUrl, {
-        authCookieName: this._opts.authCookieName,
+        // The server does not accept a key in a cookie.
+        authCookieName: apiKey ? undefined : this._opts.authCookieName,
         disableAutoAuthHeader: this._opts.authDisableAutoHeader,
         authUseXAuthTokenHeader: this._opts.authUseXAuthTokenHeader,
-        getAuthToken: this._authStore.getToken.bind(this._authStore),
+        getAuthToken: apiKey
+          ? () => Promise.resolve(apiKey)
+          : this._authStore.getToken.bind(this._authStore),
       });
     this._auth = new Auth(this._authStore, this._request);
     this._schemas = new Schemas(this);
+    this._apiKeys = new ApiKeys(this._request);
 
     // Set up automatic token refresh on 401 errors
-    if (this._request instanceof FsRequest) {
+    if (!apiKey && this._request instanceof FsRequest) {
       this._request.setRefreshAuthToken(async () => {
         // Read the stored refresh token first: a guest never had one, and must
         // not be told their session expired just because a 401 went by.
@@ -137,6 +164,11 @@ export class FastSchema {
     // too, so it must not sit behind the authenticated sync() branch.
     const authFlow = (async () => {
       try {
+        if (this._opts.apiKey) {
+          // A key has no account.
+          await this.sync();
+          return;
+        }
         const authUser = await this.auth().me();
         if (authUser) {
           this._appState.authUser = authUser;
@@ -147,7 +179,11 @@ export class FastSchema {
         // state during init, not an error. Only surface genuine failures
         // (network, server errors, etc.), so that the app does not mistake them
         // for a guest or for a server without schemas.
-        if (error instanceof FsRequestError && error.status === 401) {
+        if (
+          !this._opts.apiKey &&
+          error instanceof FsRequestError &&
+          error.status === 401
+        ) {
           this._appState.authUser = undefined;
         } else {
           logger.error("FastSchema init error:", error);
@@ -189,6 +225,15 @@ export class FastSchema {
 
   schemas(): Schemas {
     return this._schemas;
+  }
+
+  apiKeys(): ApiKeys {
+    return this._apiKeys;
+  }
+
+  /** Manages the webhooks, for users with a root role. */
+  webhooks(): Webhooks {
+    return new Webhooks(this._request);
   }
 
   // Overload: default returns a Schema (stub).
