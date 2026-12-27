@@ -7,6 +7,7 @@ import {
 } from "fastschema";
 
 import { ContentEditContext } from "../fspage-content-form";
+import { focusInvalid } from "../fspage-content-form/focus-invalid";
 import { useContentFormDirty } from "../fspage-content-form/use-content-form-dirty";
 import {
   CONTENT_FORM_ID,
@@ -68,10 +69,12 @@ export const UserEditPage = ({
     >
       <form
         id={CONTENT_FORM_ID}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          const formElement = e.currentTarget;
           // The page that handles the submit has already shown the error.
-          form.handleSubmit().catch(() => undefined);
+          await form.handleSubmit().catch(() => undefined);
+          if (!form.state.isValid) focusInvalid(formElement, form.state.errors);
         }}
       >
         <div className="flex flex-col gap-6">

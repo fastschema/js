@@ -22,7 +22,8 @@ export interface RegisterURLInput {
 
 export interface UseFileOperationsReturn {
   isUploading: boolean;
-  handleUpload: (files: File[]) => Promise<void>;
+  /** Without the name of a disk, the files are saved on the default disk. */
+  handleUpload: (files: File[], disk?: string) => Promise<void>;
   /** Asks for a confirmation. Render FileDeleteDialog with deleteDialog. */
   handleDelete: (files: FsFile | FsFile[]) => void;
   deleteDialog: FileDeleteDialogProps;
@@ -40,10 +41,10 @@ export function useFileOperations({
   const [filesToDelete, setFilesToDelete] = useState<FsFile[]>([]);
 
   const handleUpload = useCallback(
-    async (files: File[]) => {
+    async (files: File[], disk?: string) => {
       setIsUploading(true);
       try {
-        const uploadResult = await fastschema.file().upload(files);
+        const uploadResult = await fastschema.file().upload(files, { disk });
         if (uploadResult.success.length > 0) {
           toast.success(
             `Successfully uploaded ${uploadResult.success.length} file(s)`,

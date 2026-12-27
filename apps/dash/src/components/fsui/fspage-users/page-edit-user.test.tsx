@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { FsRequestError } from "fastschema";
 import {
   FastSchemaContext,
   type FastSchemaContextType,
@@ -42,6 +43,7 @@ const schemaDef = {
     ),
     field("provider_username"),
     field("active", "bool"),
+    field("nickname"),
   ],
 } as unknown as SchemaDefinition;
 
@@ -101,6 +103,23 @@ test("a refused save keeps the input and the unsaved state", async () => {
     expect(useAppLayoutState.getState().pageInfo.hasUnsavedChanges).toBe(true),
   );
   expect(input("email").value).toBe("b@example.com");
+});
+
+test("a value that the server refuses is marked at its input", async () => {
+  const message = "nickname must have at most 5 characters";
+  const onSubmit = vi.fn().mockRejectedValue(
+    new FsRequestError(message, 422, undefined, {
+      code: "VALIDATION_FAILED",
+      data: { fields: [{ field: "nickname", rule: "max_length", message }] },
+    }),
+  );
+  show(onSubmit);
+  fireEvent.change(input("nickname"), { target: { value: "Too long" } });
+  fireEvent.submit(document.querySelector("form")!);
+  expect(await screen.findByText(message)).toBeDefined();
+  await waitFor(() => expect(document.activeElement).toBe(input("nickname")));
+  fireEvent.change(input("nickname"), { target: { value: "Short" } });
+  await waitFor(() => expect(screen.queryByText(message)).toBeNull());
 });
 
 test("a second change after a save counts as unsaved again", async () => {
