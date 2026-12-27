@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { ImageIcon } from "lucide-react";
 import { Fragment, useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -9,10 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FilePickerModal } from "@/components/fsui/fsmedia";
-import {
-  isPrivateFile,
-  PRIVATE_IN_TEXT,
-} from "@/components/fsui/fsmedia/file-utils";
+import { PRIVATE_IN_TEXT } from "@/components/fsui/fsmedia/file-utils";
 
 import type { Editor } from "@tiptap/react";
 import type { FsFile } from "fastschema";

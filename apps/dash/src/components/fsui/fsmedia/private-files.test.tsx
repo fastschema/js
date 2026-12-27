@@ -5,10 +5,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { FsRequestError } from "fastschema";
 import {
   FastSchemaContext,
   type FastSchemaContextType,
 } from "fastschema/react";
+import { toast } from "sonner";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { FilePickerModal } from "./file-picker-modal";
@@ -58,9 +60,11 @@ beforeEach(() => {
     current_page: 1,
     items: [privateFile, publicFile],
   });
-  disks
-    .mockReset()
-    .mockResolvedValue({ private: ["documents"], default_private: false });
+  disks.mockReset().mockResolvedValue({
+    private: ["documents"],
+    default_private: false,
+    default_allowed: true,
+  });
   getURL.mockReset().mockResolvedValue(link(2));
   upload.mockReset().mockResolvedValue({ success: [], error: [] });
 });
@@ -144,8 +148,74 @@ test("uploads to the private disk that is selected", async () => {
   expect(upload.mock.calls[1][1]).toEqual({ disk: "documents" });
 });
 
+test("uploads to a private disk if the default disk is not allowed", async () => {
+  disks.mockResolvedValue({
+    private: ["documents", "invoices"],
+    default_private: false,
+    default_allowed: false,
+  });
+  show(<MediaLibrary showUploadOnTop />);
+  const select = await screen.findByLabelText("Upload as");
+  expect(select.textContent).toBe("Private: documents");
+  uploadFile();
+  await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+  expect(upload.mock.calls[0][1]).toEqual({ disk: "documents" });
+
+  await waitFor(() => expect(select.hasAttribute("disabled")).toBe(false));
+  fireEvent.keyDown(select, { key: "ArrowDown" });
+  await screen.findByRole("option", { name: "Private: invoices" });
+  expect(screen.getAllByRole("option")).toHaveLength(2);
+});
+
+test("an external file is not private and stays a link", async () => {
+  const url = "https://example.com/file/content/f3?signature=1";
+  const external = { ...publicFile, id: "f3", name: "outside.png", path: url };
+  get.mockResolvedValue({
+    total: 1,
+    last_page: 1,
+    current_page: 1,
+    items: [{ ...external, disk: "", url }],
+  });
+  show(<MediaLibrary />);
+  fireEvent.click(await screen.findByText("outside.png"));
+  const open = await screen.findByRole("link", { name: "Open" });
+  expect(open.getAttribute("href")).toBe(url);
+  expect(screen.queryByText("Private file")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+});
+
 test.each([
-  ["none is configured", { private: [], default_private: false }],
+  [
+    "the file has another address now",
+    () => Promise.resolve("https://example.com/other?signature=1"),
+    /address of the file has changed/,
+  ],
+  [
+    "a permission is missing",
+    () => Promise.reject(new FsRequestError("Forbidden", 403)),
+    /api\.content\.file\.detail/,
+  ],
+])("Download stays on the page if %s", async (_, answer, message) => {
+  getURL.mockImplementation(answer);
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  const error = vi.spyOn(toast, "error");
+  show(<MediaLibrary />);
+  fireEvent.click(await screen.findByText("secret.png"));
+  fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(message)),
+  );
+  expect(assign).not.toHaveBeenCalled();
+  error.mockRestore();
+  vi.unstubAllGlobals();
+});
+
+test.each([
+  [
+    "none is configured",
+    { private: [], default_private: false, default_allowed: true },
+  ],
   ["the server refuses to tell", undefined],
 ])("shows no choice of the disk if %s", async (_, result) => {
   if (result) disks.mockResolvedValue(result);
@@ -178,8 +248,11 @@ test("a text takes only public files", async () => {
   expect(onFileSelect).toHaveBeenCalledWith(publicFile);
 });
 
-test("a text gets no upload if the default disk is private", async () => {
-  disks.mockResolvedValue({ private: ["documents"], default_private: true });
+test.each([
+  ["is private", { default_private: true, default_allowed: true }],
+  ["is not allowed", { default_private: false, default_allowed: false }],
+])("a text gets no upload if the default disk %s", async (_, defaults) => {
+  disks.mockResolvedValue({ private: ["documents"], ...defaults });
   show(
     <FilePickerModal
       open

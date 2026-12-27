@@ -15,6 +15,7 @@ const PNG = Buffer.from(
 test.describe("Private files", () => {
   let admin: AdminApi;
   let page: Page;
+  let disk: string;
 
   test.beforeAll(async () => {
     admin = await createAdminApi();
@@ -25,11 +26,13 @@ test.describe("Private files", () => {
     const disks = await admin.call<{
       private: string[];
       default_private: boolean;
+      default_allowed: boolean;
     }>("GET", "/file/disks");
     test.skip(
       disks.private.length !== 1 || disks.default_private,
       "needs a server with a public default disk and one private disk",
     );
+    disk = disks.private[0];
     page = await (await signedInContext(browser, "admin", "123")).newPage();
   });
   test.afterEach(() => page?.context().close());
@@ -103,5 +106,70 @@ test.describe("Private files", () => {
       dialog.getByRole("button", { name: "Select 1 File" }),
     ).toBeDisabled();
     await expect(dialog.getByText("Upload as")).toHaveCount(0);
+  });
+
+  test("work for a role with a rule and without the detail", async ({
+    browser,
+  }) => {
+    const name = uniqueName("lawyer");
+    const role = await admin.createRole(name, [
+      { resource: "api.config", value: "allow" },
+      { resource: "api.content.file.list", value: "allow" },
+      {
+        resource: "api.file.upload",
+        value: `$context.Arg("disk") == "${disk}"`,
+      },
+    ]);
+    await admin.createUser(name, [role.id]);
+    const context = await signedInContext(browser, name);
+    const own = await context.newPage();
+    await own.goto("/dash/files");
+    await expect(own.getByLabel("Upload as")).toHaveText("Private");
+    await own.locator('input[type="file"]').setInputFiles({
+      name: `${name}.png`,
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    await expect(
+      own.getByText("Successfully uploaded 1 file(s)"),
+    ).toBeVisible();
+
+    await own.getByLabel("Search files").fill(name);
+    const tile = own.getByRole("main").getByRole("button", { name });
+    await expect(tile.getByText("Private file")).toBeAttached();
+    if ((await tile.getAttribute("aria-pressed")) !== "true") {
+      await tile.click();
+    }
+    const popup = own.waitForEvent("popup");
+    await own.getByRole("button", { name: "Open", exact: true }).click();
+    await expect((await popup).locator("img")).toHaveJSProperty(
+      "naturalWidth",
+      1,
+    );
+    const download = own.waitForEvent("download");
+    await own.getByRole("button", { name: "Download" }).click();
+    expect((await download).suggestedFilename()).toBe(`${name}.png`);
+    await context.close();
+  });
+
+  test("are not external files that look like one", async () => {
+    const name = `${uniqueName("external")}.png`;
+    const url = "https://example.com/file/content/x?signature=1";
+    await admin.call("POST", "/content/file", {
+      name,
+      path: url,
+      type: "image/png",
+      size: 1,
+      disk,
+    });
+    await page.route("https://example.com/**", (route) => route.abort());
+    await page.goto("/dash/files");
+    await page.getByLabel("Search files").fill(name);
+    await page.getByRole("main").getByRole("button", { name }).click();
+    await expect(
+      page.getByRole("link", { name: "Open", exact: true }),
+    ).toHaveAttribute("href", url);
+    await expect(page.getByText("Private file")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Download" })).toHaveCount(0);
   });
 });

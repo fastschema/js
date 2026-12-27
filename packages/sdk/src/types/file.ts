@@ -35,11 +35,13 @@ export interface FsFilesUploadResult {
   error: FsFileUploadError[];
 }
 
-/** The disks for private files that the server has. */
+/** The disks that the user can choose for an upload. */
 export interface FsFileDisks {
   private: string[];
   /** Files that are uploaded without the name of a disk are private, too. */
   default_private: boolean;
+  /** The user can upload files without the name of a disk. */
+  default_allowed: boolean;
 }
 
 export interface FsFileUploadOptions {
@@ -47,18 +49,21 @@ export interface FsFileUploadOptions {
   disk?: string;
 }
 
-/**
- * Reports whether a URL is a link to a private file. Such a link works only for
- * a short time, so it must not be stored.
- */
-export const isPrivateFileURL = (url?: string | null): boolean =>
-  /\/file\/content\/[^/?#]+\?(?:[^#]*&)?signature=/.test(url ?? "");
+export interface FsFileURLOptions {
+  /** The link to a private file saves the file instead of showing it. */
+  download?: boolean;
+}
 
-/** Makes the link to a private file save the file instead of showing it. */
-export const toDownloadURL = (url: string): string =>
-  isPrivateFileURL(url) && !/[?&]download=/.test(url)
-    ? `${url}&download=1`
-    : url;
+/**
+ * Reports whether the URL of a file is a link that works only for a short time,
+ * so it must not be stored. An external file has its URL as the path, and it is
+ * never private.
+ */
+export const isPrivateFile = ({ id, path, url }: FsFile): boolean =>
+  !!path &&
+  !/^https?:/i.test(path) &&
+  !!url?.includes(`/file/content/${id}?`) &&
+  /[?&]signature=/.test(url);
 
 /**
  * The plain columns of a file. Without them a list reads every relation of the

@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { Trash2, Edit, Check, ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 
@@ -8,7 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
 import { FileImage } from "./file-image";
-import { formatFileSize, isImageFile, isPrivateFile } from "./file-utils";
+import { formatFileSize, isImageFile } from "./file-utils";
 import { PrivateFileLinks } from "./private-file-links";
 
 import type { FsFile } from "fastschema";

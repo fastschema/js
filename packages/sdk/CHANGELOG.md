@@ -6,8 +6,9 @@
 
 - `file().upload()` has the option `disk`, which stores the files on a private
   disk of the server. `file().disks()` returns the names of these disks.
-- `file().getURL()` returns a new link to a private file. `isPrivateFileURL()`
-  and `toDownloadURL()` help to use such links.
+- `file().getURL()` returns a new link to a private file, and with the option
+  `download` a link that saves the file. `isPrivateFile()` and
+  `file().isPrivateURL()` tell if a file or a URL is private.
 
 ## 1.11.0
 

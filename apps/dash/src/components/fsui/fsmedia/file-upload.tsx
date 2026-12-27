@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { PRIVATE_IN_TEXT } from "./file-utils";
-import { usePrivateDisks } from "./hooks/use-private-disks";
+import { canUploadPublic, usePrivateDisks } from "./hooks/use-private-disks";
 import { DEFAULT_DISK, UploadDiskSelect } from "./upload-disk-select";
 
 interface FileUploadProps {
@@ -26,7 +26,9 @@ export function FileUpload({
   publicOnly = false,
 }: FileUploadProps) {
   const disks = usePrivateDisks();
-  const [disk, setDisk] = useState(DEFAULT_DISK);
+  const [selectedDisk, setSelectedDisk] = useState<string>();
+  const disk =
+    selectedDisk ?? (disks.default_allowed ? DEFAULT_DISK : disks.private[0]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +86,7 @@ export function FileUpload({
     fileInputRef.current?.click();
   }, []);
 
-  if (publicOnly && disks.default_private) {
+  if (publicOnly && !canUploadPublic(disks)) {
     return <p className="text-muted-foreground text-sm">{PRIVATE_IN_TEXT}</p>;
   }
 
@@ -132,7 +134,7 @@ export function FileUpload({
         <UploadDiskSelect
           disks={disks}
           value={disk}
-          onChange={setDisk}
+          onChange={setSelectedDisk}
           disabled={isUploading}
         />
       )}

@@ -55,9 +55,11 @@ export function UploadDiskSelect({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={DEFAULT_VALUE}>
-              {disks.default_private ? "Private (default)" : "Public"}
-            </SelectItem>
+            {disks.default_allowed && (
+              <SelectItem value={DEFAULT_VALUE}>
+                {disks.default_private ? "Private (default)" : "Public"}
+              </SelectItem>
+            )}
             {disks.private.map((disk) => (
               <SelectItem
                 key={disk}

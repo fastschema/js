@@ -1,7 +1,7 @@
+import { isPrivateFile } from "fastschema";
 import { FileIcon, XIcon } from "lucide-react";
 
 import { FileImage } from "@/components/fsui/fsmedia/file-image";
-import { isPrivateFile } from "@/components/fsui/fsmedia/file-utils";
 import { PrivateMark } from "@/components/fsui/fsmedia/private-mark";
 
 import type { FsFile } from "fastschema";

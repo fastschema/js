@@ -1,4 +1,4 @@
-import { isPrivateFileURL } from "fastschema";
+import { isPrivateFile } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { useState } from "react";
 
@@ -26,7 +26,7 @@ export function FileImage({
   const isRetry = retry.of !== undefined && retry.of === file.url;
 
   const handleError = async () => {
-    if (!isPrivateFileURL(file.url) || file.id === undefined) return;
+    if (!isPrivateFile(file) || file.id === undefined) return;
     if (isRetry) {
       setRetry({ of: file.url });
       return;

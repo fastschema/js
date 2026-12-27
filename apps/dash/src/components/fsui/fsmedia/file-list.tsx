@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import {
   Image as ImageIcon,
   Video,
@@ -13,12 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { FileImage } from "./file-image";
-import {
-  formatFileSize,
-  getFileIcon,
-  isImageFile,
-  isPrivateFile,
-} from "./file-utils";
+import { formatFileSize, getFileIcon, isImageFile } from "./file-utils";
 
 import type { FsFile, PKType } from "fastschema";
 
@@ -127,7 +123,7 @@ export function FileList({
                   {isPrivateFile(file) && (
                     <Fragment>
                       <Lock className="mr-1 inline size-3" />
-                      Private •{" "}
+                      {"Private \u2022 "}
                     </Fragment>
                   )}
                   {formatFileSize(file.size)} • {file.type}

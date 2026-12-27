@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { PinIcon, PinOffIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { FileGrid } from "./file-grid";
 import { FileList as FileListView } from "./file-list";
 import { FileToolbar } from "./file-toolbar";
 import { FileUpload } from "./file-upload";
-import { isPrivateFile, PRIVATE_IN_TEXT } from "./file-utils";
+import { PRIVATE_IN_TEXT } from "./file-utils";
 import { useFilePickerTab } from "./hooks/use-file-picker-tab";
 import { Pagination } from "./pagination";
 

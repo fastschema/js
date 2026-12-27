@@ -1,10 +1,13 @@
-import { isPrivateFileURL } from "fastschema";
+import { isPrivateFile } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { lazy, Suspense } from "react";
 import { toast } from "sonner";
 
 import { PRIVATE_IN_TEXT } from "@/components/fsui/fsmedia/file-utils";
-import { usePrivateDisks } from "@/components/fsui/fsmedia/hooks/use-private-disks";
+import {
+  canUploadPublic,
+  usePrivateDisks,
+} from "@/components/fsui/fsmedia/hooks/use-private-disks";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { controlProps, labelId } from "./control-props";
@@ -38,14 +41,14 @@ export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
       toast.error(PRIVATE_IN_TEXT);
       return new Error(PRIVATE_IN_TEXT);
     };
-    if (disks.default_private) throw refuse();
+    if (!canUploadPublic(disks)) throw refuse();
     const result = await fastschema.file().upload([file]);
-    const url = result.success[0]?.url;
-    if (!url) {
+    const uploaded = result.success[0];
+    if (!uploaded?.url) {
       throw new Error("File upload failed");
     }
-    if (isPrivateFileURL(url)) throw refuse();
-    return url;
+    if (isPrivateFile(uploaded)) throw refuse();
+    return uploaded.url;
   };
 
   return (

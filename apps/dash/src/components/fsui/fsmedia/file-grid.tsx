@@ -1,3 +1,4 @@
+import { isPrivateFile } from "fastschema";
 import { Image as ImageIcon, Video, FileText, File } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
@@ -6,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Loading } from "../fscommon";
 
 import { FileImage } from "./file-image";
-import { getFileIcon, isImageFile, isPrivateFile } from "./file-utils";
+import { getFileIcon, isImageFile } from "./file-utils";
 import { PrivateMark } from "./private-mark";
 
 import type { FsFile, PKType } from "fastschema";

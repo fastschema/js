@@ -186,10 +186,12 @@ const { private: disks } = await fs.file().disks();
 const { success } = await fs.file().upload(files, { disk: disks[0] });
 
 const url = await fs.file().getURL(success[0].id!);
-const download = toDownloadURL(url);
+const download = await fs.file().getURL(success[0].id!, { download: true });
 ```
 
-`isPrivateFileURL(url)` reports whether a URL is such a link.
+`isPrivateFile(file)` reports whether the URL of a file is such a link, and
+`fs.file().isPrivateURL(url)` does the same for a URL without a record. It compares the
+address with the one of the API.
 
 ## Realtime Updates
 

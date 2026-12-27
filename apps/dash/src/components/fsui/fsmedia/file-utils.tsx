@@ -1,4 +1,3 @@
-import { isPrivateFileURL } from "fastschema";
 
 import type { FsFile, FsFileUploadError } from "fastschema";
 
@@ -49,11 +48,6 @@ export function getFileIcon(type: string): string {
 
 export function isImageFile(file: FsFile): boolean {
   return getFileTypeCategory(file.type) === "image";
-}
-
-/** Reports whether the link to a file works only for a short time. */
-export function isPrivateFile(file: FsFile): boolean {
-  return isPrivateFileURL(file.url);
 }
 
 /** Why a private file can not be used in a text. */

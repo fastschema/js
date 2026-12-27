@@ -1,4 +1,4 @@
-import { toDownloadURL } from "fastschema";
+import { FsRequestError } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { Download, ExternalLink, Link2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +6,14 @@ import { toast } from "sonner";
 import { useCopyToClipboard } from "@/components/fsui/fscommon/use-copy-to-clipboard";
 import { Button } from "@/components/ui/button";
 
-import type { FsFile, PKType } from "fastschema";
+import type { FsFile, FsFileURLOptions, PKType } from "fastschema";
+
+const addressOf = (url?: string) => url?.split("?")[0];
+
+const describeError = (error: unknown) =>
+  error instanceof FsRequestError && error.status === 403
+    ? "Your role needs the permission api.content.file.detail"
+    : (error as Error).message;
 
 /**
  * Opens, saves and copies the link to a private file. Every action asks for a
@@ -21,13 +28,19 @@ export function PrivateFileLinks({ file }: { file: FsFile }) {
 
   const withLink = async (
     action: (url: string) => void,
+    options?: FsFileURLOptions,
     cancel?: () => void,
   ) => {
     try {
-      action(await fastschema.file().getURL(file.id as PKType));
+      const url = await fastschema.file().getURL(file.id as PKType, options);
+      // The record can have changed to an external file.
+      if (addressOf(url) !== addressOf(file.url)) {
+        throw new Error("the address of the file has changed");
+      }
+      action(url);
     } catch (error) {
       cancel?.();
-      toast.error(`The file could not be opened: ${(error as Error).message}`);
+      toast.error(`The file could not be opened: ${describeError(error)}`);
     }
   };
 
@@ -41,6 +54,7 @@ export function PrivateFileLinks({ file }: { file: FsFile }) {
     tab.opener = null;
     void withLink(
       (url) => tab.location.replace(url),
+      undefined,
       () => tab.close(),
     );
   };
@@ -67,7 +81,9 @@ export function PrivateFileLinks({ file }: { file: FsFile }) {
           <Button
             {...buttonProps}
             onClick={() =>
-              void withLink((url) => window.location.assign(toDownloadURL(url)))
+              void withLink((url) => window.location.assign(url), {
+                download: true,
+              })
             }
           >
             <Download />

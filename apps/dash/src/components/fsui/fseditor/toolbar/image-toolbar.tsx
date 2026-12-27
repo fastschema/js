@@ -1,5 +1,6 @@
 import { CaretDownIcon, ImageIcon } from "@radix-ui/react-icons";
-import { isPrivateFileURL } from "fastschema";
+import { isPrivateFile } from "fastschema";
+import { useFastSchema } from "fastschema/react";
 import { Link2Icon, UploadIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
@@ -28,10 +29,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FilePickerModal } from "@/components/fsui/fsmedia/file-picker-modal";
-import {
-  isPrivateFile,
-  PRIVATE_IN_TEXT,
-} from "@/components/fsui/fsmedia/file-utils";
+import { PRIVATE_IN_TEXT } from "@/components/fsui/fsmedia/file-utils";
 
 import type { Editor } from "@tiptap/react";
 import type { FsFile } from "fastschema";
@@ -41,6 +39,7 @@ interface ImageToolbarProps {
 }
 
 export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
+  const { fastschema } = useFastSchema();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [filePickerOpen, setFilePickerOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -49,7 +48,7 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (isPrivateFileURL(link)) {
+    if (fastschema.file().isPrivateURL(link)) {
       toast.error(PRIVATE_IN_TEXT);
       return;
     }

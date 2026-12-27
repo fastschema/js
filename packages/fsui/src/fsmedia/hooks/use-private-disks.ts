@@ -3,11 +3,19 @@ import { useEffect, useState } from "react";
 
 import type { FsFileDisks } from "fastschema";
 
-const NO_PRIVATE_DISKS: FsFileDisks = { private: [], default_private: false };
+const NO_PRIVATE_DISKS: FsFileDisks = {
+  private: [],
+  default_private: false,
+  default_allowed: true,
+};
+
+/** Reports whether the user can upload files that everybody can open. */
+export const canUploadPublic = (disks: FsFileDisks) =>
+  disks.default_allowed && !disks.default_private;
 
 /**
- * The private disks that the user can upload to. There are none for a user who
- * may not upload files, and for a server that does not know private disks.
+ * The disks that the user can upload to. There is only the default disk for a
+ * user who may not upload files, and for a server without private disks.
  */
 export function usePrivateDisks(): FsFileDisks {
   const { fastschema } = useFastSchema();
