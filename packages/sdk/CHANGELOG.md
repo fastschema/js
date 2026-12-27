@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The option `apiKey` lets a program use an API key instead of a login. Do not
+  use it in code that runs in a browser.
+- `fastschema.apiKeys()` lists, creates and revokes API keys for users with a
+  root role.
+
 ## 1.11.0
 
 ### Added
