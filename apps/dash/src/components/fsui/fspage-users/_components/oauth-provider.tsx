@@ -47,19 +47,6 @@ export const OAuthProvider = () => {
           )}
         />
 
-        {/* Only accounts of OpenID Connect have it, and only newer servers. */}
-        {getSchemaField(schemaDef, "provider_issuer") && (
-          <form.Field
-            name="provider_issuer"
-            children={(field) => (
-              <FieldRenderer
-                fieldDef={getSchemaField(schemaDef, "provider_issuer") as FD}
-                fieldApi={field as unknown as FieldApiOnChangeType}
-              />
-            )}
-          />
-        )}
-
         <form.Field
           name="provider_username"
           children={(field) => (

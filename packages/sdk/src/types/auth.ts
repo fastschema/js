@@ -191,8 +191,6 @@ export const userSchema = z
     provider: z.string().optional().nullable(),
     provider_id: z.string().optional().nullable(),
     provider_username: z.string().optional().nullable(),
-    /** The issuer that provider_id belongs to, for OpenID Connect. */
-    provider_issuer: z.string().optional().nullable(),
     provider_profile_image: z.string().optional().nullable(),
 
     avatar_id: z.union([z.number(), z.string()]).optional().nullable(),
@@ -285,7 +283,6 @@ export const USER_MUTABLE_FIELDS = [
   "provider",
   "provider_id",
   "provider_username",
-  "provider_issuer",
   "provider_profile_image",
   "roles",
   "files",
