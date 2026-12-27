@@ -2,6 +2,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
+import { textValue } from "./text-value";
 
 import type { BaseFieldProps, RendererOptions } from "../types";
 
@@ -30,7 +31,9 @@ export const FieldTextarea = ({
         name={fieldDef.name}
         value={value}
         onBlur={fieldApi.handleBlur}
-        onChange={(e) => fieldApi.handleChange(e.target.value)}
+        onChange={(e) =>
+          fieldApi.handleChange(textValue(fieldDef, e.target.value))
+        }
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         rows={rows}
       />

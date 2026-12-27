@@ -933,8 +933,18 @@
           "type": "registry:lib"
         },
         {
+          "path": "src/fspage-content-form/fields-v2/text-value.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/text-value.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/fspage-content-form/fields-v2/validation.ts",
           "target": "components/fsui/fspage-content-form/fields-v2/validation.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-content-form/focus-invalid.ts",
+          "target": "components/fsui/fspage-content-form/focus-invalid.ts",
           "type": "registry:lib"
         },
         {
@@ -946,6 +956,11 @@
           "path": "src/fspage-content-form/index.tsx",
           "target": "components/fsui/fspage-content-form/index.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/refused-values.ts",
+          "target": "components/fsui/fspage-content-form/refused-values.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/types.ts",
@@ -1553,6 +1568,11 @@
         {
           "path": "src/fspage-schema-edit/field/index.tsx",
           "target": "components/fsui/fspage-schema-edit/field/index.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/field/validation.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/validation.tsx",
           "type": "registry:ui"
         },
         {
