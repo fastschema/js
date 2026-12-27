@@ -150,12 +150,25 @@ test.describe("Private files", () => {
     await own.getByRole("button", { name: "Download" }).click();
     expect((await download).suggestedFilename()).toBe(`${name}.png`);
     await context.close();
+
+    // The server keeps a user who has files.
+    const files = await admin.call<{ items: { id: string }[] }>(
+      "GET",
+      `/content/file?select=id&filter={"name":"${name}.png"}`,
+    );
+    await admin.call(
+      "DELETE",
+      "/file",
+      files.items.map((file) => file.id),
+    );
   });
 
   test("are not external files that look like one", async () => {
     const name = `${uniqueName("external")}.png`;
     const url = "https://example.com/file/content/x?signature=1";
+    const { id } = await admin.call("GET", "/auth/me");
     await admin.call("POST", "/content/file", {
+      owner_id: id,
       name,
       path: url,
       type: "image/png",
