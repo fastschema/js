@@ -249,6 +249,20 @@ for (const { id } of failed.items) {
 
 To verify the messages in your program, use a library of [Standard Webhooks](https://www.standardwebhooks.com).
 
+## Jobs
+
+A signed in user with a root role can see the [jobs](https://fastschema.com/docs/plugins/jobs) of the plugins and start one now:
+
+```typescript
+const { items } = await fs.jobs().list();
+for (const { plugin, name, state, next_run_at } of items) {
+  console.log(plugin, name, state, next_run_at);
+}
+
+// Does not wait for the end. Fails with the status 409 if the job runs already.
+await fs.jobs().run("hello", "clean-up");
+```
+
 ## Realtime Updates
 
 FastSchema provides a way to listen to events in real-time.

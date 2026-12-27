@@ -3,6 +3,7 @@ import { Auth, DefaultAuthStore } from "./auth";
 import { NodeStore } from "./auth/node";
 import { DEFAULT_BRAND } from "./constants/brand";
 import { FsFileSchema } from "./file";
+import { Jobs } from "./jobs";
 import { logger } from "./logger";
 import { FsRequest, FsRequestError } from "./request";
 import { Schema } from "./schema";
@@ -234,6 +235,11 @@ export class FastSchema {
   /** Manages the webhooks, for users with a root role. */
   webhooks(): Webhooks {
     return new Webhooks(this._request);
+  }
+
+  /** Shows and starts the jobs of plugins, for users with a root role. */
+  jobs(): Jobs {
+    return new Jobs(this._request);
   }
 
   // Overload: default returns a Schema (stub).
