@@ -16,10 +16,20 @@ export class FsRequestError extends Error {
   public status?: number;
   // Seconds to wait before the next try, from the Retry-After header.
   public retryAfter?: number;
-  constructor(message: string, status?: number, retryAfter?: number) {
+  // The code and the data of the error in the response, if it has them.
+  public code?: string;
+  public data?: unknown;
+  constructor(
+    message: string,
+    status?: number,
+    retryAfter?: number,
+    details?: Pick<FsResponseError, "code" | "data">,
+  ) {
     super(message);
     this.status = status;
     this.retryAfter = retryAfter;
+    this.code = details?.code;
+    this.data = details?.data;
     this.isNetworkError = message.includes("Failed to fetch");
   }
 }
@@ -28,6 +38,7 @@ export type FsResponseError = {
   message: string;
   code?: string;
   detail?: string;
+  data?: unknown;
 };
 
 export interface FsRequestOption {

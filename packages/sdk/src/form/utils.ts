@@ -28,6 +28,13 @@ export interface SchemaGeneratorOptions {
   withFiles?: boolean;
 
   /**
+   * The values of the record that is edited. The server checks the rules of a field
+   * only if an update has its value, so a value that is still the same is not checked:
+   * it can be older than the rules.
+   */
+  loadedValues?: Record<string, unknown>;
+
+  /**
    * Custom error messages for field validation.
    */
   messages?: {

@@ -6,6 +6,7 @@ import {
 } from "../helpers";
 
 import { InvalidJson } from "./json";
+import { checkFieldRules } from "./rules";
 import {
   applyIntegerConstraints,
   defaultSchemaGeneratorOptions,
@@ -15,6 +16,7 @@ import {
 import type { FieldDefinition, FieldType, SchemaDefinition } from "../types";
 
 export * from "./json";
+export * from "./rules";
 export * from "./utils";
 export * from "./value";
 
@@ -172,6 +174,17 @@ export function createFieldZodSchema(
   if (!field.optional && isStringType) {
     schema = (schema as z.ZodString).min(1, {
       message: messages.required ?? "This field is required",
+    });
+  }
+
+  if (field.validation) {
+    const loaded = options.loadedValues?.[field.name];
+    schema = schema.superRefine((value, ctx) => {
+      const isMissing = value === "" && !field.optional;
+      if (isMissing || (loaded !== undefined && value === loaded)) return;
+      for (const { message } of checkFieldRules(field, value)) {
+        ctx.addIssue({ code: "custom", message });
+      }
     });
   }
 

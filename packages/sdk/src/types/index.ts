@@ -5,3 +5,4 @@ export type * from "./mutation";
 export type * from "./query";
 export type * from "./resource";
 export * from "./schema";
+export * from "./validation";
