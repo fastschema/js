@@ -88,6 +88,18 @@ const describeInvalidSchema = (definition: SchemaDefinition): string => {
   return field ? `Field "${field.name}": ${issue.message}` : issue.message;
 };
 
+/** The mistakes in the fields that the server found, or its message. */
+const describeSaveError = (error: unknown): string => {
+  const { message, data } = error as Error & {
+    data?: { field_errors?: { field?: string; message: string }[] };
+  };
+  return Array.isArray(data?.field_errors) && data.field_errors.length > 0
+    ? data.field_errors
+        .map((e) => (e.field ? `Field "${e.field}": ${e.message}` : e.message))
+        .join(". ")
+    : message;
+};
+
 export const SchemaEditPage = ({
   initialDefinition,
   getSchemas,
@@ -141,7 +153,7 @@ export const SchemaEditPage = ({
       onSaved?.({ definition, schema });
     } catch (error) {
       logger.error("Failed to save schema", error);
-      toast.error("Failed to save schema: " + (error as Error).message);
+      toast.error("Failed to save schema: " + describeSaveError(error));
     }
   };
 

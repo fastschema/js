@@ -6,8 +6,6 @@ import { FieldGroup } from "@/components/ui/field";
 import { useContentEditContext } from "@/components/fsui/fspage-content-form/context";
 import { FieldRenderer } from "@/components/fsui/fspage-content-form/fields-v2";
 
-import type { FieldProps } from "@/components/fsui/fspage-content-form/types";
-
 export const getUserCustomFields = (schemaDef?: SchemaDefinition) =>
   schemaDef?.fields?.filter(
     (f) =>
@@ -37,15 +35,12 @@ export const CustomFields = () => {
               <form.Field
                 key={fieldDef.name}
                 name={fieldDef.name}
-                children={(fieldApi) => {
-                  const props: FieldProps = {
-                    fieldDef,
-                    value: fieldApi.state.value,
-                    onChange: fieldApi.handleChange,
-                    onBlur: fieldApi.handleBlur,
-                  };
-                  return <FieldRenderer {...props} />;
-                }}
+                children={(fieldApi) => (
+                  <FieldRenderer
+                    fieldDef={fieldDef}
+                    fieldApi={fieldApi}
+                  />
+                )}
               />
             ))}
           </FieldGroup>

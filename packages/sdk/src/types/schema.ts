@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { checkFieldValidation, type FieldValidation } from "./validation";
+
 export const FIELD_NAME_REGEX = /^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
 export const FIELD_NAME_REGEX_OPTIONAL = /^$|^([a-zA-Z_]+)([a-zA-Z0-9_]*)$/;
 /** The server's rule. A schema name may have characters a field name may not have. */
@@ -166,6 +168,8 @@ export const fieldDefinitionSchema = z
       .optional(),
     relation: fieldRelationSchema.optional(),
     db: fieldDBSchema.nullable().optional(),
+    // Checked below, because only the rules that fit the type are used.
+    validation: z.custom<FieldValidation>().nullish(),
     is_system_field: z.boolean().optional(),
     server_name: z
       .string()
@@ -191,6 +195,8 @@ export const fieldDefinitionSchema = z
         path: ["relation", "type"],
       });
     }
+
+    checkFieldValidation(field, ctx);
   });
 
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;

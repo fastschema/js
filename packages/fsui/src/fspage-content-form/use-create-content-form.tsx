@@ -20,6 +20,11 @@ import {
 } from "@/components/fsui/fscommon";
 
 import { changedValues } from "./changed-values";
+import {
+  rememberRefused,
+  withRefusedValues,
+  type RefusedValues,
+} from "./refused-values";
 import { createZones, fitView } from "./zone";
 
 import type { UseFormReturnOnChangeType } from "../fsform/fsform";
@@ -100,8 +105,10 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         withRelations,
         ...generatorOptions,
         isEditing,
+        loadedValues: isEditing ? loadedValues.current : undefined,
       },
     );
+  const refused = useRef<RefusedValues>(new Map());
 
   const handleSubmit = useCallback(
     async (data: z.infer<T>): Promise<z.infer<T> | undefined> => {
@@ -127,11 +134,25 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
 
   const form = useForm({
     defaultValues: loadedValues.current,
-    validators: { onChange: _zodSchema as never },
+    validators: {
+      onChange: withRefusedValues(_zodSchema, refused.current) as never,
+    },
     // A submit with errors marks the fields and moves the focus to the first.
     canSubmitWhenInvalid: true,
     onSubmit: async ({ value, formApi }) => {
-      const result = await handleSubmit(value as z.infer<T>);
+      const result = await handleSubmit(value as z.infer<T>).catch(
+        async (error: unknown) => {
+          rememberRefused(
+            refused.current,
+            error,
+            isEditing && !onSubmit
+              ? changedValues(value, loadedValues.current, primaryField)
+              : value,
+          );
+          await formApi.validate("change");
+          throw error;
+        },
+      );
       // A saved form is a clean form: rebase the baseline and reset before
       // handing off to onSuccess. A success handler that navigates away (e.g.
       // create -> the record's edit page) then sees a pristine form, so the

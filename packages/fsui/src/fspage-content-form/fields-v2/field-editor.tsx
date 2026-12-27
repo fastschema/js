@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { controlProps, labelId } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
+import { textValue } from "./text-value";
 
 import type { BaseFieldProps } from "../types";
 
@@ -45,7 +46,9 @@ export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
       <Suspense fallback={<Skeleton className="h-[122px] w-full" />}>
         <Editor
           value={value}
-          onChange={(content: string) => fieldApi.handleChange(content)}
+          onChange={(content: string) =>
+            fieldApi.handleChange(textValue(fieldDef, content))
+          }
           uploader={uploader}
           contentProps={{
             ...controlProps({ fieldDef, fieldApi }),

@@ -1,8 +1,9 @@
 import { useStore } from "@tanstack/react-form";
 
-import { FormErrors, invalidFields } from "../fsform/error";
+import { FormErrors } from "../fsform/error";
 
 import { ContentEditContext } from "./context";
+import { focusInvalid } from "./focus-invalid";
 import { useContentFormDirty } from "./use-content-form-dirty";
 import {
   CONTENT_FORM_ID,
@@ -18,13 +19,6 @@ export interface ContentFormProps {
   onSubmit?: (data: Entity) => Promise<void> | void;
   onSuccess?: (data: Entity) => void;
 }
-
-// A rejected submit leaves the offending control focused, so the user lands on
-// the message rather than hunting for it. Every control has its field as id.
-const focusFirst = (form: HTMLFormElement, fields: Map<string, string>) =>
-  Array.from(form.querySelectorAll<HTMLElement>("[id]"))
-    .find((element) => fields.has(element.id))
-    ?.focus();
 
 export const ContentForm = ({
   schemaDefinition: schemaDef,
@@ -81,10 +75,9 @@ export const ContentForm = ({
         onSubmit={async (event) => {
           event.preventDefault();
           const formElement = event.currentTarget;
-          await form.handleSubmit();
-          if (!form.state.isValid) {
-            focusFirst(formElement, invalidFields(form.state.errors));
-          }
+          // The error of a failed save was already shown.
+          await form.handleSubmit().catch(() => undefined);
+          if (!form.state.isValid) focusInvalid(formElement, form.state.errors);
         }}
       >
         {/* On create, required fields are empty until the user gets to them. */}

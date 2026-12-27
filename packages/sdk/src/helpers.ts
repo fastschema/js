@@ -2,10 +2,12 @@ import { buildContentListQueryParams } from "./content-list-query";
 import {
   RELATION_TYPE_M2M,
   RELATION_TYPE_O2M,
+  VALIDATION_FAILED,
   type ArrayFilterValue,
   type FieldDefinition,
   type FieldRelation,
   type Filter,
+  type InvalidField,
   type ListOptions,
   type PKFieldType,
   type PKType,
@@ -24,6 +26,13 @@ export const getErrorMessage = (
   }
 
   return err.message ?? message;
+};
+
+/** The values that the server refused, if this is the reason of the error. */
+export const getInvalidFields = (error: unknown): InvalidField[] => {
+  const { code, data } = (error ?? {}) as { code?: string; data?: unknown };
+  const fields = (data as { fields?: InvalidField[] } | undefined)?.fields;
+  return code === VALIDATION_FAILED && Array.isArray(fields) ? fields : [];
 };
 
 export const getContentListQuery = (params?: ListOptions) => {
