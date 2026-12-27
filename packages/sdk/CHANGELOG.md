@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `fastschema.webhooks()` manages webhooks and their deliveries for users with a
+  root role.
+
 ## 1.11.0
 
 ### Added

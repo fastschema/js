@@ -6,6 +6,7 @@ import { FsRequest, FsRequestError } from "./request";
 import { Schema } from "./schema";
 import { Schemas } from "./schemas";
 import { schemaDefinitionDefaultValues } from "./types";
+import { Webhooks } from "./webhooks";
 
 import type { AuthStore } from "./auth";
 import type { IRequest } from "./request";
@@ -189,6 +190,11 @@ export class FastSchema {
 
   schemas(): Schemas {
     return this._schemas;
+  }
+
+  /** Manages the webhooks, for users with a root role. */
+  webhooks(): Webhooks {
+    return new Webhooks(this._request);
   }
 
   // Overload: default returns a Schema (stub).
