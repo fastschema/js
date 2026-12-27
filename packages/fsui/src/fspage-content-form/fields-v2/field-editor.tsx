@@ -1,6 +1,10 @@
+import { isPrivateFileURL } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { lazy, Suspense } from "react";
+import { toast } from "sonner";
 
+import { PRIVATE_IN_TEXT } from "@/components/fsui/fsmedia/file-utils";
+import { usePrivateDisks } from "@/components/fsui/fsmedia/hooks/use-private-disks";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { controlProps, labelId } from "./control-props";
@@ -24,15 +28,23 @@ export type FieldEditorProps = BaseFieldProps;
 export const FieldEditor = ({ fieldDef, fieldApi }: FieldEditorProps) => {
   const { fastschema } = useFastSchema();
   const value = (fieldApi.state.value as string) ?? "";
+  const disks = usePrivateDisks();
 
   // Persist inline images through the real file API instead of the editor's
   // placeholder, so pasted/dropped images survive a page reload.
   const uploader = async (file: File): Promise<string> => {
+    // The editor does not show the reason of an error.
+    const refuse = () => {
+      toast.error(PRIVATE_IN_TEXT);
+      return new Error(PRIVATE_IN_TEXT);
+    };
+    if (disks.default_private) throw refuse();
     const result = await fastschema.file().upload([file]);
     const url = result.success[0]?.url;
     if (!url) {
       throw new Error("File upload failed");
     }
+    if (isPrivateFileURL(url)) throw refuse();
     return url;
   };
 

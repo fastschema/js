@@ -1,5 +1,6 @@
 import { ImageIcon } from "lucide-react";
 import { Fragment, useCallback, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +9,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FilePickerModal } from "@/components/fsui/fsmedia";
+import {
+  isPrivateFile,
+  PRIVATE_IN_TEXT,
+} from "@/components/fsui/fsmedia/file-utils";
 
 import type { Editor } from "@tiptap/react";
 import type { FsFile } from "fastschema";
@@ -29,6 +34,11 @@ export const ImageEditReplace = ({
       const selectedFile = Array.isArray(file) ? file[0] : file;
       if (!selectedFile || !selectedFile.type?.startsWith("image/")) {
         setFilePickerOpen(false);
+        return;
+      }
+
+      if (isPrivateFile(selectedFile)) {
+        toast.error(PRIVATE_IN_TEXT);
         return;
       }
 
@@ -81,6 +91,7 @@ export const ImageEditReplace = ({
         onFileSelect={handleFileSelect}
         selectionMode="single"
         allowedFileType="image"
+        publicOnly
       />
     </Fragment>
   );

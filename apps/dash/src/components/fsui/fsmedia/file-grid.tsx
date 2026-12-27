@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 
 import { Loading } from "../fscommon";
 
-import { isImageFile, getFileIcon } from "./file-utils";
+import { FileImage } from "./file-image";
+import { getFileIcon, isImageFile, isPrivateFile } from "./file-utils";
+import { PrivateMark } from "./private-mark";
 
 import type { FsFile, PKType } from "fastschema";
 
@@ -92,10 +94,14 @@ export function FileGrid({
             >
               {isImageFile(file) && file.url ? (
                 <Fragment>
-                  <img
-                    src={file.url}
-                    alt=""
+                  <FileImage
+                    file={file}
                     className="h-full w-full object-cover"
+                    fallback={
+                      <span className="flex h-full w-full items-center justify-center">
+                        <Icon className="text-muted-foreground size-12" />
+                      </span>
+                    }
                   />
                   {isSelected && (
                     <span className="bg-primary/20 absolute inset-0" />
@@ -106,6 +112,7 @@ export function FileGrid({
                   <Icon className="text-muted-foreground size-12" />
                 </span>
               )}
+              {isPrivateFile(file) && <PrivateMark />}
               {isSelected && (
                 <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-5 items-center justify-center rounded-full">
                   <svg

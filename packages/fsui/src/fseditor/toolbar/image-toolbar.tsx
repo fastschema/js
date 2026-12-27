@@ -1,7 +1,9 @@
 import { CaretDownIcon, ImageIcon } from "@radix-ui/react-icons";
+import { isPrivateFileURL } from "fastschema";
 import { Link2Icon, UploadIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +28,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FilePickerModal } from "@/components/fsui/fsmedia/file-picker-modal";
+import {
+  isPrivateFile,
+  PRIVATE_IN_TEXT,
+} from "@/components/fsui/fsmedia/file-utils";
 
 import type { Editor } from "@tiptap/react";
 import type { FsFile } from "fastschema";
@@ -43,6 +49,11 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
     e.preventDefault();
     e.stopPropagation();
 
+    if (isPrivateFileURL(link)) {
+      toast.error(PRIVATE_IN_TEXT);
+      return;
+    }
+
     if (link) {
       editor.commands.setImages([{ src: link }]);
       setLink("");
@@ -52,6 +63,11 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
 
   const handleFileSelect = (file: FsFile | FsFile[]) => {
     const files = Array.isArray(file) ? file : [file];
+    if (files.some(isPrivateFile)) {
+      toast.error(PRIVATE_IN_TEXT);
+      return;
+    }
+
     const imagesToInsert = files
       .filter((f) => f.type?.startsWith("image/"))
       .map((f) => ({ src: f.url ?? "" }));
@@ -142,6 +158,7 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
           onFileSelect={handleFileSelect}
           selectionMode="multiple"
           allowedFileType="image"
+          publicOnly
         />
       )}
     </React.Fragment>

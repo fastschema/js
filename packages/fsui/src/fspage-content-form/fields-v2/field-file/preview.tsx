@@ -1,5 +1,9 @@
 import { FileIcon, XIcon } from "lucide-react";
 
+import { FileImage } from "@/components/fsui/fsmedia/file-image";
+import { isPrivateFile } from "@/components/fsui/fsmedia/file-utils";
+import { PrivateMark } from "@/components/fsui/fsmedia/private-mark";
+
 import type { FsFile } from "fastschema";
 import type { ReactNode } from "react";
 
@@ -16,19 +20,25 @@ export const FilePreview = ({
 }) => {
   const isImage = file.type?.startsWith("image/");
 
+  const icon = (
+    <div className="bg-muted flex h-full w-full items-center justify-center">
+      <FileIcon className="text-muted-foreground h-8 w-8" />
+    </div>
+  );
+
   return (
     <div className="group ring-primary/90 relative aspect-square max-w-32 overflow-hidden rounded shadow-xl transition-shadow hover:ring-3">
       {isImage && file.url ? (
-        <img
-          src={file.url}
+        <FileImage
+          file={file}
           alt={file.name}
           className="h-full w-full object-cover"
+          fallback={icon}
         />
       ) : (
-        <div className="bg-muted flex h-full w-full items-center justify-center">
-          <FileIcon className="text-muted-foreground h-8 w-8" />
-        </div>
+        icon
       )}
+      {isPrivateFile(file) && <PrivateMark className="top-1 left-1 z-10" />}
       <button
         type="button"
         onClick={() => onRemove(file)}

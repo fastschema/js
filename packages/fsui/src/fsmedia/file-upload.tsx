@@ -1,15 +1,21 @@
-
 import { Upload, CloudUpload } from "lucide-react";
 import { useRef, useState, useCallback } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { PRIVATE_IN_TEXT } from "./file-utils";
+import { usePrivateDisks } from "./hooks/use-private-disks";
+import { DEFAULT_DISK, UploadDiskSelect } from "./upload-disk-select";
+
 interface FileUploadProps {
-  onUpload: (files: File[]) => Promise<void>;
+  /** `disk` is empty for the default disk. */
+  onUpload: (files: File[], disk?: string) => Promise<void>;
   className?: string;
   multiple?: boolean;
   accept?: string;
+  /** The files are for a text, so they must be public. */
+  publicOnly?: boolean;
 }
 
 export function FileUpload({
@@ -17,7 +23,10 @@ export function FileUpload({
   className,
   multiple = true,
   accept,
+  publicOnly = false,
 }: FileUploadProps) {
+  const disks = usePrivateDisks();
+  const [disk, setDisk] = useState(DEFAULT_DISK);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,13 +53,13 @@ export function FileUpload({
       if (files.length > 0) {
         setIsUploading(true);
         try {
-          await onUpload(files);
+          await onUpload(files, disk);
         } finally {
           setIsUploading(false);
         }
       }
     },
-    [onUpload],
+    [onUpload, disk],
   );
 
   const handleFileSelect = useCallback(
@@ -59,7 +68,7 @@ export function FileUpload({
       if (files.length > 0) {
         setIsUploading(true);
         try {
-          await onUpload(files);
+          await onUpload(files, disk);
         } finally {
           setIsUploading(false);
           if (fileInputRef.current) {
@@ -68,12 +77,18 @@ export function FileUpload({
         }
       }
     },
-    [onUpload],
+    [onUpload, disk],
   );
 
   const handleClick = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
+
+  if (publicOnly && disks.default_private) {
+    return <p className="text-muted-foreground text-sm">{PRIVATE_IN_TEXT}</p>;
+  }
+
+  const hasDisks = !publicOnly && disks.private.length > 0;
 
   return (
     <div
@@ -83,6 +98,8 @@ export function FileUpload({
           ? "border-primary bg-primary/10"
           : "border-muted-foreground/25 bg-muted/50",
         className,
+        // The callers give a height for the upload area alone.
+        hasDisks && "h-auto",
       )}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -111,6 +128,14 @@ export function FileUpload({
         <Upload className="size-4" />
         {isUploading ? "Uploading..." : "Browse Files"}
       </Button>
+      {hasDisks && (
+        <UploadDiskSelect
+          disks={disks}
+          value={disk}
+          onChange={setDisk}
+          disabled={isUploading}
+        />
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   Video,
   FileText,
   File,
+  Lock,
   Trash2,
 } from "lucide-react";
 
@@ -10,7 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-import { formatFileSize, getFileIcon, isImageFile } from "./file-utils";
+import { FileImage } from "./file-image";
+import {
+  formatFileSize,
+  getFileIcon,
+  isImageFile,
+  isPrivateFile,
+} from "./file-utils";
 
 import type { FsFile, PKType } from "fastschema";
 
@@ -96,10 +103,14 @@ export function FileList({
             >
               <span className="bg-muted relative size-12 flex-shrink-0 overflow-hidden rounded">
                 {isImageFile(file) && file.url ? (
-                  <img
-                    src={file.url}
-                    alt=""
+                  <FileImage
+                    file={file}
                     className="h-full w-full object-cover"
+                    fallback={
+                      <span className="flex h-full w-full items-center justify-center">
+                        <Icon className="text-muted-foreground size-6" />
+                      </span>
+                    }
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center">
@@ -112,6 +123,12 @@ export function FileList({
                   {file.name}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
+                  {isPrivateFile(file) && (
+                    <>
+                      <Lock className="mr-1 inline size-3" />
+                      Private •{" "}
+                    </>
+                  )}
                   {formatFileSize(file.size)} • {file.type}
                 </span>
               </span>
