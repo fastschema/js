@@ -10,6 +10,8 @@
   root role.
 - `fastschema.webhooks()` manages webhooks and their deliveries for users with a
   root role.
+- `fastschema.jobs()` shows and starts the jobs of plugins for users with a root
+  role.
 
 ## 1.11.0
 
