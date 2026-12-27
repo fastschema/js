@@ -10,6 +10,7 @@ import { contentListRoute } from "./private/content/list";
 import { filesRoute } from "./private/files";
 import { filesListRoute } from "./private/files/list";
 import { indexRoute } from "./private/index/index";
+import { jobsRoute } from "./private/jobs";
 import { notFoundRoute } from "./private/not-found";
 import { rolesRoute } from "./private/roles";
 import { rolesCreateRoute } from "./private/roles/create";
@@ -57,6 +58,7 @@ export const routeTree = rootRoute.addChildren([
     rolesRoute.addChildren([rolesListRoute, rolesCreateRoute, rolesEditRoute]),
     usersRoute.addChildren([usersListRoute, usersCreateRoute, usersEditRoute]),
     webhooksRoute.addChildren([webhooksListRoute, webhookDeliveriesRoute]),
+    jobsRoute,
     activityRoute,
     apiKeysRoute,
     accountRoute,
