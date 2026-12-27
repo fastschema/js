@@ -16,7 +16,8 @@ const boundSchema = (label: string) =>
     .refine(
       (value) => !Number.isInteger(value) || Number.isSafeInteger(value),
       {
-        message: `${label}: numbers above ${Number.MAX_SAFE_INTEGER} cannot be saved from here`,
+        // The digits are already lost when the schema is read from the server.
+        message: `${label}: numbers beyond ${Number.MAX_SAFE_INTEGER} are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number`,
       },
     )
     .nullish();

@@ -150,3 +150,16 @@ test("names the field if the server refuses a rule", async () => {
     ),
   );
 });
+
+test("says how to keep a large bound that was not touched", async () => {
+  open({ type: "int64", validation: { max: 2 ** 60 } });
+  fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^Schema not saved: Field "note": Maximum: .* change the schema in its file or with the API/,
+      ),
+    ),
+  );
+  expect(mocks.update).not.toHaveBeenCalled();
+});

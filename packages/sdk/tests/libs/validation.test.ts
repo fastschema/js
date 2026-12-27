@@ -160,9 +160,17 @@ describe("rules of a field definition", () => {
     expect(messages(field({ min: 2, max: 1 }, "int"))[0][0]).toBe(
       "validation.max",
     );
-    expect(messages(field({ max: 2 ** 60 }, "int64"))[0][0]).toBe(
-      "validation.max",
-    );
+  });
+
+  it("says how to keep a bound that the browser rounds", () => {
+    for (const max of [2 ** 60, -(2 ** 60)]) {
+      expect(messages(field({ max }, "int64"))).toEqual([
+        [
+          "validation.max",
+          "Maximum: numbers beyond 9007199254740991 are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number",
+        ],
+      ]);
+    }
     expect(messages(field({ pattern: "\u00E9".repeat(501) }))[0][0]).toBe(
       "validation.pattern",
     );
