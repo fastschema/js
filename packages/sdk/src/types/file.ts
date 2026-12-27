@@ -20,12 +20,22 @@ export const fileSchema = z.object({
     return userSchema.readonly();
   },
   url: z.string().optional().readonly(),
+  /** The URLs of the small versions of an image, by the names of their sizes. */
+  thumbnails: z.record(z.string(), z.string()).optional().readonly(),
   created_at: z.string().optional().nullable(),
   updated_at: z.string().optional().nullable(),
   deleted_at: z.string().optional().nullable(),
 });
 
 export type FsFile = z.infer<typeof fileSchema>;
+
+/** A size of thumbnails. Without one of the sides, the shape of the image decides it. */
+export interface FsThumbnailSize {
+  width?: number;
+  height?: number;
+  /** `inside` shows all of the image, `cover` cuts off what does not fit. */
+  fit: "inside" | "cover";
+}
 
 /** A file that the server did not accept. `error` is the reason. */
 export type FsFileUploadError = FsFile & { error?: string };
