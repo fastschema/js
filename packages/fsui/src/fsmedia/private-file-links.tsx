@@ -19,9 +19,12 @@ export function PrivateFileLinks({ file }: { file: FsFile }) {
       toast.success("The link is copied. It works for a short time"),
   });
 
-  const withLink = async (use: (url: string) => void, cancel?: () => void) => {
+  const withLink = async (
+    action: (url: string) => void,
+    cancel?: () => void,
+  ) => {
     try {
-      use(await fastschema.file().getURL(file.id as PKType));
+      action(await fastschema.file().getURL(file.id as PKType));
     } catch (error) {
       cancel?.();
       toast.error(`The file could not be opened: ${(error as Error).message}`);

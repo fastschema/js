@@ -6,6 +6,7 @@ import {
   Lock,
   Trash2,
 } from "lucide-react";
+import { Fragment } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -124,10 +125,10 @@ export function FileList({
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
                   {isPrivateFile(file) && (
-                    <>
+                    <Fragment>
                       <Lock className="mr-1 inline size-3" />
                       Private •{" "}
-                    </>
+                    </Fragment>
                   )}
                   {formatFileSize(file.size)} • {file.type}
                 </span>
