@@ -167,7 +167,7 @@ describe("rules of a field definition", () => {
       expect(messages(field({ max }, "int64"))).toEqual([
         [
           "validation.max",
-          "Maximum: numbers beyond 9007199254740991 are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number",
+          "Maximum: integers beyond 9007199254740991 are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number",
         ],
       ]);
     }
@@ -175,6 +175,20 @@ describe("rules of a field definition", () => {
       "validation.pattern",
     );
   });
+
+  it.each([2 ** 53, 1e16, -1e18, 1e300])(
+    "accepts the bound %d of a float field",
+    (bound) => {
+      // Every large float is an integer, but none of its digits are lost.
+      for (const type of ["float32", "float64"] as const) {
+        expect(messages(field({ min: bound }, type))).toEqual([]);
+        expect(messages(field({ max: bound }, type))).toEqual([]);
+      }
+      for (const type of ["int", "int64", "uint64"] as const) {
+        expect(messages(field({ max: bound }, type))).toHaveLength(1);
+      }
+    },
+  );
 
   it("keeps only the rules that are set and fit the type", () => {
     const all: FieldValidation = {

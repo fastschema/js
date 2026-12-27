@@ -107,6 +107,13 @@ test("saves the rules of a number field", async () => {
   expect((await savedField()).validation).toEqual({ min: -0.5, max: 10.5 });
 });
 
+test("saves a large bound of a float field", async () => {
+  open({ type: "float64", validation: { min: 1e16 } });
+  set("Maximum", "1e300");
+  await saveField();
+  expect((await savedField()).validation).toEqual({ min: 1e16, max: 1e300 });
+});
+
 test("removes the rules that are emptied", async () => {
   open({ validation: { min_length: 3 } });
   expect(rule("Minimum length").value).toBe("3");

@@ -11,16 +11,7 @@ const lengthSchema = (label: string) => {
 };
 
 const boundSchema = (label: string) =>
-  z
-    .number(`${label} must be a number`)
-    .refine(
-      (value) => !Number.isInteger(value) || Number.isSafeInteger(value),
-      {
-        // The digits are already lost when the schema is read from the server.
-        message: `${label}: numbers beyond ${Number.MAX_SAFE_INTEGER} are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number`,
-      },
-    )
-    .nullish();
+  z.number(`${label} must be a number`).nullish();
 
 /** The rules for the values of a field. A rule that is missing or null is not used. */
 export const fieldValidationSchema = z.object({
@@ -74,6 +65,8 @@ export const isTextRuleType = (type: FieldType): boolean =>
 export const isNumberRuleType = (type: FieldType): boolean =>
   /^(u?int|float)\d*$/.test(type);
 
+const isIntegerRuleType = (type: FieldType): boolean => /^u?int\d*$/.test(type);
+
 /**
  * The rules that are set and fit the type of the field, or undefined if there are
  * none. The server refuses a schema with rules that do not fit.
@@ -121,6 +114,24 @@ export const checkFieldValidation = (
       message: issue.message,
       path: ["validation", ...issue.path],
     });
+  }
+
+  // The digits are already lost when the schema is read from the server. The server
+  // compares floats with the same number that the browser has.
+  if (isIntegerRuleType(field.type)) {
+    for (const [rule, label] of [
+      ["min", "Minimum"],
+      ["max", "Maximum"],
+    ] as const) {
+      const bound = rules[rule];
+      if (Number.isInteger(bound) && !Number.isSafeInteger(bound)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `${label}: integers beyond ${Number.MAX_SAFE_INTEGER} are rounded in the browser. To keep this one, change the schema in its file or with the API. To save it here, use a smaller number`,
+          path: ["validation", rule],
+        });
+      }
+    }
   }
 
   for (const [low, high, message] of [
