@@ -47,6 +47,36 @@ await fs.auth().login({
 await fs.init();
 ```
 
+## API keys
+
+A program can use an [API key](https://fastschema.com/docs/backend/api-keys) instead of a login:
+
+```typescript
+const fs = new FastSchema("https://localhost:8000", {
+  apiKey: process.env.FASTSCHEMA_API_KEY,
+});
+await fs.init();
+```
+
+**Never use an API key in code that runs in a browser.** Everyone who opens the page can read it.
+
+`init()` loads the schemas, for which a role of the key needs the permission `api.config`. A key has no account, so the methods of `fs.auth()` and `fs.file().registerURL()` do not work with it.
+
+A signed in user with a root role can manage the keys:
+
+```typescript
+const { items } = await fs.apiKeys().list({ page: 1, limit: 20 });
+
+const created = await fs.apiKeys().create({
+  name: "Nightly import",
+  role_ids: [roleId],
+  expires_at: new Date("2027-04-10"), // Optional, 90 days by default
+});
+console.log(created.key); // Only this answer contains the key
+
+await fs.apiKeys().revoke(created.id);
+```
+
 ## Schema operations
 
 ### Create schema

@@ -3,6 +3,7 @@ import {
   CircleGauge,
   DatabaseZap,
   FilePlay,
+  KeyRound,
   Package,
   ScrollText,
   // Send, // used by the hidden "Feedback" item (see secondaryMenuGroups)
@@ -18,7 +19,7 @@ import type { SchemaDefinition } from "fastschema";
 
 export const getSidebarMenuGroups = (
   schemas: SchemaDefinition[],
-  hasWebhooks: boolean,
+  { isRoot, hasWebhooks }: { isRoot: boolean; hasWebhooks: boolean },
 ) => {
   const mainMenuGroups: MenuGroupData[] = [
     {
@@ -63,6 +64,10 @@ export const getSidebarMenuGroups = (
           url: "/roles",
           icon: ShieldCheck,
         },
+        // The server lets only root users manage them.
+        ...(isRoot
+          ? [{ title: "API Keys", url: "/api-keys", icon: KeyRound }]
+          : []),
         ...(hasWebhooks
           ? [{ title: "Webhooks", url: "/webhooks", icon: Webhook }]
           : []),

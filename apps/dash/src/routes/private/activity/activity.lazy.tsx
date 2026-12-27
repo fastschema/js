@@ -6,6 +6,7 @@ import { AlertError, Time } from "@/components/fsui/fscommon";
 import { PageHeaderMeta, useSetPageInfo } from "@/components/fsui/fslayout";
 import { FsTable } from "@/components/fsui/fstable/fstable";
 import { Button } from "@/components/ui/button";
+import { useApiKeyNames } from "@/hooks/use-api-key-names";
 import { usePaginationSearchParams } from "@/hooks/use-list-search-params";
 import { useUserNames } from "@/hooks/use-user-names";
 
@@ -25,6 +26,7 @@ const NO_FILTERS = {
   schema: null,
   action: null,
   actor: null,
+  actor_type: null,
   from: null,
   to: null,
 };
@@ -35,6 +37,7 @@ const useFiltersInUrl = () => {
       schema: parseAsString,
       action: parseAsString,
       actor: parseAsString,
+      actor_type: parseAsString,
       from: parseAsString,
       to: parseAsString,
     },
@@ -66,12 +69,19 @@ export const ActivityPage = () => {
     pageSize,
   );
   const rows = data?.items ?? [];
-  const names = useUserNames([
+  const userNames = useUserNames([
     filters.actor,
     ...rows.map((row) =>
       (row.actor_type ?? "user") === "user" ? row.actor_id : undefined,
     ),
   ]);
+  const keyNames = useApiKeyNames(
+    rows.some((row) => row.actor_type === "api_key"),
+  );
+  const names = useMemo(
+    () => ({ ...userNames, ...keyNames }),
+    [userNames, keyNames],
+  );
 
   useSetPageInfo({
     title: "Activity",
