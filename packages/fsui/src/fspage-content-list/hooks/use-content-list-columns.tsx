@@ -8,6 +8,7 @@ import {
   getGlobalLinkComponent,
   populateActiveListViewSettings,
 } from "@/components/fsui/fscommon";
+import { FileImage } from "@/components/fsui/fsmedia/file-image";
 import { FsTableColumnHeader } from "@/components/fsui/fstable/column-header";
 import { TimestampCell } from "@/components/fsui/fstable/timestamp-cell";
 
@@ -22,6 +23,7 @@ import type {
   Entity,
   FastSchema,
   FieldDefinition,
+  FsFile,
   Schema,
   SchemaDefinition,
 } from "fastschema";
@@ -31,6 +33,9 @@ import type { ReactNode } from "react";
 const isSortableField = (field: FieldDefinition) =>
   !["relation", "file", "json", "bytes"].includes(field.type) &&
   !field.multiple;
+
+/** The size of `max-w-8` and `max-h-8`. */
+const LIST_IMAGE = { width: 32, height: 32 };
 
 interface ContentListColumnsOptions<T extends Entity> {
   schemaName: string;
@@ -229,13 +234,14 @@ const buildColumns = <T extends Entity>({
                 }
 
                 if (fieldDef.type === "file") {
-                  const url = rv?.["url"] as string | undefined;
-                  return url ? (
-                    <img
+                  return rv?.["url"] ? (
+                    <FileImage
                       key={val + relId}
-                      src={url}
+                      file={rv as FsFile}
                       alt={val as string}
                       className="max-h-8 max-w-8 rounded"
+                      box={LIST_IMAGE}
+                      fit="contain"
                     />
                   ) : null;
                 }
