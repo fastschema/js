@@ -100,6 +100,92 @@ test.describe("Thumbnails", () => {
     await expectThumbnail(tile.locator("img"));
   });
 
+  test("get new links after they have expired", async () => {
+    const { private: disks } = await admin.call<{ private: string[] }>(
+      "GET",
+      "/file/disks",
+    );
+    test.skip(disks.length === 0, "needs a private disk");
+    const file = await upload(disks[0]);
+    // As if the list was loaded some time ago.
+    await page.route(/\/api\/content\/file\?/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      await route.fulfill({
+        response,
+        body: body.replaceAll(/expires=\d+/g, "expires=1700000000"),
+      });
+    });
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      if (!pathname.includes(`${file.id}`)) return;
+      const route = pathname
+        .replace(/^\/api\//, "")
+        .split("/", 2)
+        .join("/");
+      const isOld = searchParams.get("expires") === "1700000000";
+      requests.push(isOld ? `old ${route}` : route);
+    });
+
+    const tile = await openLibrary(file);
+    await expectThumbnail(tile.locator("img"));
+    // The original is never requested. The tile can be made again by the search.
+    expect([...new Set(requests)]).toEqual([
+      "old file/thumbnail",
+      "content/file",
+      "file/thumbnail",
+    ]);
+    expect(requests.filter((route) => route === "content/file")).toHaveLength(
+      1,
+    );
+  });
+
+  test("are replaced by larger ones when their place grows", async () => {
+    const file = await upload();
+    const { thumbnails = {} } = await admin.call<AppConfig>("GET", "/config");
+    const widths = Object.values(thumbnails).map(({ width }) => width ?? 0);
+    test.skip(Math.max(...widths) < 1200, "needs a large size");
+    const tile = await openLibrary(file);
+    const img = tile.locator("img");
+    await expectThumbnail(img);
+    const before = await shownWidth(img);
+
+    const resize = (style: string) =>
+      img.evaluate((element, value) => {
+        element.parentElement!.style.cssText = value;
+      }, style);
+    await resize("width: 700px; height: 700px");
+    await expect.poll(() => shownWidth(img)).toBeGreaterThan(before);
+    const after = await img.getAttribute("src");
+    expect(after).toContain("/file/thumbnail/");
+    await resize("width: 100px; height: 100px");
+    await page.waitForTimeout(300);
+    await expect(img).toHaveAttribute("src", after!);
+  });
+
+  test("wait until their place is visible", async () => {
+    const file = await upload();
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.id = "hide-tiles";
+        style.textContent = "button span:has(> img) { display: none; }";
+        document.head.append(style);
+      });
+    });
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes(`${file.id}`)) requested.push(request.url());
+    });
+    const img = (await openLibrary(file)).locator("img");
+    await expect(img).toHaveCount(1);
+    await page.waitForTimeout(300);
+    expect(requested).toEqual([]);
+    await page.evaluate(() => document.querySelector("#hide-tiles")!.remove());
+    await expectThumbnail(img);
+  });
+
   test("are replaced by the original if they do not load", async () => {
     const file = await upload();
     await page.route("**/file/thumbnail/**", (route) =>
