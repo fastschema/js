@@ -13,6 +13,8 @@ export interface AppConfig {
   plugin_jobs?: boolean;
   /** The sizes of `thumbnails` in the records of images, if the server has them. */
   thumbnails?: Record<string, FsThumbnailSize>;
+  /** True for a root user if AI clients can connect to the server. */
+  mcp?: boolean;
 }
 
 // White-label branding served publicly so guests see the deployment's brand

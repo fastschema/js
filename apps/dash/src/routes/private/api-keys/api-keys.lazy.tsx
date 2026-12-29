@@ -122,6 +122,7 @@ export const ApiKeysPage = () => {
         <CreateApiKeyDialog
           open={isCreating}
           maxLifetime={data.max_lifetime}
+          hasMcp={!!fastschema.state().appConfig?.mcp}
           onOpenChange={setIsCreating}
           onCreated={reload}
         />
