@@ -65,6 +65,30 @@ describe("Field dialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  test.each([
+    ["int64", "", undefined],
+    ["int64", "5", "5"],
+    ["bool", "", undefined],
+    ["time", "", undefined],
+    ["uuid", "", undefined],
+    ["json", "", undefined],
+    ["string", "", ""],
+    ["text", "", ""],
+  ])("saves the default of a field: %s, %j", async (type, value, saved) => {
+    mocks.update.mockClear();
+    mocks.update.mockResolvedValue({ definition: () => schema([]) });
+    open(schema([{ type, name: "note", label: "Note", default: "1" }]));
+    click("Settings of field Note");
+    click("Data");
+    const input = within(dialog()).getByLabelText("Default value");
+    fireEvent.change(input, { target: { value } });
+    saveDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    click(/^Save/);
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    expect(mocks.update.mock.calls[0][1].schema.fields[1].default).toBe(saved);
+  });
+
   test("opens the tab with the error when it cannot be saved", async () => {
     open(schema([{ type: "string", name: "note", label: "" }]));
     click("Settings of field note");
