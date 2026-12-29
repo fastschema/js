@@ -15,9 +15,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-import { useSchemaEditForm } from "./context";
+import { useSavedDefinition, useSchemaEditForm } from "./context";
 import { InlineFieldEditor } from "./inline-field-editor";
 import { labelAutoPickedStore } from "./store";
+import { VersionsSetting } from "./versions-setting";
 
 // Radix Select forbids an empty-string item value; this sentinel maps to "".
 const NONE_VALUE = "__none__";
@@ -29,7 +30,9 @@ const chipClass =
   "inline-flex h-8 items-center gap-1.5 rounded-md border bg-card px-2 text-sm shadow-xs";
 
 const filterPrimary = (fields: FieldDefinition[]) =>
-  fields.filter((f) => (primaryFieldTypes as readonly string[]).includes(f.type));
+  fields.filter((f) =>
+    (primaryFieldTypes as readonly string[]).includes(f.type),
+  );
 const filterLabel = (fields: FieldDefinition[]) =>
   fields.filter((f) => f.type !== "relation");
 
@@ -111,6 +114,9 @@ const ChipSelect = ({
 
 export const SchemaEditHeaderBar = () => {
   const form = useSchemaEditForm();
+  const saved = useSavedDefinition();
+  const canHaveVersions =
+    !!saved.versions || !(saved.is_system_schema || saved.is_junction_schema);
 
   return (
     <div className="flex flex-col gap-3">
@@ -126,9 +132,7 @@ export const SchemaEditHeaderBar = () => {
           />
           <form.Subscribe
             selector={(state) => state.values.is_system_schema}
-            children={(isSystem) =>
-              isSystem ? <Badge>System</Badge> : null
-            }
+            children={(isSystem) => (isSystem ? <Badge>System</Badge> : null)}
           />
         </div>
         <form.Subscribe
@@ -195,6 +199,7 @@ export const SchemaEditHeaderBar = () => {
             );
           }}
         />
+        {canHaveVersions && <VersionsSetting className={chipClass} />}
       </div>
     </div>
   );

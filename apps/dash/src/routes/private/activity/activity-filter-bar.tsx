@@ -135,6 +135,7 @@ export const ActivityFilterBar = ({
             <SelectItem value="create">create</SelectItem>
             <SelectItem value="update">update</SelectItem>
             <SelectItem value="delete">delete</SelectItem>
+            <SelectItem value="restore">restore</SelectItem>
           </SelectContent>
         </Select>
       </div>

@@ -3,10 +3,12 @@ import { dequal } from "dequal";
 import {
   createDefaultFormValues,
   createRootZodSchema,
+  getVersionConflict,
   hasUnsafeNumber,
   type PKType,
   type SchemaDefinition,
   type SchemaGeneratorOptions,
+  type VersionConflict,
 } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -34,6 +36,8 @@ export interface UseCreateContentFormProps<T extends z.ZodObject = z.ZodObject>
   extends SchemaGeneratorOptions {
   schemaDef: SchemaDefinition;
   initialData?: z.infer<T>;
+  /** The version of the initial data. A save fails if there is a newer one. */
+  baseVersion?: number;
   dataOnly?: boolean;
   zodSchema?: T;
   onSubmit?: (data: z.infer<T>) => Promise<void> | void;
@@ -43,6 +47,7 @@ export interface UseCreateContentFormProps<T extends z.ZodObject = z.ZodObject>
 export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   schemaDef,
   initialData,
+  baseVersion,
   dataOnly,
   zodSchema,
   onSubmit,
@@ -87,6 +92,8 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
   // them, an update sends what differs from them, and TanStack Form needs them as
   // its default values: with older ones it would put the old values back.
   const loadedValues = useRef(defaultValues);
+  const loadedVersion = useRef(baseVersion);
+  const [conflict, setConflict] = useState<VersionConflict | null>(null);
 
   // A number that JavaScript already rounded cannot be edited, so it must not be
   // checked either: the user could do nothing about the error.
@@ -121,10 +128,26 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
         ? changedValues(data, loadedValues.current, primaryField)
         : data;
       try {
-        const result = await fastschema.saveSchemaContent(schemaDef, payload);
+        const result = await fastschema.saveSchemaContent(
+          schemaDef,
+          payload,
+          loadedVersion.current === undefined
+            ? undefined
+            : {
+                baseVersion: loadedVersion.current,
+                onVersion: (version) => {
+                  loadedVersion.current = version;
+                },
+              },
+        );
         toast.success(`${label} saved successfully`);
         return result as z.infer<T>;
       } catch (error) {
+        const newer = getVersionConflict(error);
+        if (newer) {
+          setConflict(newer);
+          throw error;
+        }
         toast.error(`Failed to save ${label}: ${(error as Error).message}`);
         throw error;
       }
@@ -183,14 +206,25 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
 
   // The page may load the record again, for example after a save. Show it, unless
   // that would throw away an edit.
-  const initialDataRef = useRef(initialData);
+  const initialRef = useRef({ initialData, baseVersion });
   useEffect(() => {
-    if (dequal(initialDataRef.current, initialData)) return;
-    initialDataRef.current = initialData;
-    if (isDirty || dequal(defaultValues, loadedValues.current)) return;
+    if (dequal(initialRef.current, { initialData, baseVersion })) return;
+    initialRef.current = { initialData, baseVersion };
+    const isSame = dequal(defaultValues, loadedValues.current);
+    // With unsaved edits, the form stays based on the version it was loaded from.
+    if (isSame || !isDirty) loadedVersion.current = baseVersion;
+    if (isDirty || isSame) return;
     loadedValues.current = defaultValues;
     reset();
   });
+
+  /** Saves the form over the version that was the conflict, but not a newer one. */
+  const overwrite = () => {
+    loadedVersion.current = conflict?.version;
+    setConflict(null);
+    // The error of a failed save was already shown.
+    void form.handleSubmit().catch(() => undefined);
+  };
 
   return {
     form,
@@ -200,6 +234,10 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     canSubmit,
     reset,
     resetCount,
+    conflict,
+    conflictBase: loadedVersion.current ?? 0,
+    closeConflict: () => setConflict(null),
+    overwrite,
     pkValue,
     label,
     view,

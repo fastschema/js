@@ -5,7 +5,7 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useFastSchema } from "fastschema/react";
-import { useMemo } from "react";
+import { Fragment, useCallback, useMemo } from "react";
 
 import {
   AlertError,
@@ -20,12 +20,16 @@ import {
 } from "@/components/fsui/fspage-content-form";
 import { toPlainText } from "@/components/fsui/fspage-content-list/utils";
 
+import { ConflictActor } from "../history/conflict-actor";
+import { HistoryAction } from "../history/history-action";
+
 const contentEditRouteId = "/privateRoute/content/$schemaName/edit" as const;
 export const ContentEditPage = () => {
   const { fastschema } = useFastSchema();
   const { appConfig } = fastschema.state();
   const editContentRoute = getRouteApi(contentEditRouteId);
-  const { schemaName, record, error } = editContentRoute.useLoaderData();
+  const { schemaName, record, version, error } =
+    editContentRoute.useLoaderData();
   const schemaLabel = slugToTitle(schemaName);
   const schemaDefinition = appConfig?.schemas.find(
     (s) => s.name === schemaName,
@@ -45,6 +49,16 @@ export const ContentEditPage = () => {
       recordLabel,
       schemaDefinition?.fields.find(({ name }) => name === labelField)?.type,
     ) || shortenIfUuid(String(recordId)),
+  );
+
+  // The server may have changed the record further, and the page header shows
+  // when it was updated.
+  const reload = useCallback(
+    () =>
+      void router.invalidate({
+        filter: (match) => match.routeId === contentEditRouteId,
+      }),
+    [router],
   );
 
   useSetPageInfo(
@@ -73,20 +87,29 @@ export const ContentEditPage = () => {
             isEditing
             extraActions={
               recordId !== undefined && (
-                <ContentDeleteAction
-                  schemaName={schemaName}
-                  id={recordId}
-                  label={schemaLabel}
-                  recordLabel={recordLabel}
-                  onDeleted={() =>
-                    navigate({
-                      to: "/content/$schemaName",
-                      params: { schemaName },
-                      // Back must not lead to the record that is gone.
-                      replace: true,
-                    })
-                  }
-                />
+                <Fragment>
+                  {schemaDefinition?.versions && (
+                    <HistoryAction
+                      schemaDef={schemaDefinition}
+                      id={recordId}
+                      onRestored={reload}
+                    />
+                  )}
+                  <ContentDeleteAction
+                    schemaName={schemaName}
+                    id={recordId}
+                    label={schemaLabel}
+                    recordLabel={recordLabel}
+                    onDeleted={() =>
+                      navigate({
+                        to: "/content/$schemaName",
+                        params: { schemaName },
+                        // Back must not lead to the record that is gone.
+                        replace: true,
+                      })
+                    }
+                  />
+                </Fragment>
               )
             }
           />
@@ -102,6 +125,8 @@ export const ContentEditPage = () => {
         createdAt,
         updatedAt,
         navigate,
+        schemaDefinition,
+        reload,
       ],
     ),
   );
@@ -122,13 +147,10 @@ export const ContentEditPage = () => {
       key={String(recordId)}
       schemaDefinition={schemaDefinition}
       initialData={record}
-      // Load the record again: the server may have changed it further, and the
-      // page header shows when it was updated.
-      onSuccess={() =>
-        void router.invalidate({
-          filter: (match) => match.routeId === contentEditRouteId,
-        })
-      }
+      baseVersion={version}
+      onSuccess={reload}
+      onReload={reload}
+      renderActor={(actor) => <ConflictActor actor={actor} />}
     />
   );
 };

@@ -10,6 +10,10 @@ export * from "./use-content-form-dirty";
 
 export * from "./use-content-form-handle";
 
+export * from "./version-changes";
+
+export * from "./version-conflict-dialog";
+
 export { ZoneRenderer } from "./zone";
 
 export {
