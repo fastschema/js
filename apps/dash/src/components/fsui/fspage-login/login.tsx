@@ -162,6 +162,7 @@ export const LoginPage = ({
                       )}
                       <LoginSocialButtons
                         providers={socialProviders}
+                        labels={methods?.provider_labels}
                         cliCarrier={cli}
                         apiBaseUrl={apiBaseUrl}
                       />

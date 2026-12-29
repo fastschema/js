@@ -18,6 +18,7 @@ import { LoginPage } from "./login";
 
 const login = vi.fn();
 let recovery: string | undefined;
+let social: { providers: string[]; provider_labels?: Record<string, string> };
 const context = {
   fastschema: {
     state: () => ({}),
@@ -26,7 +27,7 @@ const context = {
     request: () => ({
       baseApiUrl: () => "/api",
       get: () =>
-        Promise.resolve({ providers: [], local: true, otp: false, recovery }),
+        Promise.resolve({ ...social, local: true, otp: false, recovery }),
     }),
   },
   setAuthUser: () => undefined,
@@ -45,6 +46,7 @@ const show = async (cli?: string) => {
 };
 
 beforeEach(() => {
+  social = { providers: [] };
   setGlobalLinkComponent(({ children, href }) => <a href={href}>{children}</a>);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -75,6 +77,28 @@ test.each([
   expect(link?.getAttribute("href")).toBe(
     visible ? "/forgot-password" : undefined,
   );
+});
+
+test.each([
+  ["an older server", undefined, ["Login with google", "Login with corp"]],
+  [
+    "a provider with a label",
+    { corp: "ACME iT & more" },
+    ["Login with google", "Login with ACME iT & more"],
+  ],
+])("the login buttons of %s", async (_, provider_labels, names) => {
+  expect.hasAssertions();
+  social = { providers: ["google", "corp"], provider_labels };
+  await show();
+  const buttons = screen
+    .getAllByRole("button")
+    .map((button) => button.textContent);
+  expect(buttons.filter((name) => name?.startsWith("Login with"))).toEqual(
+    names,
+  );
+  // The style must not change how a company writes its name.
+  const label = provider_labels && screen.getByText(/ACME iT/);
+  expect(label?.className ?? "").not.toContain("capitalize");
 });
 
 test("too many attempts show how long to wait", async () => {
