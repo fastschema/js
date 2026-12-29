@@ -91,12 +91,28 @@ export class FsFileSchema extends Schema {
       : file.url;
   }
 
-  private async readURL(id: PKType): Promise<FsFile> {
+  /**
+   * Returns the URL and the thumbnails of a file as they are now. Use it when the
+   * links to a private file have expired.
+   */
+  async getLinks(id: PKType): Promise<Pick<FsFile, "url" | "thumbnails">> {
+    const { url, thumbnails } = await this.readURL(id, [
+      "disk",
+      "path",
+      "type",
+    ]);
+    return { url, thumbnails };
+  }
+
+  private async readURL(
+    id: PKType,
+    select = ["disk", "path"],
+  ): Promise<FsFile> {
     try {
       return await this._fs
         .request()
         .get<FsFile>(
-          `/content/file/${encodeURIComponent(id)}?select=disk,path`,
+          `/content/file/${encodeURIComponent(id)}?select=${select.join(",")}`,
         );
     } catch (error) {
       if (!(error instanceof FsRequestError) || error.status !== 403) {
@@ -105,7 +121,7 @@ export class FsFileSchema extends Schema {
       // A role can have only the permission to list files. Its rule can replace the
       // filter, so the list can have other files.
       const list = await this.get<FsFile>({
-        select: ["disk", "path"],
+        select,
         filter: { id },
       }).catch(() => undefined);
       const file = list?.items.find((item) => String(item.id) === String(id));

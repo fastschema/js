@@ -52,6 +52,7 @@ export function FileDetails({
                     file={file}
                     alt={file.name}
                     className="h-full w-full object-contain"
+                    fit="contain"
                   />
                 </div>
               )}

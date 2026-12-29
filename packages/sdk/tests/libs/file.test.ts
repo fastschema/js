@@ -115,6 +115,16 @@ describe("private files", () => {
     await expect(createFile().getURL("f1")).rejects.toThrow("no URL");
   });
 
+  it("asks for new links with the thumbnails", async () => {
+    const thumbnails = { small: `${link}&small` };
+    get.mockResolvedValue({ ...record, thumbnails });
+    await expect(createFile().getLinks("f1")).resolves.toEqual({
+      url: link,
+      thumbnails,
+    });
+    expect(get).toHaveBeenCalledWith("/content/file/f1?select=disk,path,type");
+  });
+
   it("changes only the link to a private file for a download", async () => {
     get.mockResolvedValue(record);
     await expect(createFile().getURL("f1", { download: true })).resolves.toBe(
@@ -175,7 +185,10 @@ describe("private files", () => {
     ["http://localhost:8000/api/file/content/f1", false],
     ["http://localhost:8000/other/api/file/content/f1?signature=1", false],
     [external, false],
-    ["http://localhost:8000@example.com/api/file/content/f1?signature=1", false],
+    [
+      "http://localhost:8000@example.com/api/file/content/f1?signature=1",
+      false,
+    ],
     ["https://example.com/a.png?X-Amz-Signature=1", false],
     ["http://", false],
     ["", false],

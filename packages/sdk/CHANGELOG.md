@@ -23,6 +23,8 @@
 - `file().getURL()` returns a new link to a private file, and with the option
   `download` a link that saves the file. `isPrivateFile()` and
   `file().isPrivateURL()` tell if a file or a URL is private.
+- `FsFile` has `thumbnails`, the URLs of the small versions of an image, if the
+  server makes them. `state().appConfig.thumbnails` has their sizes.
 
 ## 1.11.0
 
