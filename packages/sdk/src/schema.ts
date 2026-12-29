@@ -1,6 +1,7 @@
 import { buildContentListQueryParams } from "./content-list-query";
 import { isRelationField } from "./helpers";
 import { Realtime } from "./realtime";
+import { ContentVersions, readVersion, updatePath } from "./versions";
 
 import type { FastSchema } from "./fs";
 import type {
@@ -9,8 +10,16 @@ import type {
   ListOptions,
   Pagination,
   PKType,
+  RestoreVersionOptions,
   SchemaDefinition,
+  UpdateOptions,
+  VersionedRecord,
 } from "./types";
+
+type DetailOptions = Pick<
+  ListOptions,
+  "select" | "loadRelations" | "selectOptions"
+>;
 
 export class Schema extends Realtime {
   constructor(
@@ -40,8 +49,20 @@ export class Schema extends Realtime {
     return this._fs.request().post<T>(`/content/${this.name()}`, { data });
   }
 
-  update<T = unknown>(id: PKType, data: T) {
-    return this._fs.request().put<T>(`/content/${this.name()}/${id}`, { data });
+  async update<T = unknown>(
+    id: PKType,
+    data: T,
+    options: UpdateOptions = {},
+  ): Promise<T> {
+    const path = updatePath(
+      `/content/${this.name()}/${id}`,
+      options.baseVersion,
+    );
+    const { record, version } = await readVersion((init) =>
+      this._fs.request().put<T>(path, { data, ...init }),
+    );
+    options.onVersion?.(version);
+    return record;
   }
 
   delete<T = unknown>(id: PKType) {
@@ -63,14 +84,62 @@ export class Schema extends Realtime {
       .delete<number>(`/content/${this.name()}/delete?${query}`);
   }
 
-  getById<T = Entity>(
+  getById<T = Entity>(id: PKType, options?: DetailOptions) {
+    return this._fs.request().get<T>(this.detailPath(id, options));
+  }
+
+  /**
+   * Loads a record with the number of its newest version, which `update()` accepts
+   * as `baseVersion`.
+   */
+  getWithVersion<T = Entity>(
     id: PKType,
-    options?: Pick<ListOptions, "select" | "loadRelations" | "selectOptions">,
-  ) {
+    options?: DetailOptions,
+  ): Promise<VersionedRecord<T>> {
+    const path = this.detailPath(id, options);
+    return readVersion((init) => this._fs.request().get<T>(path, init));
+  }
+
+  private detailPath(id: PKType, options?: DetailOptions) {
     const qs = this.createContentListQuery(options);
-    return this._fs
-      .request()
-      .get<T>(`/content/${this.name()}/${id}${qs ? "?" + qs : ""}`);
+    return `/content/${this.name()}/${id}${qs ? "?" + qs : ""}`;
+  }
+
+  private history = () => new ContentVersions(this._fs.request(), this.name());
+
+  /** Whether the server keeps the versions of the records. */
+  hasVersions = () => !!this._definition.versions;
+
+  /** Lists the versions of a record without their data, the newest first. */
+  versions(id: PKType, options?: { page?: number; limit?: number }) {
+    return this.history().list(id, options);
+  }
+
+  /** Loads a version with its data. */
+  version(id: PKType, number: number) {
+    return this.history().get(id, number);
+  }
+
+  /** Returns what has changed from a version to another one, or to the record. */
+  compareVersions(
+    id: PKType,
+    number: number,
+    compare: number | "current" = "current",
+  ) {
+    return this.history().compare(id, number, compare);
+  }
+
+  /**
+   * Updates a record with the values of a version. With `dryRun`, nothing is
+   * changed. The answer has the fields that cannot be restored.
+   */
+  restore(id: PKType, number: number, options?: RestoreVersionOptions) {
+    return this.history().restore(id, number, options);
+  }
+
+  /** Deletes all versions of a record but the newest. Only for root users. */
+  deleteVersions(id: PKType) {
+    return this.history().delete(id);
   }
 
   get<T = Entity>(params?: ListOptions): Promise<Pagination<T>> {

@@ -8,4 +8,5 @@ export type * from "./query";
 export type * from "./resource";
 export * from "./schema";
 export * from "./validation";
+export type * from "./version";
 export type * from "./webhook";

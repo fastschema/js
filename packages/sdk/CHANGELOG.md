@@ -25,6 +25,12 @@
   `file().isPrivateURL()` tell if a file or a URL is private.
 - `FsFile` has `thumbnails`, the URLs of the small versions of an image, if the
   server makes them. `state().appConfig.thumbnails` has their sizes.
+- A schema definition can have `versions`, which turns the history of its records
+  on. `schema.versions()`, `version()`, `compareVersions()` and `restore()` read
+  and restore it.
+- `schema.getWithVersion()` returns a record with its version. With this number as
+  the option `baseVersion`, `schema.update()` fails if someone else has changed
+  the record since. `getVersionConflict()` tells who it was.
 
 ## 1.11.0
 

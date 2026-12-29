@@ -223,6 +223,35 @@ const download = await fs.file().getURL(success[0].id!, { download: true });
 `fs.file().isPrivateURL(url)` does the same for a URL without a record. It compares the
 address with the one of the API.
 
+## Versions
+
+If a schema has the setting [versions](https://fastschema.com/docs/backend/versions), the server keeps the history of its records:
+
+```typescript
+const posts = fs.schema("post");
+
+const { items } = await posts.versions(id);
+const { data } = await posts.version(id, 3);
+const { changed } = await posts.compareVersions(id, 3); // With the record as it is now
+
+const plan = await posts.restore(id, 3, { dryRun: true });
+console.log(plan.restored, plan.skipped);
+await posts.restore(id, 3, { fields: ["title"] });
+```
+
+With the version that you have loaded, an update does not overwrite the change of someone else:
+
+```typescript
+const { record, version } = await posts.getWithVersion(id);
+try {
+  await posts.update(id, { title: "New" }, { baseVersion: version });
+} catch (error) {
+  const conflict = getVersionConflict(error);
+  if (!conflict) throw error;
+  console.log(`Changed by ${conflict.actor_id} at ${conflict.created_at}`);
+}
+```
+
 ## Webhooks
 
 A signed in user with a root role can manage the [webhooks](https://fastschema.com/docs/backend/webhooks), if the server has them turned on:
