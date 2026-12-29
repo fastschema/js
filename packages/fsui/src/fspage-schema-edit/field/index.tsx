@@ -61,6 +61,10 @@ export const SchemaEditField = ({
         // The server refuses rules that do not fit the type of the field.
         const { validation: _, ...field } = value;
         const validation = usedRules(value);
+        // An empty input is no default, except for a text.
+        if (field.default === "" && !/^(string|text)$/.test(field.type)) {
+          delete field.default;
+        }
         saveField(validation ? { ...field, validation } : field);
       } catch (error) {
         logger.error("Failed to update field", error);
