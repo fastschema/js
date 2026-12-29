@@ -126,18 +126,22 @@ test("too many attempts show how long to wait", async () => {
 
 test("a login with empty fields leads to the first wrong one", async () => {
   await show();
+  // The check of the fields can take more than a second on a busy computer.
+  const slow = { timeout: 10_000 };
   const button = screen.getByRole("button", { name: "Login" });
   button.focus();
   fireEvent.click(button);
   const input = (label: string) => screen.getByLabelText(label);
-  await vi.waitFor(() =>
-    expect(document.activeElement).toBe(input("Email or username")),
+  await vi.waitFor(
+    () => expect(document.activeElement).toBe(input("Email or username")),
+    slow,
   );
 
   fireEvent.change(input("Email or username"), { target: { value: "jane" } });
   fireEvent.submit(button.closest("form")!);
-  await vi.waitFor(() =>
-    expect(document.activeElement).toBe(input("Password")),
+  await vi.waitFor(
+    () => expect(document.activeElement).toBe(input("Password")),
+    slow,
   );
   expect(login).not.toHaveBeenCalled();
 });

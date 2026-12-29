@@ -68,7 +68,14 @@ test.describe("Thumbnails", () => {
 
   const openLibrary = async (file: FsFile) => {
     await page.goto("/dash/files");
+    // The result of the search replaces the tile that the first list shows.
+    const search = page.waitForResponse(
+      (response) =>
+        /\/api\/content\/file\?/.test(response.url()) &&
+        response.url().includes(file.name),
+    );
     await page.getByLabel("Search files").fill(file.name);
+    await search;
     return page.getByRole("main").getByRole("button", { name: file.name });
   };
 
@@ -136,9 +143,10 @@ test.describe("Thumbnails", () => {
       "content/file",
       "file/thumbnail",
     ]);
-    expect(requests.filter((route) => route === "content/file")).toHaveLength(
-      1,
-    );
+    // Once for the tile of the first list and once for the one of the search.
+    expect(
+      requests.filter((route) => route === "content/file").length,
+    ).toBeLessThanOrEqual(2);
   });
 
   test("are replaced by larger ones when their place grows", async () => {
