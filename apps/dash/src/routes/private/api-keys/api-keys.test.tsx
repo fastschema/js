@@ -52,10 +52,12 @@ const list = vi.fn();
 const create = vi.fn();
 const revoke = vi.fn();
 const roles = vi.fn();
+const appConfig: { mcp?: boolean } = {};
 const context = {
   fastschema: {
     apiKeys: () => ({ list, create, revoke }),
     schema: () => ({ get: roles }),
+    state: () => ({ appConfig }),
   },
   setAuthUser: () => undefined,
 } as unknown as FastSchemaContextType;
@@ -163,6 +165,42 @@ test("selects the key when the browser has no clipboard", async () => {
   const input = screen.getByLabelText<HTMLInputElement>("API key");
   expect(input.selectionEnd).toBe(KEY.length);
 });
+
+test.each([true, undefined])(
+  "shows how an AI client connects if the server allows it: %s",
+  async (mcp) => {
+    expect.hasAssertions();
+    appConfig.mcp = mcp;
+    create.mockResolvedValue({ ...apiKey, key: KEY });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    await show();
+    fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Editor" }));
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "CI" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create key" }));
+    await screen.findByLabelText("API key");
+    const copy = screen.queryByRole("button", { name: "Copy configuration" });
+    expect(!!copy).toBe(!!mcp);
+    if (copy) {
+      fireEvent.click(copy);
+      await waitFor(() => expect(copy.textContent).toBe("Copied"));
+      expect(JSON.parse(writeText.mock.calls[0][0])).toStrictEqual({
+        mcpServers: {
+          fastschema: {
+            type: "http",
+            url: `${globalThis.location.origin}/api/mcp`,
+            headers: { Authorization: `Bearer ${KEY}` },
+          },
+        },
+      });
+    }
+    vi.unstubAllGlobals();
+    delete appConfig.mcp;
+  },
+);
 
 test("shows the error of the server in the form", async () => {
   expect.hasAssertions();
