@@ -17,11 +17,14 @@ import type { ApiKeyCreated } from "fastschema";
 export const CreateApiKeyDialog = ({
   open,
   maxLifetime,
+  hasMcp,
   onOpenChange,
   onCreated,
 }: {
   open: boolean;
   maxLifetime: number;
+  /** Whether AI clients can connect to this server. */
+  hasMcp: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called when the key is stored, so that nothing replaces it before. */
   onCreated: () => void;
@@ -55,6 +58,7 @@ export const CreateApiKeyDialog = ({
         {created ? (
           <NewApiKey
             apiKey={created}
+            hasMcp={hasMcp}
             onDone={close}
           />
         ) : (

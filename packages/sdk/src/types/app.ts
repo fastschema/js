@@ -10,6 +10,8 @@ export interface AppConfig {
   webhooks?: boolean;
   /** True for a root user if a plugin has a job. */
   plugin_jobs?: boolean;
+  /** True for a root user if AI clients can connect to the server. */
+  mcp?: boolean;
 }
 
 // White-label branding served publicly so guests see the deployment's brand
