@@ -76,12 +76,28 @@ describe("versions of a schema", () => {
     expect(screen.queryByText(/versions purge/)).toBeNull();
   });
 
+  test("tell that the history ends if they are turned off", () => {
+    renderPage({ versions: {} });
+    expect(screen.queryByText(/history of the records ends/)).toBeNull();
+    toggle();
+    expect(screen.getByText(/history of the records ends/)).toBeTruthy();
+    toggle();
+    expect(screen.queryByText(/history of the records ends/)).toBeNull();
+  });
+
   test("are off until the switch is on", async () => {
     renderPage();
     expect(keep()).toBeNull();
     toggle();
     fireEvent.change(keep() as HTMLElement, { target: { value: "12" } });
     expect((await save()).versions).toEqual({ keep: 12 });
+  });
+
+  test("can be turned off again", async () => {
+    renderPage({ versions: { keep: 12 } });
+    toggle();
+    expect(keep()).toBeNull();
+    expect((await save()).versions).toBeUndefined();
   });
 
   test("can have the default of the server", async () => {
