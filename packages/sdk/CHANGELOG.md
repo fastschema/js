@@ -29,8 +29,11 @@
   on. `schema.versions()`, `version()`, `compareVersions()` and `restore()` read
   and restore it.
 - `schema.getWithVersion()` returns a record with its version. With this number as
-  the option `baseVersion`, `schema.update()` fails if someone else has changed
-  the record since. `getVersionConflict()` tells who it was.
+  the option `baseVersion`, `schema.update()` and `schema.delete()` fail if
+  someone else has changed the record since. `getVersionConflict()` tells who it
+  was.
+- `useRelationContentPicker()` has the option `onVersion`, which gets the version
+  of the record after a relation was attached or detached.
 
 ## 1.11.0
 

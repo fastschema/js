@@ -239,7 +239,7 @@ console.log(plan.restored, plan.skipped);
 await posts.restore(id, 3, { fields: ["title"] });
 ```
 
-With the version that you have loaded, an update does not overwrite the change of someone else:
+With the version that you have loaded, an update does not overwrite the change of someone else. `delete(id, { baseVersion })` works the same way.
 
 ```typescript
 const { record, version } = await posts.getWithVersion(id);

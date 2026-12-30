@@ -4,7 +4,13 @@ import { isRelationManyValues } from "../helpers";
 
 import { useFastSchema } from "./use-fastschema";
 
-import type { Entity, Filter, PKType, RelationFieldDefinition } from "../types";
+import type {
+  Entity,
+  Filter,
+  PKType,
+  RelationFieldDefinition,
+  UpdateOptions,
+} from "../types";
 import type { ReactNode } from "react";
 
 export interface RelationPickerListRef {
@@ -26,6 +32,8 @@ export interface RelationPickerBaseProps {
   onSelectionChange?: (value: Entity[]) => void;
   onSuccess?: (action: "attach" | "detach", items: Entity[]) => void;
   onError?: (action: "attach" | "detach", error: Error) => void;
+  /** Called with the new version of the record, see `UpdateOptions`. */
+  onVersion?: UpdateOptions["onVersion"];
 }
 export interface RelationPickerManageProps extends RelationPickerBaseProps {
   pkValue: PKType;
@@ -58,6 +66,7 @@ export const useRelationContentPicker = ({
   onClose,
   onSuccess,
   onError,
+  onVersion,
 }: RelationPickerProps) => {
   const { fastschema } = useFastSchema();
   const schema = fastschema.schema(schemaName);
@@ -98,15 +107,19 @@ export const useRelationContentPicker = ({
       const action = operation === "$add" ? "attach" : "detach";
       setIsMutating(true);
       try {
-        await schema?.update(pkValue as PKType, {
-          [relationField.name]: {
-            [operation]: items
-              .map((entity) =>
-                entity[pkCol] ? { [pkCol]: entity[pkCol] } : null,
-              )
-              .filter(Boolean),
+        await schema?.update(
+          pkValue as PKType,
+          {
+            [relationField.name]: {
+              [operation]: items
+                .map((entity) =>
+                  entity[pkCol] ? { [pkCol]: entity[pkCol] } : null,
+                )
+                .filter(Boolean),
+            },
           },
-        });
+          { onVersion },
+        );
 
         refresh();
         onSuccess?.(action, items);
@@ -127,6 +140,7 @@ export const useRelationContentPicker = ({
       refresh,
       onError,
       onSuccess,
+      onVersion,
     ],
   );
 

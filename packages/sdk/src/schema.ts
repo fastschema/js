@@ -1,7 +1,7 @@
 import { buildContentListQueryParams } from "./content-list-query";
 import { isRelationField } from "./helpers";
 import { Realtime } from "./realtime";
-import { ContentVersions, readVersion, updatePath } from "./versions";
+import { ContentVersions, readVersion, withBaseVersion } from "./versions";
 
 import type { FastSchema } from "./fs";
 import type {
@@ -12,6 +12,7 @@ import type {
   PKType,
   RestoreVersionOptions,
   SchemaDefinition,
+  DeleteOptions,
   UpdateOptions,
   VersionedRecord,
 } from "./types";
@@ -54,7 +55,7 @@ export class Schema extends Realtime {
     data: T,
     options: UpdateOptions = {},
   ): Promise<T> {
-    const path = updatePath(
+    const path = withBaseVersion(
       `/content/${this.name()}/${id}`,
       options.baseVersion,
     );
@@ -65,8 +66,12 @@ export class Schema extends Realtime {
     return record;
   }
 
-  delete<T = unknown>(id: PKType) {
-    return this._fs.request().delete<T>(`/content/${this.name()}/${id}`);
+  delete<T = unknown>(id: PKType, options: DeleteOptions = {}) {
+    return this._fs
+      .request()
+      .delete<T>(
+        withBaseVersion(`/content/${this.name()}/${id}`, options.baseVersion),
+      );
   }
 
   /**

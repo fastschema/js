@@ -36,7 +36,7 @@ const withQuery = (path: string, values: Record<string, unknown>) => {
   return query.size > 0 ? `${path}?${query.toString()}` : path;
 };
 
-export const updatePath = (path: string, baseVersion?: number) =>
+export const withBaseVersion = (path: string, baseVersion?: number) =>
   withQuery(path, { base_version: baseVersion });
 
 /** The history of the records of a schema. */

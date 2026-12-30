@@ -1,16 +1,14 @@
 import type { Entity } from "./app";
 
-/** `draft` is always false. It is for records that are not published. */
 export interface ContentVersion {
   number: number;
   action: "baseline" | "create" | "update" | "restore";
-  draft: boolean;
   /** The number of the version that was restored, or 0. */
   restored_from: number;
   actor_id: string | null;
   actor_type: "user" | "api_key" | "guest" | "system";
-  /** The number of bytes of the data. */
-  size: number;
+  /** The number of bytes of the data. Only users with a root role get it. */
+  size?: number;
   created_at: string;
 }
 
@@ -47,6 +45,10 @@ export interface ContentVersionChanges {
   /** The names of the changed fields in the order of the schema. */
   changed: string[];
   skipped?: SkippedVersionField[];
+  /** True if fields have changed too whose values versions do not store. */
+  not_stored?: boolean;
+  /** The fields of them that the schema excludes and that you can see. */
+  not_stored_fields?: string[];
 }
 
 export interface RestoreVersionOptions {
@@ -63,6 +65,11 @@ export interface RestoredVersion {
   version: number;
   restored: string[];
   skipped: SkippedVersionField[];
+}
+
+export interface DeleteOptions {
+  /** Refuse the delete if the record has another version by now. */
+  baseVersion?: number;
 }
 
 export interface UpdateOptions {

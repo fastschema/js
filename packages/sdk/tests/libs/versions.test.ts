@@ -37,6 +37,15 @@ const post = () =>
   });
 
 describe("versions", () => {
+  it("deletes only the version that was loaded", async () => {
+    await post().delete("p1");
+    await post().delete("p1", { baseVersion: 7 });
+    expect(calls).toStrictEqual([
+      "DELETE /content/post/p1",
+      "DELETE /content/post/p1?base_version=7",
+    ]);
+  });
+
   it("uses the routes of the server", async () => {
     await post().versions("p1");
     await post().versions("p1", { page: 2, limit: 5 });
