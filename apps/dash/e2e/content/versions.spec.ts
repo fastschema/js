@@ -202,10 +202,19 @@ test.describe("Versions of content", () => {
     await press(page, "Detach first");
     await press(page, "Overwrite");
     await expect(page.getByText("1 record detached")).toBeVisible();
+    // The page loads the record again, and only then the next change is one it does not know.
+    const loaded = page.waitForResponse(
+      async (response) =>
+        response.request().method() === "GET" &&
+        response.url().includes(path) &&
+        (await response.text()).includes("Mine again"),
+    );
     await press(page, "Update");
-    await expect
-      .poll(() => api.call("GET", path))
-      .toMatchObject({ title: "Mine again", note: "Theirs" });
+    await loaded;
+    expect(await api.call("GET", path)).toMatchObject({
+      title: "Mine again",
+      note: "Theirs",
+    });
 
     await api.call("PUT", path, { note: "Theirs again" });
     await press(page, "Delete");
