@@ -37,7 +37,7 @@ const attachedBadgeClassNames =
 
 export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const { fastschema } = useFastSchema();
-  const { schemaDef: schemaDefinition } = useContentEditContext();
+  const { schemaDef: schemaDefinition, onVersion } = useContentEditContext();
   const pkValue = useContentEditPKValue();
   const isMany = isRelationManyValues(fieldDef.relation);
   const isEditMode = Boolean(pkValue);
@@ -204,6 +204,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               connectedRecords={displayItems}
               onSuccess={() => query.reFetch()}
               onClose={() => query.reFetch()}
+              onVersion={onVersion}
               availableRecordsFilter={{ [backRef.name]: { $neq: pkValue } }}
               connectedRecordsFilter={{ [backRef.name]: { $eq: pkValue } }}
               trigger={

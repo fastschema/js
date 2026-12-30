@@ -812,6 +812,11 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fsmedia/thumbnails.ts",
+          "target": "components/fsui/fsmedia/thumbnails.ts",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fsmedia/upload-disk-select.tsx",
           "target": "components/fsui/fsmedia/upload-disk-select.tsx",
           "type": "registry:ui"
@@ -1154,6 +1159,7 @@
         "@fastschema/fscommon",
         "@fastschema/fsfilter",
         "@fastschema/fslayout",
+        "@fastschema/fsmedia",
         "@fastschema/fstable",
         "badge",
         "button",

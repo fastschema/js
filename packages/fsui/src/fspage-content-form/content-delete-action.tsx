@@ -7,6 +7,8 @@ import { DeleteConfirmDialog } from "@/components/fsui/fscommon";
 import { patchPageInfo } from "@/components/fsui/fslayout/store";
 import { useContentDelete } from "@/components/fsui/fspage-content-list/use-content-delete";
 
+import { useContentFormHandleStore } from "./use-content-form-handle";
+
 import type { PKType } from "fastschema";
 
 export interface ContentDeleteActionProps {
@@ -54,7 +56,11 @@ export const ContentDeleteAction = ({
         description={`"${recordLabel ?? id}" will be removed.`}
         isPending={isDeleting}
         onConfirm={async () => {
-          const deleted = await deleteRecord(id, recordLabel ?? String(id));
+          const deleted = await deleteRecord(id, recordLabel ?? String(id), {
+            baseVersion: useContentFormHandleStore
+              .getState()
+              .handle?.getVersion?.(),
+          });
           if (deleted) {
             setOpen(false);
             // The record is gone, so a half-typed edit is no longer worth

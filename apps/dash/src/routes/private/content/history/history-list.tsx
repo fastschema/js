@@ -8,7 +8,7 @@ import { useVersions } from "./use-versions";
 import type { ContentVersion, PKType } from "fastschema";
 
 const actions: Record<ContentVersion["action"], string> = {
-  baseline: "Before the first change",
+  baseline: "State before a change",
   create: "Created",
   update: "Changed",
   restore: "Restored",

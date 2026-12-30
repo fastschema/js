@@ -127,6 +127,8 @@ export const VersionConflictDialog = ({
               schemaDef={schemaDef}
               changes={theirs.changes}
               changed={theirs.changed}
+              notStored={theirs.not_stored}
+              notStoredFields={theirs.not_stored_fields}
               emptyText="No field that you can see is different."
             />
           </div>

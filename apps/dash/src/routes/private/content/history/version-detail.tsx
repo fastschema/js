@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import { VersionChanges } from "@/components/fsui/fspage-content-form";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import type { VersionChange } from "@/components/fsui/fspage-content-form";
-import type { PKType, SchemaDefinition } from "fastschema";
+import type {
+  ContentVersionChanges,
+  PKType,
+  SchemaDefinition,
+} from "fastschema";
 
 export interface VersionDetailProps {
   schemaDef: SchemaDefinition;
@@ -17,11 +20,6 @@ export interface VersionDetailProps {
 
 type Mode = "previous" | "current";
 
-interface Changes {
-  changes: Record<string, VersionChange>;
-  changed: string[];
-}
-
 /** What a version has changed, or how the record differs from it now. */
 export const VersionDetail = ({
   schemaDef,
@@ -31,7 +29,7 @@ export const VersionDetail = ({
 }: VersionDetailProps) => {
   const { fastschema } = useFastSchema();
   const [mode, setMode] = useState<Mode>(previous ? "previous" : "current");
-  const [result, setResult] = useState<Changes>();
+  const [result, setResult] = useState<ContentVersionChanges>();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -91,7 +89,10 @@ export const VersionDetail = ({
         {result && (
           <VersionChanges
             schemaDef={schemaDef}
-            {...result}
+            changes={result.changes}
+            changed={result.changed}
+            notStored={result.not_stored}
+            notStoredFields={result.not_stored_fields}
           />
         )}
       </div>

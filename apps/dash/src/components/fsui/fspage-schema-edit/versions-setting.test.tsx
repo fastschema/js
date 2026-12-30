@@ -61,6 +61,21 @@ beforeEach(() => {
 });
 
 describe("versions of a schema", () => {
+  test("tell what a role with the permission can see", () => {
+    renderPage();
+    expect(screen.queryByText(/all former states/)).toBeNull();
+    toggle();
+    expect(screen.getByText(/all former states/)).toBeTruthy();
+    // They can be from before the switch was turned off.
+    expect(screen.getByText(/versions purge post/)).toBeTruthy();
+  });
+
+  test("tell nothing about old versions if they are on already", () => {
+    renderPage({ versions: {} });
+    expect(screen.getByText(/all former states/)).toBeTruthy();
+    expect(screen.queryByText(/versions purge/)).toBeNull();
+  });
+
   test("are off until the switch is on", async () => {
     renderPage();
     expect(keep()).toBeNull();

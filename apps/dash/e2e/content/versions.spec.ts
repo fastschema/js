@@ -127,6 +127,89 @@ test.describe("Versions of content", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("relations and files that are saved at once are no conflict", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const target = await api.createSchema([{ type: "string", name: "name" }]);
+    await api.call("POST", `/content/${target}`, { name: "first" });
+    const schema = await api.createSchema(
+      [
+        ...fields,
+        {
+          type: "relation",
+          name: "tags",
+          relation: {
+            type: "m2m",
+            schema: target,
+            field: "owners",
+            owner: false,
+            optional: true,
+          },
+        },
+        { type: "file", name: "images", multiple: true },
+      ],
+      { versions: {} },
+    );
+    const { id } = await api.call("POST", `/content/${schema}`, {
+      title: "One",
+    });
+    const path = `/content/${schema}/${id}`;
+    const image = uniqueName("versions");
+    await api.uploadPixel(`${image}.png`);
+    const attach = () =>
+      page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Attach/ })
+        .click();
+
+    await page.goto(`/dash/content/${schema}/edit?id=${id}`);
+    await page.locator("#title").fill("Mine");
+    await press(page, "Manage tags");
+    const row = page.getByRole("dialog").locator('[data-slot="table-row"]');
+    await row.filter({ hasText: "first" }).getByRole("checkbox").click();
+    await attach();
+    await expect(page.getByText("1 record attached")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await press(page, "Select Files");
+    await page.getByRole("tab", { name: "Available" }).click();
+    await page.getByLabel("Search files").fill(image);
+    await page.getByRole("dialog").getByRole("button", { name: image }).click();
+    await attach();
+    await expect(page.getByText(/attached 1 file/)).toBeVisible();
+
+    await press(page, "Update");
+    await expect(saved(page)).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    expect(await api.call("GET", path)).toMatchObject({ title: "Mine" });
+
+    // The change of someone else is one, also if a field was saved after it.
+    await page.locator("#title").fill("Mine again");
+    await api.call("PUT", path, { note: "Theirs" });
+    await press(page, "Detach first");
+    await expect(page.getByText("1 record detached")).toBeVisible();
+    await press(page, "Update");
+    await expect(page.getByRole("dialog")).toContainText("Someone else");
+    await press(page, "Keep editing");
+    await press(page, "Delete");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(page.getByText(/Load the page again/)).toBeVisible();
+    expect(await api.call("GET", path)).toMatchObject({ note: "Theirs" });
+
+    const files = await api.call<{ items: { id: string }[] }>(
+      "GET",
+      `/content/file?select=id&filter={"name":"${image}.png"}`,
+    );
+    await api.call(
+      "DELETE",
+      "/file",
+      files.items.map((file) => file.id),
+    );
+  });
+
   test("an editor can take the record of the other one", async ({
     authenticatedPage: page,
     api,

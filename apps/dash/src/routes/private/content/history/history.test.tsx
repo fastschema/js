@@ -100,6 +100,26 @@ beforeEach(() => {
 });
 
 describe("history", () => {
+  test.each([
+    [{ not_stored: true }, "Fields that versions do not store"],
+    [
+      { not_stored: true, not_stored_fields: ["body"] },
+      "Versions do not store these fields: Body",
+    ],
+  ])("tells that something else has changed", async (extra, text) => {
+    expect.hasAssertions();
+    api.compareVersions.mockResolvedValue({
+      changes: {},
+      changed: [],
+      ...extra,
+    });
+    openHistory();
+    await screen.findAllByText("jane", { exact: false });
+    await click(/^2Changed/);
+    expect(await screen.findByText(text, { exact: false })).toBeTruthy();
+    expect(screen.queryByText("No field is different.")).toBeNull();
+  });
+
   test("lists who has saved the versions", async () => {
     expect.hasAssertions();
     openHistory();
@@ -111,7 +131,7 @@ describe("history", () => {
       expect.stringMatching(/^4Restored from version 2jane.*Newest$/),
       expect.stringMatching(/^3ChangedDeleted user/),
       expect.stringMatching(/^2Changedjane/),
-      expect.stringMatching(/^1Before the first changeSystem/),
+      expect.stringMatching(/^1State before a changeSystem/),
     ]);
   });
 

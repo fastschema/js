@@ -1,7 +1,12 @@
 import { createContext, useContext } from "react";
 
 import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform";
-import type { FieldDefinition, PKType, SchemaDefinition } from "fastschema";
+import type {
+  FieldDefinition,
+  PKType,
+  SchemaDefinition,
+  UpdateOptions,
+} from "fastschema";
 import type * as z from "zod";
 
 export interface ContentEditContextType<
@@ -13,6 +18,8 @@ export interface ContentEditContextType<
   form: UseFormReturnOnChangeType<T>;
   schemaDef: SchemaDefinition;
   getField: (name: string) => FieldDefinition | undefined;
+  /** For the fields that save at once: the version that the record has then. */
+  onVersion?: UpdateOptions["onVersion"];
 }
 
 export const ContentEditContext = createContext<ContentEditContextType | null>(

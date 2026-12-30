@@ -17,7 +17,7 @@ import { PRIVATE_IN_TEXT } from "./file-utils";
 import { useFilePickerTab } from "./hooks/use-file-picker-tab";
 import { Pagination } from "./pagination";
 
-import type { FsFile, PKType, FileTypeFilter } from "fastschema";
+import type { FsFile, PKType, FileTypeFilter, UpdateOptions } from "fastschema";
 
 export interface FilePickerModalProps {
   open?: boolean;
@@ -30,6 +30,7 @@ export interface FilePickerModalProps {
   fieldName?: string;
   backRefFieldName?: string;
   onAttachDetachComplete?: () => void;
+  onVersion?: UpdateOptions["onVersion"];
   /** Refuses private files, for a text that stores the URL of the file. */
   publicOnly?: boolean;
 }
@@ -45,6 +46,7 @@ export function FilePickerModal({
   fieldName,
   backRefFieldName,
   onAttachDetachComplete,
+  onVersion,
   publicOnly = false,
 }: FilePickerModalProps) {
   const tab = useFilePickerTab({
@@ -58,6 +60,7 @@ export function FilePickerModal({
     onFileSelect,
     onOpenChange,
     onAttachDetachComplete,
+    onVersion,
   });
 
   if (tab.error) {

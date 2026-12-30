@@ -1,9 +1,9 @@
-import { createPrimaryKeyFilter } from "fastschema";
+import { createPrimaryKeyFilter, getVersionConflict } from "fastschema";
 import { useFastSchema } from "fastschema/react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import type { PKType } from "fastschema";
+import type { DeleteOptions, PKType } from "fastschema";
 
 export interface UseContentDeleteOptions {
   schemaName: string;
@@ -19,7 +19,7 @@ export const useContentDelete = ({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const deleteRecord = useCallback(
-    async (id: PKType, label?: string) => {
+    async (id: PKType, label?: string, options?: DeleteOptions) => {
       const schema = fastschema.schema(schemaName, { strict: true });
       if (!schema) {
         return false;
@@ -27,12 +27,16 @@ export const useContentDelete = ({
 
       setIsDeleting(true);
       try {
-        await schema.delete(id);
+        await schema.delete(id, options);
         toast.success(`Deleted ${label ?? id}`);
         onDeleted?.();
         return true;
       } catch (error) {
-        toast.error(`Failed to delete: ${(error as Error).message}`);
+        toast.error(
+          getVersionConflict(error)
+            ? "Someone else has changed this record. Load the page again before you delete it."
+            : `Failed to delete: ${(error as Error).message}`,
+        );
         return false;
       } finally {
         setIsDeleting(false);

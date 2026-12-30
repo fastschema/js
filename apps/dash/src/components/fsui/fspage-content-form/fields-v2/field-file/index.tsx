@@ -32,7 +32,7 @@ export const FieldFile = ({
   rendererOptions,
 }: BaseFieldProps) => {
   const { fastschema } = useFastSchema();
-  const { schemaDef } = useContentEditContext();
+  const { schemaDef, onVersion } = useContentEditContext();
   const [modalOpen, setModalOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const pkValue = useContentEditPKValue();
@@ -94,9 +94,13 @@ export const FieldFile = ({
     async (file: FsFile) => {
       if (isEditMode) {
         const update = async (operation: "$add" | "$clear") => {
-          await fastschema.schema(schemaDef.name)?.update(pkValue as PKType, {
-            [fieldDef.name]: { [operation]: [{ id: file.id }] },
-          });
+          await fastschema
+            .schema(schemaDef.name)
+            ?.update(
+              pkValue as PKType,
+              { [fieldDef.name]: { [operation]: [{ id: file.id }] } },
+              { onVersion },
+            );
           attachedFilesQuery.reFetch();
         };
         const undo = () =>
@@ -135,6 +139,7 @@ export const FieldFile = ({
       fastschema,
       schemaDef.name,
       pkValue,
+      onVersion,
       fieldDef.name,
       attachedFilesQuery,
     ],
@@ -276,6 +281,7 @@ export const FieldFile = ({
             onAttachDetachComplete={
               isEditMode ? () => attachedFilesQuery.reFetch() : undefined
             }
+            onVersion={onVersion}
           />
         )}
       </div>

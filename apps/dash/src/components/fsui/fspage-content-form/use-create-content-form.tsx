@@ -218,6 +218,18 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     reset();
   });
 
+  // Relations and files are saved at once. If the number is a higher one, someone else has
+  // saved in between, and the next save has to tell it.
+  const followVersion = useCallback((version?: number) => {
+    if (
+      loadedVersion.current !== undefined &&
+      version === loadedVersion.current + 1
+    ) {
+      loadedVersion.current = version;
+    }
+  }, []);
+  const getVersion = useCallback(() => loadedVersion.current, []);
+
   /** Saves the form over the version that was the conflict, but not a newer one. */
   const overwrite = () => {
     loadedVersion.current = conflict?.version;
@@ -236,6 +248,8 @@ export const useCreateContentForm = <T extends z.ZodObject = z.ZodObject>({
     resetCount,
     conflict,
     conflictBase: loadedVersion.current ?? 0,
+    followVersion,
+    getVersion,
     closeConflict: () => setConflict(null),
     overwrite,
     pkValue,
