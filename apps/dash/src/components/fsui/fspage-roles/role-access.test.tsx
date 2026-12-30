@@ -55,6 +55,33 @@ test("root privileges are given only after a confirmation", () => {
   expect(root().getAttribute("aria-checked")).toBe("true");
 });
 
+test.each([
+  // role, name can be changed, root can be changed
+  [{ name: "Admin", system: true, root: true }, false, false],
+  [{ name: "Guest", system: true, root: false }, false, false],
+  [{ name: "User", system: true, root: false }, false, false],
+  [{ name: "Guest", system: true, root: true }, false, true],
+  [{ name: "Visitor", system: true, root: false }, true, false],
+  [{ name: "Owner", system: true, root: true }, true, true],
+  [{ name: "Editor", system: false, root: false }, true, true],
+])("the form offers only possible changes of %o", (role, name, root) => {
+  render(
+    <RoleEditProvider
+      initialData={{ id: "r1", ...role } as unknown as Role}
+      onSubmit={vi.fn()}
+    >
+      <RoleFields />
+    </RoleEditProvider>,
+  );
+  const enabled = (element: HTMLElement) => !element.hasAttribute("disabled");
+  expect(enabled(screen.getByLabelText("Role Name"))).toBe(name);
+  expect(enabled(screen.getByRole("switch"))).toBe(root);
+  expect(screen.queryByText("Default roles cannot be renamed.") === null).toBe(
+    name,
+  );
+  expect(screen.queryByText(/This default role/) === null).toBe(root);
+});
+
 test("a search opens the groups, and a whole group can be picked", () => {
   const onSelect = vi.fn();
   const list = { id: "api.content.post.list", name: "list" };

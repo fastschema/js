@@ -8,11 +8,29 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
+import type { Role } from "fastschema";
 import { useRoleEditContext } from "../context";
+
+const DEFAULT_ROLES = ["Admin", "User", "Guest"];
+
+// The server refuses these changes. A default role is known by its system flag, and the
+// names of the roles for guests and new users always count.
+const getRoleLocks = (role?: Role) => {
+  const name = role?.name ?? "";
+  const isAdmin = name === "Admin";
+  const isGuestOrUser = name === "Guest" || name === "User";
+  return {
+    name: Boolean(role?.system) && DEFAULT_ROLES.includes(name),
+    keepsRoot: Boolean(role?.system && role.root) && isAdmin,
+    neverRoot:
+      !role?.root && (isGuestOrUser || (Boolean(role?.system) && !isAdmin)),
+  };
+};
 
 export const RoleFields = () => {
   const { form, initialData } = useRoleEditContext();
   const [confirmingRoot, setConfirmingRoot] = useState(false);
+  const locks = getRoleLocks(initialData);
 
   return (
     <section className="space-y-6">
@@ -44,9 +62,12 @@ export const RoleFields = () => {
                     aria-invalid={isInvalid}
                     placeholder="e.g. Content Editor"
                     autoComplete="on"
+                    disabled={locks.name}
                   />
                   <FieldDescription>
-                    Must be unique within the organization.
+                    {locks.name
+                      ? "Default roles cannot be renamed."
+                      : "Must be unique within the organization."}
                   </FieldDescription>
                   {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
@@ -91,11 +112,14 @@ export const RoleFields = () => {
                   </Label>
                   <p className="text-muted-foreground text-sm">
                     Grant full, unrestricted access to all resources.
+                    {locks.keepsRoot && " This default role always has them."}
+                    {locks.neverRoot && " This default role cannot get them."}
                   </p>
                 </div>
                 <Switch
                   id="root"
                   checked={(field.state.value as boolean) ?? false}
+                  disabled={locks.keepsRoot || locks.neverRoot}
                   onCheckedChange={(checked) =>
                     checked
                       ? setConfirmingRoot(true)
