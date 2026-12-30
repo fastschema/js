@@ -4,7 +4,7 @@ import {
   type FileTypeFilter,
   type FileListViewMode,
   type PKType,
-  type UpdateOptions,
+  type Entity,
   createFileTypeFilter,
   createRelationFileFilter,
 } from "fastschema";
@@ -30,8 +30,8 @@ export interface UseFilePickerTabOptions {
   onFileSelect?: (file: FsFile | FsFile[]) => void;
   onOpenChange?: (open: boolean) => void;
   onAttachDetachComplete?: () => void;
-  /** Called with the new version of the record that has the files. */
-  onVersion?: UpdateOptions["onVersion"];
+  /** Sends the change of the record, instead of `schema.update()`. */
+  updateRecord?: (data: Entity) => Promise<unknown>;
 }
 
 export function useFilePickerTab({
@@ -46,7 +46,7 @@ export function useFilePickerTab({
   onFileSelect,
   onOpenChange,
   onAttachDetachComplete,
-  onVersion,
+  updateRecord,
 }: UseFilePickerTabOptions) {
   const { fastschema } = useFastSchema();
   const isEditMode = Boolean(
@@ -167,16 +167,14 @@ export function useFilePickerTab({
       }
       setIsMutating(true);
       try {
-        const schema = fastschema.schema(schemaName);
-        await schema?.update(
-          pkValue as PKType,
-          {
-            [fieldName]: {
-              [operation]: selectedFiles.map((f) => ({ id: f.id })),
-            },
+        const data = {
+          [fieldName]: {
+            [operation]: selectedFiles.map((f) => ({ id: f.id })),
           },
-          { onVersion },
-        );
+        };
+        await (updateRecord
+          ? updateRecord(data)
+          : fastschema.schema(schemaName)?.update(pkValue as PKType, data));
         toast.success(
           `Successfully ${operation === "$add" ? "attached" : "detached"} ${selectedFiles.length} file(s)`,
         );
@@ -202,7 +200,7 @@ export function useFilePickerTab({
       reFetch,
       onAttachDetachComplete,
       onOpenChange,
-      onVersion,
+      updateRecord,
     ],
   );
 

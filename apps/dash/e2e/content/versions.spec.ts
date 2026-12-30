@@ -50,6 +50,15 @@ test.describe("Versions of content", () => {
     await expect(page.getByRole("list", { name: "Versions" })).toContainText(
       "Created",
     );
+
+    await page.goto(`/dash/schemas/edit?schema=${schema}`);
+    await page.getByRole("switch", { name: "Versions" }).click();
+    await expect(page.getByText(/history of the records ends/)).toBeVisible();
+    await save.click();
+    await expect(save).toBeDisabled();
+    expect(await api.call("GET", `/schema/${schema}`)).not.toHaveProperty(
+      "versions",
+    );
   });
 
   test("can be compared and restored field by field", async ({
@@ -183,21 +192,29 @@ test.describe("Versions of content", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     expect(await api.call("GET", path)).toMatchObject({ title: "Mine" });
 
-    // The change of someone else is one, also if a field was saved after it.
+    // The change of someone else is one, and the unsaved title stays.
     await page.locator("#title").fill("Mine again");
     await api.call("PUT", path, { note: "Theirs" });
     await press(page, "Detach first");
-    await expect(page.getByText("1 record detached")).toBeVisible();
-    await press(page, "Update");
     await expect(page.getByRole("dialog")).toContainText("Someone else");
     await press(page, "Keep editing");
+    await expect(page.getByText(/Failed to detach/)).toBeVisible();
+    await press(page, "Detach first");
+    await press(page, "Overwrite");
+    await expect(page.getByText("1 record detached")).toBeVisible();
+    await press(page, "Update");
+    await expect
+      .poll(() => api.call("GET", path))
+      .toMatchObject({ title: "Mine again", note: "Theirs" });
+
+    await api.call("PUT", path, { note: "Theirs again" });
     await press(page, "Delete");
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Delete" })
       .click();
     await expect(page.getByText(/Load the page again/)).toBeVisible();
-    expect(await api.call("GET", path)).toMatchObject({ note: "Theirs" });
+    expect(await api.call("GET", path)).toMatchObject({ note: "Theirs again" });
 
     const files = await api.call<{ items: { id: string }[] }>(
       "GET",
@@ -208,6 +225,75 @@ test.describe("Versions of content", () => {
       "/file",
       files.items.map((file) => file.id),
     );
+  });
+
+  test("a record from before versions takes requests at once", async ({
+    authenticatedPage: page,
+    api,
+  }) => {
+    const target = await api.createSchema([{ type: "string", name: "name" }]);
+    const names = ["first", "second"];
+    const tags: { id: string }[] = [];
+    for (const name of names) {
+      tags.push(await api.call("POST", `/content/${target}`, { name }));
+    }
+    const schema = await api.createSchema([
+      ...fields,
+      {
+        type: "relation",
+        name: "labels",
+        relation: {
+          type: "m2m",
+          schema: target,
+          field: "entries",
+          owner: false,
+          optional: true,
+        },
+      },
+    ]);
+    const { id } = await api.call("POST", `/content/${schema}`, {
+      title: "One",
+      labels: tags.map((tag) => ({ id: tag.id })),
+    });
+    const path = `/content/${schema}/${id}`;
+    await page.goto(`/dash/schemas/edit?schema=${schema}`);
+    await page.getByRole("switch", { name: "Versions" }).click();
+    await page.locator('button[type="submit"]', { hasText: "Save" }).click();
+    await expect
+      .poll(() => api.call("GET", `/schema/${schema}`))
+      .toHaveProperty("versions");
+
+    // The first request is late, so the others have to wait for it.
+    let isFirst = true;
+    await page.route(`**/api${path}*`, async (route) => {
+      if (route.request().method() === "PUT" && isFirst) {
+        isFirst = false;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await route.continue();
+    });
+    await page.goto(`/dash/content/${schema}/edit?id=${id}`);
+    await page.locator("#title").fill("Mine");
+    for (const name of names) {
+      await press(page, `Detach ${name}`);
+      await expect(
+        page.getByRole("button", { name: `Detach ${name}` }),
+      ).toHaveAttribute("aria-busy", "true");
+    }
+    await press(page, "Update");
+    await expect(saved(page)).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: /^Detach (first|second)/ }),
+    ).toHaveCount(0);
+    expect(await api.call("GET", path)).toMatchObject({ title: "Mine" });
+
+    await press(page, "Delete");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(page.getByText(/^Deleted/)).toBeVisible();
   });
 
   test("an editor can take the record of the other one", async ({

@@ -3,9 +3,9 @@ import { createContext, useContext } from "react";
 import type { UseFormReturnOnChangeType } from "@/components/fsui/fsform/fsform";
 import type {
   FieldDefinition,
+  Entity,
   PKType,
   SchemaDefinition,
-  UpdateOptions,
 } from "fastschema";
 import type * as z from "zod";
 
@@ -18,8 +18,11 @@ export interface ContentEditContextType<
   form: UseFormReturnOnChangeType<T>;
   schemaDef: SchemaDefinition;
   getField: (name: string) => FieldDefinition | undefined;
-  /** For the fields that save at once: the version that the record has then. */
-  onVersion?: UpdateOptions["onVersion"];
+  /**
+   * For the fields that save at once. It waits for the other requests of the form, and
+   * asks the user if someone else has changed the record.
+   */
+  updateRecord?: (data: Entity) => Promise<unknown>;
 }
 
 export const ContentEditContext = createContext<ContentEditContextType | null>(

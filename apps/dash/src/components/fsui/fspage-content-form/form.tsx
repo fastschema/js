@@ -50,8 +50,9 @@ export const ContentForm = ({
     zones,
     conflict,
     conflictBase,
-    followVersion,
+    updateRecord,
     getVersion,
+    inOrder,
     closeConflict,
     overwrite,
   } = useCreateContentForm({
@@ -75,6 +76,7 @@ export const ContentForm = ({
     canSubmit,
     reset,
     getVersion,
+    inOrder,
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
 
@@ -85,7 +87,7 @@ export const ContentForm = ({
         schemaDef,
         pkValue,
         getField,
-        onVersion: followVersion,
+        updateRecord,
       }}
     >
       <form

@@ -1,5 +1,5 @@
 import { isPrivateFile } from "fastschema";
-import { PinIcon, PinOffIcon } from "lucide-react";
+import { LoaderIcon, PinIcon, PinOffIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +17,7 @@ import { PRIVATE_IN_TEXT } from "./file-utils";
 import { useFilePickerTab } from "./hooks/use-file-picker-tab";
 import { Pagination } from "./pagination";
 
-import type { FsFile, PKType, FileTypeFilter, UpdateOptions } from "fastschema";
+import type { Entity, FsFile, PKType, FileTypeFilter } from "fastschema";
 
 export interface FilePickerModalProps {
   open?: boolean;
@@ -30,7 +30,8 @@ export interface FilePickerModalProps {
   fieldName?: string;
   backRefFieldName?: string;
   onAttachDetachComplete?: () => void;
-  onVersion?: UpdateOptions["onVersion"];
+  /** Sends the change of the record, instead of `schema.update()`. */
+  updateRecord?: (data: Entity) => Promise<unknown>;
   /** Refuses private files, for a text that stores the URL of the file. */
   publicOnly?: boolean;
 }
@@ -46,7 +47,7 @@ export function FilePickerModal({
   fieldName,
   backRefFieldName,
   onAttachDetachComplete,
-  onVersion,
+  updateRecord,
   publicOnly = false,
 }: FilePickerModalProps) {
   const tab = useFilePickerTab({
@@ -60,7 +61,7 @@ export function FilePickerModal({
     onFileSelect,
     onOpenChange,
     onAttachDetachComplete,
-    onVersion,
+    updateRecord,
   });
 
   if (tab.error) {
@@ -101,8 +102,14 @@ export function FilePickerModal({
           className="gap-2"
           onClick={handler}
           disabled={tab.selectedFiles.length === 0 || tab.isMutating}
+          aria-busy={tab.isMutating || undefined}
         >
-          <Icon className="size-4" /> {label} ({tab.selectedFiles.length})
+          {tab.isMutating ? (
+            <LoaderIcon className="size-4 animate-spin" />
+          ) : (
+            <Icon className="size-4" />
+          )}{" "}
+          {label} ({tab.selectedFiles.length})
         </Button>
       );
     }
