@@ -1,4 +1,5 @@
 import {
+  Archive,
   Book,
   CalendarClock,
   CircleGauge,
@@ -24,7 +25,13 @@ export const getSidebarMenuGroups = (
     isRoot,
     hasWebhooks,
     hasJobs,
-  }: { isRoot: boolean; hasWebhooks: boolean; hasJobs: boolean },
+    hasBackups,
+  }: {
+    isRoot: boolean;
+    hasWebhooks: boolean;
+    hasJobs: boolean;
+    hasBackups: boolean;
+  },
 ) => {
   const mainMenuGroups: MenuGroupData[] = [
     {
@@ -78,6 +85,9 @@ export const getSidebarMenuGroups = (
           : []),
         ...(hasJobs
           ? [{ title: "Jobs", url: "/jobs", icon: CalendarClock }]
+          : []),
+        ...(hasBackups
+          ? [{ title: "Backups", url: "/backups", icon: Archive }]
           : []),
         {
           title: "Activity",
