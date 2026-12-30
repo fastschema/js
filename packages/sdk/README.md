@@ -249,6 +249,24 @@ for (const { id } of failed.items) {
 
 To verify the messages in your program, use a library of [Standard Webhooks](https://www.standardwebhooks.com).
 
+## Backups
+
+A signed in user with a root role can make [backups](https://fastschema.com/docs/backend/backup) of the database, if the server has them turned on. The content of uploaded files is not in a backup.
+
+```typescript
+let backup = await fs.backups().create(passphrase); // At least 12 characters
+while (backup.state === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  backup = await fs.backups().get(backup.id);
+}
+if (backup.state === "failed") throw new Error(backup.error);
+
+const { body } = await fs.backups().download(backup.id); // The encrypted file
+await fs.backups().delete(backup.id);
+```
+
+The command `fastschema backup restore` restores the file. In a browser, use a link to `fs.backups().downloadUrl(id)`.
+
 ## Jobs
 
 A signed in user with a root role can see the [jobs](https://fastschema.com/docs/plugins/jobs) of the plugins and start one now:

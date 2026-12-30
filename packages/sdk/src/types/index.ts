@@ -9,3 +9,4 @@ export type * from "./resource";
 export * from "./schema";
 export * from "./validation";
 export type * from "./webhook";
+export type * from "./backup";
