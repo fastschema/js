@@ -34,6 +34,7 @@ export const Sidebar = () => {
         isRoot,
         hasWebhooks: !!appState.appConfig?.webhooks,
         hasJobs: !!appState.appConfig?.plugin_jobs,
+        hasBackups: !!appState.appConfig?.backups,
       })}
     />
   );

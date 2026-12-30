@@ -9,6 +9,8 @@ export interface AppConfig {
   schemas: SchemaDefinition[];
   /** True for a root user if webhooks are on. */
   webhooks?: boolean;
+  /** True for a root user if backups are on. */
+  backups?: boolean;
   /** True for a root user if a plugin has a job. */
   plugin_jobs?: boolean;
   /** The sizes of `thumbnails` in the records of images, if the server has them. */

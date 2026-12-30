@@ -10,6 +10,8 @@
   root role.
 - `fastschema.webhooks()` manages webhooks and their deliveries for users with a
   root role.
+- `fastschema.backups()` makes, downloads and deletes encrypted backups of the
+  database for users with a root role.
 - `fastschema.jobs()` shows and starts the jobs of plugins for users with a root
   role.
 - A field definition can have `validation`, the rules for its values:

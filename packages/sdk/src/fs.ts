@@ -1,6 +1,7 @@
 import { ApiKeys } from "./api-keys";
 import { Auth, DefaultAuthStore } from "./auth";
 import { NodeStore } from "./auth/node";
+import { Backups } from "./backups";
 import { DEFAULT_BRAND } from "./constants/brand";
 import { FsFileSchema } from "./file";
 import { Jobs } from "./jobs";
@@ -241,6 +242,11 @@ export class FastSchema {
   /** Manages the webhooks, for users with a root role. */
   webhooks(): Webhooks {
     return new Webhooks(this._request);
+  }
+
+  /** Makes backups of the database, for users with a root role. */
+  backups(): Backups {
+    return new Backups(this._request);
   }
 
   /** Shows and starts the jobs of plugins, for users with a root role. */
