@@ -9,6 +9,16 @@ export interface BackupNotIncluded {
   left_out: { table: string; reason: string }[];
 }
 
+/** A column with values that the same kind of database would refuse at a restore. */
+export interface BackupProblem {
+  table: string;
+  column: string;
+  /** Such as "has a number that is too large", for the first of the values. */
+  reason: string;
+  /** How many rows have such a value. */
+  rows: number;
+}
+
 /** A backup of the database. The content of uploaded files is never in it. */
 export interface Backup {
   id: string;
@@ -28,6 +38,8 @@ export interface Backup {
   tables_total: number;
   /** What else is not in it. Null until the backup is complete. */
   not_included: BackupNotIncluded | null;
+  /** Values that must be corrected before a backup can be restored. */
+  problems: BackupProblem[];
 }
 
 export interface BackupList {
