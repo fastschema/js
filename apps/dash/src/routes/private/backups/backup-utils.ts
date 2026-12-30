@@ -1,4 +1,4 @@
-import type { Backup } from "fastschema";
+import type { Backup, BackupProblem } from "fastschema";
 
 /** The server refuses a shorter passphrase. */
 export const MIN_PASSPHRASE = 12;
@@ -31,6 +31,15 @@ export const missingParts = ({ not_included }: Backup): string[] => {
   add("columns without a field:", columns);
   return parts;
 };
+
+/** "items.code has a number that is too large (2 rows)" */
+export const describeProblem = ({
+  table,
+  column,
+  reason,
+  rows,
+}: BackupProblem): string =>
+  `${table}.${column} ${reason} (${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"})`;
 
 /** The passphrase counts characters, not the two halves of an emoji. */
 export const checkPassphrase = (passphrase: string, repeated: string) => ({

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 
-import { formatSize, missingParts } from "./backup-utils";
+import { describeProblem, formatSize, missingParts } from "./backup-utils";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Backup, BackupState } from "fastschema";
@@ -60,6 +60,19 @@ export const backupColumns = (actions: {
           <p className="text-muted-foreground text-xs break-words whitespace-normal">
             Not in it: {missingParts(backup).join("; ")}
           </p>
+        )}
+        {backup.problems.length > 0 && (
+          <div className="text-destructive text-xs break-words whitespace-normal">
+            This kind of database cannot restore some values. Correct them and
+            make another backup:
+            <ul className="list-disc pl-4">
+              {backup.problems.map((problem) => (
+                <li key={`${problem.table}.${problem.column}`}>
+                  {describeProblem(problem)}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     ),

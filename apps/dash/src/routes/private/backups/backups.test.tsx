@@ -44,6 +44,7 @@ const backup: Backup = {
     columns: ["posts.title_old_1"],
     left_out: [{ table: "sessions", reason: "everybody has to sign in" }],
   },
+  problems: [],
 };
 const api = {
   list: vi.fn(),
@@ -99,6 +100,26 @@ test("says what is not in a backup", async () => {
   expect(screen.getByText("1.5 KiB")).toBeDefined();
   expect(screen.getByText("12,345 rows")).toBeDefined();
   expect(missingParts({ ...backup, not_included: null })).toHaveLength(1);
+});
+
+test("names the values that cannot be restored", async () => {
+  expect.hasAssertions();
+  const reason = "has a number that is too large";
+  const problem = { table: "items", column: "code", reason, rows: 1 };
+  api.list.mockResolvedValue({
+    keep: 5,
+    items: [
+      { ...backup, id: "b2" },
+      {
+        ...backup,
+        problems: [problem, { ...problem, column: "x", rows: 1200 }],
+      },
+    ],
+  });
+  show();
+  await screen.findByText(`items.code ${reason} (1 row)`);
+  expect(screen.getByText(`items.x ${reason} (1,200 rows)`)).toBeDefined();
+  expect(screen.getAllByText(/cannot restore some values/)).toHaveLength(1);
 });
 
 test("formats sizes", () => {
