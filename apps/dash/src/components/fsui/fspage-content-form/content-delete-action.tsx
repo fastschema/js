@@ -7,6 +7,8 @@ import { DeleteConfirmDialog } from "@/components/fsui/fscommon";
 import { patchPageInfo } from "@/components/fsui/fslayout/store";
 import { useContentDelete } from "@/components/fsui/fspage-content-list/use-content-delete";
 
+import { useContentFormHandleStore } from "./use-content-form-handle";
+
 import type { PKType } from "fastschema";
 
 export interface ContentDeleteActionProps {
@@ -29,7 +31,8 @@ export const ContentDeleteAction = ({
   onDeleted,
 }: ContentDeleteActionProps) => {
   const [open, setOpen] = useState(false);
-  const { deleteRecord, isDeleting } = useContentDelete({ schemaName });
+  const [isPending, setIsPending] = useState(false);
+  const { deleteRecord } = useContentDelete({ schemaName });
 
   return (
     <Fragment>
@@ -52,9 +55,16 @@ export const ContentDeleteAction = ({
         onOpenChange={setOpen}
         title={`Delete ${label}?`}
         description={`"${recordLabel ?? id}" will be removed.`}
-        isPending={isDeleting}
+        isPending={isPending}
         onConfirm={async () => {
-          const deleted = await deleteRecord(id, recordLabel ?? String(id));
+          const { handle } = useContentFormHandleStore.getState();
+          const request = () =>
+            deleteRecord(id, recordLabel ?? String(id), {
+              baseVersion: handle?.getVersion?.(),
+            });
+          setIsPending(true);
+          const deleted = await (handle?.inOrder?.(request) ?? request());
+          setIsPending(false);
           if (deleted) {
             setOpen(false);
             // The record is gone, so a half-typed edit is no longer worth

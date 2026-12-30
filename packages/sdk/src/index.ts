@@ -13,4 +13,5 @@ export * from "./form";
 export * from "./schemas";
 export * from "./webhooks";
 export * from "./backups";
+export { getVersionConflict } from "./versions";
 export * from "./jobs";

@@ -7,12 +7,11 @@ const ACTION_VARIANT: Record<
 > = {
   create: "default",
   update: "secondary",
+  restore: "secondary",
   delete: "destructive",
 };
 
 export const ActionBadge = ({ action }: { action?: string }) => {
   const variant = (action && ACTION_VARIANT[action]) || "outline";
-  return (
-    <Badge variant={variant}>{action ?? "unknown"}</Badge>
-  );
+  return <Badge variant={variant}>{action ?? "unknown"}</Badge>;
 };

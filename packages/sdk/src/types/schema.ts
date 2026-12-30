@@ -213,6 +213,18 @@ export const fieldDefaultValues: FieldDefinition = {
   optional: true,
 };
 
+/** Turns the history of the records on. The names in `exclude` are never stored. */
+export const schemaVersionsSchema = z.object({
+  keep: z
+    .number("Enter a whole number")
+    .int("Enter a whole number")
+    .min(0, "Enter 0 or more")
+    .optional(),
+  exclude: z.array(z.string()).optional(),
+});
+
+export type SchemaVersions = z.infer<typeof schemaVersionsSchema>;
+
 export const schemaDefinitionSchema = z
   .object({
     name: z
@@ -260,6 +272,7 @@ export const schemaDefinitionSchema = z
     disable_timestamp: z.boolean().optional(),
     is_system_schema: z.boolean().optional().readonly(),
     is_junction_schema: z.boolean().optional().readonly(),
+    versions: schemaVersionsSchema.optional(),
     settings: z.object({
       form: z.object({
         active_view: z.string().optional().nullable(),

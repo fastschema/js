@@ -4,7 +4,7 @@ import {
   useFastSchema,
   type RelationPickerRef,
 } from "fastschema/react";
-import { SettingsIcon, XIcon } from "lucide-react";
+import { LoaderIcon, SettingsIcon, XIcon } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +37,7 @@ const attachedBadgeClassNames =
 
 export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const { fastschema } = useFastSchema();
-  const { schemaDef: schemaDefinition } = useContentEditContext();
+  const { schemaDef: schemaDefinition, updateRecord } = useContentEditContext();
   const pkValue = useContentEditPKValue();
   const isMany = isRelationManyValues(fieldDef.relation);
   const isEditMode = Boolean(pkValue);
@@ -48,6 +48,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const control = buttonControlProps({ fieldDef, fieldApi }, description);
   const { primaryCol, labelCol } = fastschema.relationInfo(fieldDef);
   const [selectedEntities, setSelectedEntities] = useState<Entity[]>([]);
+  const [detaching, setDetaching] = useState<unknown[]>([]);
   const relationPickerRef = useRef<RelationPickerRef>(null);
   const query = useContentList({
     limit: 5,
@@ -91,7 +92,10 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
   const handleRemoveItem = useCallback(
     async (entity: Entity) => {
       if (isEditMode) {
+        const key = entity[primaryCol];
+        setDetaching((keys) => [...keys, key]);
         await relationPickerRef.current?.updateRelation("$clear", [entity]);
+        setDetaching((keys) => keys.filter((k) => k !== key));
         return;
       }
 
@@ -146,6 +150,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
           {isEditMode
             ? displayItems.map((item) => {
                 const label = item[labelCol] ?? item[primaryCol] ?? "";
+                const isDetaching = detaching.includes(item[primaryCol]);
                 const key =
                   item[primaryCol] ??
                   item[labelCol || ""] ??
@@ -162,9 +167,15 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
                       type="button"
                       className="hover:bg-muted-foreground/20 -mr-1 shrink-0 rounded-full p-0.5"
                       onClick={() => handleRemoveItem(item)}
+                      disabled={isDetaching}
+                      aria-busy={isDetaching || undefined}
                       aria-label={`Detach ${label}`}
                     >
-                      <XIcon className="size-3" />
+                      {isDetaching ? (
+                        <LoaderIcon className="size-3 animate-spin" />
+                      ) : (
+                        <XIcon className="size-3" />
+                      )}
                     </button>
                   </Badge>
                 );
@@ -204,6 +215,7 @@ export const FieldRelation = ({ fieldDef, fieldApi }: FieldRelationProps) => {
               connectedRecords={displayItems}
               onSuccess={() => query.reFetch()}
               onClose={() => query.reFetch()}
+              updateRecord={updateRecord}
               availableRecordsFilter={{ [backRef.name]: { $neq: pkValue } }}
               connectedRecordsFilter={{ [backRef.name]: { $eq: pkValue } }}
               trigger={

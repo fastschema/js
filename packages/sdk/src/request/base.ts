@@ -57,6 +57,8 @@ export interface FsRequestOption {
 export type FsRequestInit<TData = unknown> = RequestInit & {
   data?: TData;
   rawResponse?: boolean;
+  /** Called with the response of a request that succeeded, to read its headers. */
+  onResponse?: (response: Response) => void;
   /**
    * Opt this request out of the 401 refresh interceptor. Mandatory for the
    * refresh endpoint itself: without it, a rejected refresh triggers another
