@@ -4,13 +4,7 @@ import { isRelationManyValues } from "../helpers";
 
 import { useFastSchema } from "./use-fastschema";
 
-import type {
-  Entity,
-  Filter,
-  PKType,
-  RelationFieldDefinition,
-  UpdateOptions,
-} from "../types";
+import type { Entity, Filter, PKType, RelationFieldDefinition } from "../types";
 import type { ReactNode } from "react";
 
 export interface RelationPickerListRef {
@@ -32,8 +26,11 @@ export interface RelationPickerBaseProps {
   onSelectionChange?: (value: Entity[]) => void;
   onSuccess?: (action: "attach" | "detach", items: Entity[]) => void;
   onError?: (action: "attach" | "detach", error: Error) => void;
-  /** Called with the new version of the record, see `UpdateOptions`. */
-  onVersion?: UpdateOptions["onVersion"];
+  /**
+   * Sends the change of the record, instead of `schema.update()`. So the request
+   * can have a `baseVersion`, or wait for another one.
+   */
+  updateRecord?: (data: Entity) => Promise<unknown>;
 }
 export interface RelationPickerManageProps extends RelationPickerBaseProps {
   pkValue: PKType;
@@ -66,7 +63,7 @@ export const useRelationContentPicker = ({
   onClose,
   onSuccess,
   onError,
-  onVersion,
+  updateRecord,
 }: RelationPickerProps) => {
   const { fastschema } = useFastSchema();
   const schema = fastschema.schema(schemaName);
@@ -76,7 +73,9 @@ export const useRelationContentPicker = ({
   const isMany = isRelationManyValues(relationField.relation);
 
   // Manage mode state
-  const [isMutating, setIsMutating] = useState(false);
+  const [pendingOperation, setPendingOperation] = useState<
+    "$add" | "$clear" | null
+  >(null);
   const [open, setOpen] = useState<boolean>(false);
   const [attachableItems, setAttachableItems] = useState<Entity[]>([]);
   const [detachableItems, setDetachableItems] = useState<Entity[]>([]);
@@ -105,21 +104,20 @@ export const useRelationContentPicker = ({
       }
 
       const action = operation === "$add" ? "attach" : "detach";
-      setIsMutating(true);
+      setPendingOperation(operation);
       try {
-        await schema?.update(
-          pkValue as PKType,
-          {
-            [relationField.name]: {
-              [operation]: items
-                .map((entity) =>
-                  entity[pkCol] ? { [pkCol]: entity[pkCol] } : null,
-                )
-                .filter(Boolean),
-            },
+        const data = {
+          [relationField.name]: {
+            [operation]: items
+              .map((entity) =>
+                entity[pkCol] ? { [pkCol]: entity[pkCol] } : null,
+              )
+              .filter(Boolean),
           },
-          { onVersion },
-        );
+        };
+        await (updateRecord
+          ? updateRecord(data)
+          : schema?.update(pkValue as PKType, data));
 
         refresh();
         onSuccess?.(action, items);
@@ -128,7 +126,7 @@ export const useRelationContentPicker = ({
         onError?.(action, error as Error);
         // toast.error(`Failed to ${action} items: ${(error as Error).message}`);
       } finally {
-        setIsMutating(false);
+        setPendingOperation(null);
       }
     },
     [
@@ -140,7 +138,7 @@ export const useRelationContentPicker = ({
       refresh,
       onError,
       onSuccess,
-      onVersion,
+      updateRecord,
     ],
   );
 
@@ -182,7 +180,8 @@ export const useRelationContentPicker = ({
     handleOpenChange,
     isSelectMode,
     isMany,
-    isMutating,
+    isMutating: pendingOperation !== null,
+    pendingOperation,
     open,
     attachableItems,
     detachableItems,

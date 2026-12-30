@@ -32,8 +32,9 @@
   the option `baseVersion`, `schema.update()` and `schema.delete()` fail if
   someone else has changed the record since. `getVersionConflict()` tells who it
   was.
-- `useRelationContentPicker()` has the option `onVersion`, which gets the version
-  of the record after a relation was attached or detached.
+- `useRelationContentPicker()` has the option `updateRecord`, which sends the change
+  instead of `schema.update()`, for example with a `baseVersion`. It returns
+  `pendingOperation`, which is `$add`, `$clear` or null.
 
 ## 1.11.0
 
