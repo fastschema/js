@@ -812,6 +812,11 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fsmedia/thumbnails.ts",
+          "target": "components/fsui/fsmedia/thumbnails.ts",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fsmedia/upload-disk-select.tsx",
           "target": "components/fsui/fsmedia/upload-disk-select.tsx",
           "type": "registry:ui"
@@ -1013,6 +1018,16 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/fspage-content-form/version-changes.tsx",
+          "target": "components/fsui/fspage-content-form/version-changes.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/version-conflict-dialog.tsx",
+          "target": "components/fsui/fspage-content-form/version-conflict-dialog.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-content-form/zone.tsx",
           "target": "components/fsui/fspage-content-form/zone.tsx",
           "type": "registry:ui"
@@ -1043,6 +1058,7 @@
         "button",
         "calendar",
         "checkbox",
+        "dialog",
         "field",
         "input",
         "input-group",
@@ -1143,6 +1159,7 @@
         "@fastschema/fscommon",
         "@fastschema/fsfilter",
         "@fastschema/fslayout",
+        "@fastschema/fsmedia",
         "@fastschema/fstable",
         "badge",
         "button",
@@ -1648,6 +1665,11 @@
         {
           "path": "src/fspage-schema-edit/store.tsx",
           "target": "components/fsui/fspage-schema-edit/store.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/versions-setting.tsx",
+          "target": "components/fsui/fspage-schema-edit/versions-setting.tsx",
           "type": "registry:ui"
         },
         {

@@ -10,7 +10,9 @@ import {
   useSyncContentFormHandle,
 } from "./use-content-form-handle";
 import { useCreateContentForm } from "./use-create-content-form";
+import { VersionConflictDialog } from "./version-conflict-dialog";
 
+import type { RenderVersionActor } from "./version-conflict-dialog";
 import type { Entity, SchemaDefinition } from "fastschema";
 
 export interface ContentFormProps {
@@ -18,6 +20,11 @@ export interface ContentFormProps {
   initialData?: Entity;
   onSubmit?: (data: Entity) => Promise<void> | void;
   onSuccess?: (data: Entity) => void;
+  /** The version of the initial data, if the schema has versions. */
+  baseVersion?: number;
+  /** Loads the initial data again, to discard the changes for a newer version. */
+  onReload?: () => void;
+  renderActor?: RenderVersionActor;
 }
 
 export const ContentForm = ({
@@ -25,6 +32,9 @@ export const ContentForm = ({
   initialData,
   onSubmit,
   onSuccess,
+  baseVersion,
+  onReload,
+  renderActor,
 }: ContentFormProps) => {
   const {
     form,
@@ -38,9 +48,17 @@ export const ContentForm = ({
     getField,
     view,
     zones,
+    conflict,
+    conflictBase,
+    updateRecord,
+    getVersion,
+    inOrder,
+    closeConflict,
+    overwrite,
   } = useCreateContentForm({
     schemaDef,
     initialData,
+    baseVersion,
     withFiles: true,
     withRelations: true,
     onSubmit,
@@ -57,6 +75,8 @@ export const ContentForm = ({
     isSubmitting,
     canSubmit,
     reset,
+    getVersion,
+    inOrder,
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
 
@@ -67,6 +87,7 @@ export const ContentForm = ({
         schemaDef,
         pkValue,
         getField,
+        updateRecord,
       }}
     >
       <form
@@ -106,6 +127,25 @@ export const ContentForm = ({
           {view.render({ zones })}
         </div>
       </form>
+      {pkValue && baseVersion !== undefined && (
+        <VersionConflictDialog
+          schemaDef={schemaDef}
+          id={pkValue}
+          baseVersion={conflictBase}
+          conflict={conflict}
+          renderActor={renderActor}
+          onClose={closeConflict}
+          onOverwrite={overwrite}
+          onReload={
+            onReload &&
+            (() => {
+              closeConflict();
+              reset();
+              onReload();
+            })
+          }
+        />
+      )}
     </ContentEditContext.Provider>
   );
 };

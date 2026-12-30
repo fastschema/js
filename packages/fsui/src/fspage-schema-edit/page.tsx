@@ -31,11 +31,29 @@ const cleanupSchemaSettings = (
 
   // Drop primary/label pointers to fields that no longer exist, otherwise the
   // server-side validation hard-fails on save. Empty primary falls back to `id`.
-  if (definition.primary_field && !existingFieldNames.has(definition.primary_field)) {
+  if (
+    definition.primary_field &&
+    !existingFieldNames.has(definition.primary_field)
+  ) {
     definition.primary_field = "";
   }
-  if (definition.label_field && !existingFieldNames.has(definition.label_field)) {
+  if (
+    definition.label_field &&
+    !existingFieldNames.has(definition.label_field)
+  ) {
     definition.label_field = "";
+  }
+
+  // The excluded fields follow a rename. The server refuses names without a field.
+  if (definition.versions?.exclude) {
+    definition.versions.exclude = definition.versions.exclude.flatMap(
+      (name) => {
+        const field = definition.fields.find(
+          (f) => (f.server_name || f.name) === name,
+        );
+        return field ? [field.name] : [];
+      },
+    );
   }
 
   // Clean up form view settings - remove zone items for non-existing fields

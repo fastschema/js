@@ -141,7 +141,7 @@ export class FsRequest implements IRequest {
     data?: TData,
     requestInit?: FsRequestInit<TData>,
   ): Promise<RequestInit> {
-    const { headers, data: _, ...restInit } = requestInit ?? {};
+    const { headers, data: _, onResponse: __, ...restInit } = requestInit ?? {};
     requestInit = {
       mode: "cors",
       cache: "no-cache",
@@ -242,6 +242,8 @@ export class FsRequest implements IRequest {
     if ("error" in result) {
       throw new FsRequestError(getErrorMessage(result.error));
     }
+
+    init?.onResponse?.(response);
 
     return result.data;
   }

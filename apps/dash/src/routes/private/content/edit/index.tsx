@@ -39,7 +39,7 @@ export const contentEditRoute = createRoute({
       };
     }
 
-    const record = await schema.getById(id, {
+    const { record, version } = await schema.getWithVersion(id, {
       loadRelations: false,
     });
 
@@ -55,6 +55,7 @@ export const contentEditRoute = createRoute({
     return {
       schemaName: params.schemaName,
       record,
+      version,
     };
   },
 }).lazy(() => import("./edit").then((d) => d.contentEditLazyRoute));

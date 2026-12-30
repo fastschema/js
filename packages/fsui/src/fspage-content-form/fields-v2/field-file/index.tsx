@@ -3,7 +3,6 @@ import {
   getFileTypeLabel,
   type FileTypeFilter,
   type FsFile,
-  type PKType,
 } from "fastschema";
 import { useFastSchema, useContentList } from "fastschema/react";
 import { ImageIcon, Upload } from "lucide-react";
@@ -32,7 +31,7 @@ export const FieldFile = ({
   rendererOptions,
 }: BaseFieldProps) => {
   const { fastschema } = useFastSchema();
-  const { schemaDef } = useContentEditContext();
+  const { schemaDef, updateRecord } = useContentEditContext();
   const [modalOpen, setModalOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const pkValue = useContentEditPKValue();
@@ -94,7 +93,7 @@ export const FieldFile = ({
     async (file: FsFile) => {
       if (isEditMode) {
         const update = async (operation: "$add" | "$clear") => {
-          await fastschema.schema(schemaDef.name)?.update(pkValue as PKType, {
+          await updateRecord?.({
             [fieldDef.name]: { [operation]: [{ id: file.id }] },
           });
           attachedFilesQuery.reFetch();
@@ -132,9 +131,7 @@ export const FieldFile = ({
       isMultiple,
       getFormFiles,
       fieldApi,
-      fastschema,
-      schemaDef.name,
-      pkValue,
+      updateRecord,
       fieldDef.name,
       attachedFilesQuery,
     ],
@@ -276,6 +273,7 @@ export const FieldFile = ({
             onAttachDetachComplete={
               isEditMode ? () => attachedFilesQuery.reFetch() : undefined
             }
+            updateRecord={updateRecord}
           />
         )}
       </div>

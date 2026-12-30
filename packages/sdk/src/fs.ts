@@ -13,7 +13,13 @@ import { Webhooks } from "./webhooks";
 
 import type { AuthStore } from "./auth";
 import type { IRequest } from "./request";
-import type { FieldDefinition, PKType, SchemaDefinition, User } from "./types";
+import type {
+  FieldDefinition,
+  PKType,
+  SchemaDefinition,
+  UpdateOptions,
+  User,
+} from "./types";
 import type { AppConfig, AppState, Brand, Entity } from "./types/app";
 
 export interface FastSchemaBaseOptions {
@@ -313,6 +319,7 @@ export class FastSchema {
   async saveSchemaContent(
     schemaDef: SchemaDefinition,
     data: Entity,
+    options?: UpdateOptions,
   ): Promise<Entity> {
     const schema = this.schema(schemaDef.name, { strict: true });
     if (!schema) {
@@ -324,7 +331,7 @@ export class FastSchema {
 
     try {
       return pkValue
-        ? await schema.update(pkValue, data)
+        ? await schema.update(pkValue, data, options)
         : await schema.create(data);
     } catch (error) {
       const action = pkValue ? "update" : "create";
