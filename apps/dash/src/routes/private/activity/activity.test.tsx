@@ -20,10 +20,12 @@ vi.mock("@tanstack/react-router", () => ({
 const USER_ID = "01a2a621-0000-7000-8000-000000000001";
 const request = vi.fn();
 const users = vi.fn();
+const keys = vi.fn();
 const context = {
   fastschema: {
     request: () => ({ get: request }),
     schema: () => ({ get: users }),
+    apiKeys: () => ({ list: keys }),
   },
   setAuthUser: () => undefined,
 } as unknown as FastSchemaContextType;
@@ -115,4 +117,33 @@ test("shows an error of the server and loads again", async () => {
   expect(await screen.findByText("Database is locked")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("jane")).toBeDefined();
+});
+
+test("names the API key of a change and filters by the kind of actor", async () => {
+  expect.hasAssertions();
+  const keyId = "01a2a621-0000-7000-8000-0000000000aa";
+  request.mockResolvedValue({
+    total: 1,
+    last_page: 1,
+    items: [
+      {
+        id: "1",
+        actor_id: keyId,
+        actor_type: "api_key",
+        action: "create",
+        schema_name: "_api_key",
+        record_id: "7",
+      },
+    ],
+  });
+  keys.mockResolvedValue({ items: [{ id: keyId, name: "Nightly import" }] });
+  show(`?actor_type=api_key&actor=${keyId}`);
+  expect(
+    await screen.findByRole("link", { name: "API key Nightly import" }),
+  ).toBeDefined();
+  expect(request.mock.calls[0][0]).toBe(
+    `/tool/activity?page=1&limit=20&actor=${keyId}&actor_type=api_key`,
+  );
+  expect(screen.getByLabelText("Done by").textContent).toBe("API key");
+  expect(screen.getAllByRole("link")).toHaveLength(1);
 });

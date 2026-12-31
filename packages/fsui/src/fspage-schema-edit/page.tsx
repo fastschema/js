@@ -31,11 +31,29 @@ const cleanupSchemaSettings = (
 
   // Drop primary/label pointers to fields that no longer exist, otherwise the
   // server-side validation hard-fails on save. Empty primary falls back to `id`.
-  if (definition.primary_field && !existingFieldNames.has(definition.primary_field)) {
+  if (
+    definition.primary_field &&
+    !existingFieldNames.has(definition.primary_field)
+  ) {
     definition.primary_field = "";
   }
-  if (definition.label_field && !existingFieldNames.has(definition.label_field)) {
+  if (
+    definition.label_field &&
+    !existingFieldNames.has(definition.label_field)
+  ) {
     definition.label_field = "";
+  }
+
+  // The excluded fields follow a rename. The server refuses names without a field.
+  if (definition.versions?.exclude) {
+    definition.versions.exclude = definition.versions.exclude.flatMap(
+      (name) => {
+        const field = definition.fields.find(
+          (f) => (f.server_name || f.name) === name,
+        );
+        return field ? [field.name] : [];
+      },
+    );
   }
 
   // Clean up form view settings - remove zone items for non-existing fields
@@ -86,6 +104,18 @@ const describeInvalidSchema = (definition: SchemaDefinition): string => {
       ? definition.fields[index]
       : undefined;
   return field ? `Field "${field.name}": ${issue.message}` : issue.message;
+};
+
+/** The mistakes in the fields that the server found, or its message. */
+const describeSaveError = (error: unknown): string => {
+  const { message, data } = error as Error & {
+    data?: { field_errors?: { field?: string; message: string }[] };
+  };
+  return Array.isArray(data?.field_errors) && data.field_errors.length > 0
+    ? data.field_errors
+        .map((e) => (e.field ? `Field "${e.field}": ${e.message}` : e.message))
+        .join(". ")
+    : message;
 };
 
 export const SchemaEditPage = ({
@@ -141,7 +171,7 @@ export const SchemaEditPage = ({
       onSaved?.({ definition, schema });
     } catch (error) {
       logger.error("Failed to save schema", error);
-      toast.error("Failed to save schema: " + (error as Error).message);
+      toast.error("Failed to save schema: " + describeSaveError(error));
     }
   };
 

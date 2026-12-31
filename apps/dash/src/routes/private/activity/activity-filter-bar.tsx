@@ -17,6 +17,13 @@ import type { ActivityFilters } from "./activity-filters";
 import type { User } from "fastschema";
 
 const ANY_ACTION = "__any__";
+const ANY_ACTOR = "__any__";
+const ACTOR_TYPES = {
+  user: "User",
+  api_key: "API key",
+  guest: "Guest",
+  system: "System",
+};
 const LABEL_CLASS = "text-muted-foreground text-xs font-normal";
 
 export const ActivityFilterBar = ({
@@ -25,7 +32,7 @@ export const ActivityFilterBar = ({
   onApply,
 }: {
   value: ActivityFilters;
-  /** The name of the user in value.actor, once it is known. */
+  /** The name of the user or API key in value.actor, once it is known. */
   actorName?: string;
   onApply: (filters: ActivityFilters) => void;
 }) => {
@@ -52,6 +59,10 @@ export const ActivityFilterBar = ({
     const text = draft.actor?.trim();
     if (!text || isUuid(text)) {
       onApply({ ...draft, actor: text });
+      return;
+    }
+    if (draft.actor_type === "api_key") {
+      setActorError("Enter the ID of the API key");
       return;
     }
     try {
@@ -124,6 +135,41 @@ export const ActivityFilterBar = ({
             <SelectItem value="create">create</SelectItem>
             <SelectItem value="update">update</SelectItem>
             <SelectItem value="delete">delete</SelectItem>
+            <SelectItem value="restore">restore</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid gap-1">
+        <Label
+          htmlFor="activity-actor-type"
+          className={LABEL_CLASS}
+        >
+          Done by
+        </Label>
+        <Select
+          value={draft.actor_type || ANY_ACTOR}
+          onValueChange={(v) =>
+            update({ actor_type: v === ANY_ACTOR ? undefined : v })
+          }
+        >
+          <SelectTrigger
+            id="activity-actor-type"
+            size="sm"
+            className="w-28"
+          >
+            <SelectValue placeholder="Any" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY_ACTOR}>Any</SelectItem>
+            {Object.entries(ACTOR_TYPES).map(([type, label]) => (
+              <SelectItem
+                key={type}
+                value={type}
+              >
+                {label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

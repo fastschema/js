@@ -4,6 +4,7 @@ import {
   useRelationContentPicker,
 } from "fastschema/react";
 import {
+  LoaderIcon,
   PinIcon,
   PinOffIcon,
   SquareDashedMousePointerIcon,
@@ -37,6 +38,7 @@ export const RelationPicker = forwardRef<
     isSelectMode,
     isMany,
     isMutating,
+    pendingOperation,
     attachableItems,
     detachableItems,
     availableRecordsRef,
@@ -171,8 +173,13 @@ export const RelationPicker = forwardRef<
                     className="gap-2"
                     onClick={() => updateRelation("$clear", detachableItems)}
                     disabled={detachableItems.length === 0 || isMutating}
+                    aria-busy={pendingOperation === "$clear" || undefined}
                   >
-                    <PinOffIcon />
+                    {pendingOperation === "$clear" ? (
+                      <LoaderIcon className="animate-spin" />
+                    ) : (
+                      <PinOffIcon />
+                    )}
                     Detach
                   </Button>
                 }
@@ -193,8 +200,13 @@ export const RelationPicker = forwardRef<
                     className="gap-2"
                     onClick={() => updateRelation("$add", attachableItems)}
                     disabled={attachableItems.length === 0 || isMutating}
+                    aria-busy={pendingOperation === "$add" || undefined}
                   >
-                    <PinIcon />
+                    {pendingOperation === "$add" ? (
+                      <LoaderIcon className="animate-spin" />
+                    ) : (
+                      <PinIcon />
+                    )}
                     Attach
                   </Button>
                 }

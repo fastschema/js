@@ -5,6 +5,7 @@ import { FsRequestError } from "./base";
 import type {
   FsRequestInit,
   FsRequestOption,
+  FsResponseError,
   IRequest,
   RequestMethod,
   RequestResult,
@@ -140,7 +141,7 @@ export class FsRequest implements IRequest {
     data?: TData,
     requestInit?: FsRequestInit<TData>,
   ): Promise<RequestInit> {
-    const { headers, data: _, ...restInit } = requestInit ?? {};
+    const { headers, data: _, onResponse: __, ...restInit } = requestInit ?? {};
     requestInit = {
       mode: "cors",
       cache: "no-cache",
@@ -214,11 +215,13 @@ export class FsRequest implements IRequest {
       }
 
       let msg = response.statusText ?? `HTTP error! status: ${response.status}`;
+      let details: FsResponseError | undefined;
       try {
         const text = await response.text();
         try {
           const errorResponse = JSON.parse(text);
           msg = getErrorMessage(errorResponse.error, msg);
+          details = errorResponse.error;
         } catch {
           msg = text || msg;
         }
@@ -231,6 +234,7 @@ export class FsRequest implements IRequest {
         msg,
         response.status,
         parseRetryAfter(response.headers.get("Retry-After")),
+        details,
       );
     }
 
@@ -238,6 +242,8 @@ export class FsRequest implements IRequest {
     if ("error" in result) {
       throw new FsRequestError(getErrorMessage(result.error));
     }
+
+    init?.onResponse?.(response);
 
     return result.data;
   }

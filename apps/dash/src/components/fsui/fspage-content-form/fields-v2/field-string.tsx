@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 
 import { controlProps } from "./control-props";
 import { FieldWrapper } from "./field-wrapper";
+import { textValue } from "./text-value";
 
 import type { BaseFieldProps } from "../types";
 
@@ -18,7 +19,6 @@ export type FieldStringProps = BaseFieldProps;
  */
 export const FieldString = ({ fieldDef, fieldApi }: FieldStringProps) => {
   const value = (fieldApi.state.value as string) ?? "";
-  const isOptionalUuid = fieldDef.type === "uuid" && fieldDef.optional;
 
   const description =
     fieldDef.type === "uuid" ? "UUID format required" : undefined;
@@ -36,10 +36,7 @@ export const FieldString = ({ fieldDef, fieldApi }: FieldStringProps) => {
         value={value}
         onBlur={fieldApi.handleBlur}
         onChange={(e) =>
-          // An empty text is not a UUID, but an optional one may be missing.
-          fieldApi.handleChange(
-            e.target.value === "" && isOptionalUuid ? null : e.target.value,
-          )
+          fieldApi.handleChange(textValue(fieldDef, e.target.value))
         }
         placeholder={`Enter ${fieldDef.label.toLowerCase()}...`}
         maxLength={fieldDef.size}

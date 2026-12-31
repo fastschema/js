@@ -1,15 +1,18 @@
 import { useStore } from "@tanstack/react-form";
 
-import { FormErrors, invalidFields } from "../fsform/error";
+import { FormErrors } from "../fsform/error";
 
 import { ContentEditContext } from "./context";
+import { focusInvalid } from "./focus-invalid";
 import { useContentFormDirty } from "./use-content-form-dirty";
 import {
   CONTENT_FORM_ID,
   useSyncContentFormHandle,
 } from "./use-content-form-handle";
 import { useCreateContentForm } from "./use-create-content-form";
+import { VersionConflictDialog } from "./version-conflict-dialog";
 
+import type { RenderVersionActor } from "./version-conflict-dialog";
 import type { Entity, SchemaDefinition } from "fastschema";
 
 export interface ContentFormProps {
@@ -17,20 +20,21 @@ export interface ContentFormProps {
   initialData?: Entity;
   onSubmit?: (data: Entity) => Promise<void> | void;
   onSuccess?: (data: Entity) => void;
+  /** The version of the initial data, if the schema has versions. */
+  baseVersion?: number;
+  /** Loads the initial data again, to discard the changes for a newer version. */
+  onReload?: () => void;
+  renderActor?: RenderVersionActor;
 }
-
-// A rejected submit leaves the offending control focused, so the user lands on
-// the message rather than hunting for it. Every control has its field as id.
-const focusFirst = (form: HTMLFormElement, fields: Map<string, string>) =>
-  Array.from(form.querySelectorAll<HTMLElement>("[id]"))
-    .find((element) => fields.has(element.id))
-    ?.focus();
 
 export const ContentForm = ({
   schemaDefinition: schemaDef,
   initialData,
   onSubmit,
   onSuccess,
+  baseVersion,
+  onReload,
+  renderActor,
 }: ContentFormProps) => {
   const {
     form,
@@ -44,9 +48,17 @@ export const ContentForm = ({
     getField,
     view,
     zones,
+    conflict,
+    conflictBase,
+    updateRecord,
+    getVersion,
+    inOrder,
+    closeConflict,
+    overwrite,
   } = useCreateContentForm({
     schemaDef,
     initialData,
+    baseVersion,
     withFiles: true,
     withRelations: true,
     onSubmit,
@@ -63,6 +75,8 @@ export const ContentForm = ({
     isSubmitting,
     canSubmit,
     reset,
+    getVersion,
+    inOrder,
   });
   useContentFormDirty({ isDirty, isSubmitting, isEditing: Boolean(pkValue) });
 
@@ -73,6 +87,7 @@ export const ContentForm = ({
         schemaDef,
         pkValue,
         getField,
+        updateRecord,
       }}
     >
       <form
@@ -81,10 +96,9 @@ export const ContentForm = ({
         onSubmit={async (event) => {
           event.preventDefault();
           const formElement = event.currentTarget;
-          await form.handleSubmit();
-          if (!form.state.isValid) {
-            focusFirst(formElement, invalidFields(form.state.errors));
-          }
+          // The error of a failed save was already shown.
+          await form.handleSubmit().catch(() => undefined);
+          if (!form.state.isValid) focusInvalid(formElement, form.state.errors);
         }}
       >
         {/* On create, required fields are empty until the user gets to them. */}
@@ -113,6 +127,25 @@ export const ContentForm = ({
           {view.render({ zones })}
         </div>
       </form>
+      {pkValue && baseVersion !== undefined && (
+        <VersionConflictDialog
+          schemaDef={schemaDef}
+          id={pkValue}
+          baseVersion={conflictBase}
+          conflict={conflict}
+          renderActor={renderActor}
+          onClose={closeConflict}
+          onOverwrite={overwrite}
+          onReload={
+            onReload &&
+            (() => {
+              closeConflict();
+              reset();
+              onReload();
+            })
+          }
+        />
+      )}
     </ContentEditContext.Provider>
   );
 };

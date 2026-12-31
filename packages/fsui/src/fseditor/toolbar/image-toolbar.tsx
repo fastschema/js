@@ -1,7 +1,10 @@
 import { CaretDownIcon, ImageIcon } from "@radix-ui/react-icons";
+import { isPrivateFile } from "fastschema";
+import { useFastSchema } from "fastschema/react";
 import { Link2Icon, UploadIcon } from "lucide-react";
 import * as React from "react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +29,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FilePickerModal } from "@/components/fsui/fsmedia/file-picker-modal";
+import { PRIVATE_IN_TEXT } from "@/components/fsui/fsmedia/file-utils";
 
 import type { Editor } from "@tiptap/react";
 import type { FsFile } from "fastschema";
@@ -35,6 +39,7 @@ interface ImageToolbarProps {
 }
 
 export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
+  const { fastschema } = useFastSchema();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [filePickerOpen, setFilePickerOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -42,6 +47,11 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
   const handleLinkSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (fastschema.file().isPrivateURL(link)) {
+      toast.error(PRIVATE_IN_TEXT);
+      return;
+    }
 
     if (link) {
       editor.commands.setImages([{ src: link }]);
@@ -52,6 +62,11 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
 
   const handleFileSelect = (file: FsFile | FsFile[]) => {
     const files = Array.isArray(file) ? file : [file];
+    if (files.some(isPrivateFile)) {
+      toast.error(PRIVATE_IN_TEXT);
+      return;
+    }
+
     const imagesToInsert = files
       .filter((f) => f.type?.startsWith("image/"))
       .map((f) => ({ src: f.url ?? "" }));
@@ -142,6 +157,7 @@ export const ImageToolbar = ({ editor }: ImageToolbarProps) => {
           onFileSelect={handleFileSelect}
           selectionMode="multiple"
           allowedFileType="image"
+          publicOnly
         />
       )}
     </React.Fragment>

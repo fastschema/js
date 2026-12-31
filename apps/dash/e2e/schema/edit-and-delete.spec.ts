@@ -29,6 +29,8 @@ const editField = async (
   newLabel: string,
 ) => {
   await page.getByRole("button", { name: label, exact: true }).click();
+  // The editor moves the focus to the label once it is open.
+  await expect(page.getByLabel("Field label")).toBeFocused();
   await page.getByLabel("Field name").fill(name);
   await page.getByLabel("Field label").fill(newLabel);
   await page.getByLabel("Field label").press("Enter");

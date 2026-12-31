@@ -1,3 +1,4 @@
+export * from "./api-keys";
 export * from "./auth";
 export * from "./request";
 export * from "./types";
@@ -10,3 +11,7 @@ export * from "./realtime";
 export * from "./schema";
 export * from "./form";
 export * from "./schemas";
+export * from "./webhooks";
+export * from "./backups";
+export { getVersionConflict } from "./versions";
+export * from "./jobs";

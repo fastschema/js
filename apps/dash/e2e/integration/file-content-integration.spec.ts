@@ -12,7 +12,11 @@ test.describe('File Content Integration', () => {
 
     await page.getByRole('button', { name: 'Select File' }).click();
     const dialog = page.getByRole('dialog');
-    const file = dialog.getByRole('button', { name: /\.png$/ }).first();
+    // Other tests upload private files, whose tiles have more text than the name.
+    const file = dialog
+      .getByRole('button', { name: /\.png$/ })
+      .filter({ hasNotText: 'Private file' })
+      .first();
     const fileName = await file.innerText();
     await file.click();
     await dialog.getByRole('button', { name: 'Select 1 File' }).click();

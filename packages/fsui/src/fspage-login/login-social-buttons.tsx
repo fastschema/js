@@ -8,6 +8,8 @@ export interface LoginSocialButtonsProps {
   // All provider names returned by /auth/methods (including "local").
   // "local" is filtered out here; only social providers render buttons.
   providers: string[];
+  // Names to show instead of the ones in providers.
+  labels?: Record<string, string>;
   // When set, social navigation forwards the carrier as ?cli=<carrier> so
   // the server callback delivers the credential to the loopback listener.
   // When absent, navigates with ?web=1; the callback redirects back to the dash
@@ -23,6 +25,7 @@ export interface LoginSocialButtonsProps {
 // the server handles the OAuth flow and returns control to the dash.
 export function LoginSocialButtons({
   providers,
+  labels,
   cliCarrier,
   apiBaseUrl,
 }: LoginSocialButtonsProps) {
@@ -48,9 +51,14 @@ export function LoginSocialButtons({
           variant="outline"
           type="button"
           onClick={() => handleSocialLogin(provider)}
-          className="w-full capitalize"
+          className="w-full"
         >
-          Login with {provider}
+          <span className="truncate">
+            <span className="capitalize">Login with</span>{" "}
+            {labels?.[provider] ?? (
+              <span className="capitalize">{provider}</span>
+            )}
+          </span>
         </Button>
       ))}
     </div>

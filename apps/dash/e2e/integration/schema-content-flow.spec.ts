@@ -35,11 +35,16 @@ test.describe('Schema Content Flow Integration', () => {
   test('schema list displays available schemas', async ({
     authenticatedPage: page,
   }) => {
-    await new SchemaPage(page).navigate();
+    const list = page.getByRole('main');
     for (const name of ['Product', 'User']) {
-      await expect(
-        page.getByRole('main').getByRole('link', { name, exact: true }),
-      ).toBeVisible();
+      await new SchemaPage(page).navigate();
+      await expect(list.getByRole('link', { name: 'Edit' }).first()).toBeVisible();
+      // Other tests create schemas too, so it can be on a later page. There is no next
+      // page to click after the last one.
+      const link = list.getByRole('link', { name, exact: true });
+      while (!(await link.isVisible())) {
+        await page.getByRole('button', { name: 'Go to next page' }).click();
+      }
     }
   });
 

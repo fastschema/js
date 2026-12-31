@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.12.0
+
+### Added
+
+- The option `apiKey` lets a program use an API key instead of a login. Do not
+  use it in code that runs in a browser.
+- `fastschema.apiKeys()` lists, creates and revokes API keys for users with a
+  root role.
+- `fastschema.webhooks()` manages webhooks and their deliveries for users with a
+  root role.
+- `fastschema.backups()` makes, downloads and deletes encrypted backups of the
+  database for users with a root role.
+- `fastschema.jobs()` shows and starts the jobs of plugins for users with a root
+  role.
+- A field definition can have `validation`, the rules for its values:
+  `min_length`, `max_length`, `min`, `max`, `pattern`, `not_empty` and `message`.
+  The form schemas of `createRootZodSchema()` check them, and
+  `checkFieldRules()` checks one value.
+- `FsRequestError` has the `code` and the `data` of the error of the server.
+  `getInvalidFields()` returns the fields that the server refused.
+- `file().upload()` has the option `disk`, which stores the files on a private
+  disk of the server. `file().disks()` returns the names of these disks.
+- `file().getURL()` returns a new link to a private file, and with the option
+  `download` a link that saves the file. `isPrivateFile()` and
+  `file().isPrivateURL()` tell if a file or a URL is private.
+- `FsFile` has `thumbnails`, the URLs of the small versions of an image, if the
+  server makes them. `state().appConfig.thumbnails` has their sizes.
+- A schema definition can have `versions`, which turns the history of its records
+  on. `schema.versions()`, `version()`, `compareVersions()` and `restore()` read
+  and restore it.
+- `schema.getWithVersion()` returns a record with its version. With this number as
+  the option `baseVersion`, `schema.update()` and `schema.delete()` fail if
+  someone else has changed the record since. `getVersionConflict()` tells who it
+  was.
+- `useRelationContentPicker()` has the option `updateRecord`, which sends the change
+  instead of `schema.update()`, for example with a `baseVersion`. It returns
+  `pendingOperation`, which is `$add`, `$clear` or null.
+
 ## 1.11.0
 
 ### Added

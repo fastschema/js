@@ -19,6 +19,7 @@ export const Sidebar = () => {
   const appState = fastschema.state();
   const schemas = appState.appConfig?.schemas || [];
   const brand = fastschema.brand();
+  const isRoot = !!appState.authUser?.roles?.some((role) => role.root);
 
   return (
     <AppSidebar
@@ -29,7 +30,12 @@ export const Sidebar = () => {
       }}
       currentUrl={href}
       headerSlot={<SchemaSearchCommand schemas={schemas} />}
-      menus={getSidebarMenuGroups(schemas)}
+      menus={getSidebarMenuGroups(schemas, {
+        isRoot,
+        hasWebhooks: !!appState.appConfig?.webhooks,
+        hasJobs: !!appState.appConfig?.plugin_jobs,
+        hasBackups: !!appState.appConfig?.backups,
+      })}
     />
   );
 };
