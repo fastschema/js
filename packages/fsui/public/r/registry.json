@@ -814,7 +814,7 @@
         {
           "path": "src/fsmedia/thumbnails.ts",
           "target": "components/fsui/fsmedia/thumbnails.ts",
-          "type": "registry:ui"
+          "type": "registry:lib"
         },
         {
           "path": "src/fsmedia/upload-disk-select.tsx",
